@@ -36,7 +36,7 @@ test.describe('Admin UX', () => {
       expect(doc._status).toBe('draft')
       expect(doc.slug).toBe(title)
     } finally {
-      if (id) await page.request.delete(`/api/posts/${id}?trash=false`).catch(() => {})
+      if (id) await page.request.delete(`/api/posts/${id}?trash=true`).catch(() => {})
       void request
     }
   })
@@ -53,9 +53,12 @@ test.describe('Admin UX', () => {
     await expect(page.locator('#ooo-admin-bar')).toBeVisible()
     await expect(page.locator('#ooo-admin-bar').getByRole('button', { name: 'Log out' })).toBeVisible()
 
-    const list = await (await page.request.get('/api/posts?where[_status][equals]=published&limit=1&depth=0')).json()
+    // A known seeded post, never "the first published one": other specs create and delete disposable posts.
+    const list = await (
+      await page.request.get('/api/posts?where[slug][equals]=the-monday-that-never-started&limit=1&depth=0')
+    ).json()
     const post = list.docs[0]
-    test.skip(!post, 'no published post')
+    expect(post).toBeTruthy()
     await page.goto(`/posts/${post.slug}`)
     const edit = page.locator('#ooo-admin-bar').getByRole('link', { name: 'Edit Post' })
     await expect(edit).toHaveAttribute('href', `/admin/collections/posts/${post.id}`)

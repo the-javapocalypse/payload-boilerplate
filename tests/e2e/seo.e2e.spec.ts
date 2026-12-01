@@ -1,6 +1,6 @@
-import { expect, test, type APIRequestContext } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
-import { testUser } from '../helpers/testUser'
+import { authedRequest } from '../helpers/session'
 
 const KNOWN_POST = 'the-monday-that-never-started'
 
@@ -28,15 +28,10 @@ test.describe('Feed, sitemap, robots', () => {
   })
 })
 
-async function login(request: APIRequestContext) {
-  const res = await request.post('/api/users/login', { data: testUser })
-  expect(res.ok()).toBe(true)
-}
-
 test.describe('Redirects', () => {
-  test('changing a published post slug redirects the old URL to the new one', async ({ request }) => {
+  test('changing a published post slug redirects the old URL to the new one', async ({ request: anon }) => {
     test.setTimeout(60_000)
-    await login(request)
+    const request = await authedRequest()
     const stamp = Date.now()
     const oldSlug = `e2e-seo-old-${stamp}`
     const newSlug = `e2e-seo-new-${stamp}`
@@ -56,23 +51,24 @@ test.describe('Redirects', () => {
       await expect
         .poll(
           async () => {
-            const res = await request.get(`/posts/${oldSlug}`, { maxRedirects: 0 })
+            const res = await anon.get(`/posts/${oldSlug}`, { maxRedirects: 0 })
             return `${res.status()} ${res.headers().location ?? ''}`
           },
           { timeout: 20_000 },
         )
         .toMatch(new RegExp(`^30[1278] .*/posts/${newSlug}$`))
 
-      const final = await request.get(`/posts/${oldSlug}`)
+      const final = await anon.get(`/posts/${oldSlug}`)
       expect(final.status()).toBe(200)
       expect(final.url()).toContain(`/posts/${newSlug}`)
     } finally {
-      if (postId !== undefined) await request.delete(`/api/posts/${postId}?trash=false`).catch(() => undefined)
+      if (postId !== undefined) await request.delete(`/api/posts/${postId}?trash=true`).catch(() => undefined)
       const found = await request
         .get(`/api/redirects?where[from][like]=e2e-seo-&limit=50&depth=0`)
         .then((res) => res.json())
         .catch(() => ({ docs: [] }))
       for (const doc of found.docs ?? []) await request.delete(`/api/redirects/${doc.id}`).catch(() => undefined)
+      await request.dispose()
     }
   })
 })

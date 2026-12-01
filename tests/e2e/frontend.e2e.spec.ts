@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { siteConfig } from '../../src/site.config'
-import { testUser } from '../helpers/seedUser'
+import { authCookie, authedRequest } from '../helpers/session'
 
 const BASE = 'http://localhost:3000'
 
@@ -83,17 +83,37 @@ test.describe('Frontend', () => {
     }
   })
 
-  test('tag filter lists only posts with that tag (when tags exist)', async ({ page, request }) => {
-    const res = await request.get('/api/tags?limit=1&depth=0')
-    const tag = (await res.json()).docs?.[0] as { slug: string } | undefined
-    test.skip(!tag, 'no tags in this database')
-    await page.goto(`/?tag=${tag!.slug}`)
-    const allPosts = await (await request.get('/api/posts?depth=0&limit=50&where[_status][equals]=published')).json()
-    const tagged = await (
-      await request.get(`/api/posts?depth=1&limit=50&where[_status][equals]=published&where[tags.slug][equals]=${tag!.slug}`)
-    ).json()
-    expect(tagged.totalDocs).toBeLessThanOrEqual(allPosts.totalDocs)
-    await expect(page.locator('.index-item')).toHaveCount(tagged.docs.length)
+  test('tag filter lists only posts with that tag', async ({ page }) => {
+    // The real database has no tags: create a disposable tag with one tagged and one untagged post.
+    const api = await authedRequest()
+    const stamp = Date.now()
+    const ids: { posts: number[]; tag?: number } = { posts: [] }
+    try {
+      const tag = await api.post('/api/tags', { data: { name: `e2e-tag-${stamp}`, slug: `e2e-tag-${stamp}` } })
+      expect(tag.ok()).toBe(true)
+      ids.tag = (await tag.json()).doc.id
+      const tagged = await api.post('/api/posts', {
+        data: { _status: 'published', slug: `e2e-tagged-${stamp}`, tags: [ids.tag], title: `E2E tagged ${stamp}` },
+      })
+      expect(tagged.ok()).toBe(true)
+      ids.posts.push((await tagged.json()).doc.id)
+      const plain = await api.post('/api/posts', {
+        data: { _status: 'published', slug: `e2e-untagged-${stamp}`, title: `E2E untagged ${stamp}` },
+      })
+      expect(plain.ok()).toBe(true)
+      ids.posts.push((await plain.json()).doc.id)
+
+      const response = await page.goto(`/?tag=e2e-tag-${stamp}`)
+      expect(response?.status()).toBe(200)
+      expect(page.url()).toContain(`/tag/e2e-tag-${stamp}`)
+      const items = page.locator('.index-item, .mag-card')
+      await expect(items).toHaveCount(1)
+      await expect(items.first()).toContainText(`E2E tagged ${stamp}`)
+    } finally {
+      for (const id of ids.posts) await api.delete(`/api/posts/${id}?trash=true`).catch(() => undefined)
+      if (ids.tag) await api.delete(`/api/tags/${ids.tag}`).catch(() => undefined)
+      await api.dispose()
+    }
   })
 
   test('short page keeps the footer on the bottom edge of the window', async ({ page }) => {
@@ -114,15 +134,8 @@ test.describe('Pages', () => {
   const created: number[] = []
   let cookie = ''
 
-  test.beforeAll(async () => {
-    const res = await fetch(`${BASE}/api/users/login`, {
-      body: JSON.stringify(testUser),
-      headers: { 'Content-Type': 'application/json' },
-      method: 'POST',
-    })
-    expect(res.ok).toBe(true)
-    const { token } = (await res.json()) as { token: string }
-    cookie = `payload-token=${token}`
+  test.beforeAll(() => {
+    cookie = authCookie()
   })
 
   test.afterAll(async () => {
@@ -176,15 +189,8 @@ test.describe('Post visibility', () => {
   const created: number[] = []
   let cookie = ''
 
-  test.beforeAll(async () => {
-    const res = await fetch(`${BASE}/api/users/login`, {
-      body: JSON.stringify(testUser),
-      headers: { 'Content-Type': 'application/json' },
-      method: 'POST',
-    })
-    expect(res.ok).toBe(true)
-    const { token } = (await res.json()) as { token: string }
-    cookie = `payload-token=${token}`
+  test.beforeAll(() => {
+    cookie = authCookie()
   })
 
   test.afterAll(async () => {

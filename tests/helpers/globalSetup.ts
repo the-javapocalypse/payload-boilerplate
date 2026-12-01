@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { RUN_STAMP } from './runStamp'
-import { seedTestUser, sweepE2eDocs, sweepEmptyDrafts } from './seedUser'
+import { createSharedSession } from './session'
+import { seedTestUser, sweepE2eDocs, sweepEmptyDrafts, sweepPublicSubmissions } from './seedUser'
 
 const BASE = 'http://localhost:3000'
 
@@ -31,6 +32,7 @@ async function warmUp(): Promise<void> {
 
 // Runs once before the whole e2e run: sweep leftovers, then create the one shared test user.
 export default async function globalSetup(): Promise<void> {
+  await sweepPublicSubmissions()
   await sweepE2eDocs()
   // Empty drafts leaked by a previous (crashed) run: anything created since that run started.
   if (existsSync(RUN_STAMP)) {
@@ -41,4 +43,5 @@ export default async function globalSetup(): Promise<void> {
   writeFileSync(RUN_STAMP, new Date(Date.now() - 2000).toISOString())
   await seedTestUser()
   await warmUp()
+  await createSharedSession()
 }

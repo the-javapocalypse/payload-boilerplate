@@ -1,5 +1,6 @@
 import { test, expect, Page } from '@playwright/test'
 import { login } from '../helpers/login'
+import { authedRequest } from '../helpers/session'
 import { testUser } from '../helpers/seedUser'
 
 test.describe('Admin Panel', () => {
@@ -70,9 +71,60 @@ test.describe('Admin Panel', () => {
     }
   })
 
-  // The visual editor (`.pve-shell`, see HANDOFF "Visual editor scroll") is reached via the
-  // "full-screen visual editor" link on a saved post. Reaching it reliably needs a saved post
-  // we may create/delete safely; add the scroll/sidebar regression once a disposable fixture
-  // post exists (package for fixtures/seed data).
-  test.fixme('visual editor shell scrolls and keeps the layout panel open', async () => {})
+  // The visual editor lives at /admin/visual-editor/posts/<id> (HANDOFF "Visual editor scroll"). A
+  // disposable post with many blocks makes the fields column taller than the window, so the
+  // .pve-shell overrides in custom.scss must make that column scroll instead of being clipped.
+  test('visual editor shell scrolls and keeps the layout panel open', async () => {
+    const api = await authedRequest()
+    let id: number | null = null
+    try {
+      const created = await api.post('/api/posts', {
+        data: {
+          _status: 'draft',
+          layout: Array.from({ length: 12 }, (_, i) => ({
+            blockType: 'callout',
+            text: `Filler ${i}`,
+            title: `E2E block ${i}`,
+          })),
+          slug: `e2e-ve-${Date.now()}`,
+          title: 'e2e visual editor',
+        },
+      })
+      expect(created.ok()).toBe(true)
+      id = (await created.json()).doc.id
+
+      await page.setViewportSize({ width: 1400, height: 800 })
+      await page.goto(`/admin/visual-editor/posts/${id}`)
+      const shell = page.locator('.pve-shell')
+      await expect(shell).toBeVisible({ timeout: 60_000 })
+      const main = shell.locator('.collection-edit__main')
+      await expect(main).toBeVisible({ timeout: 30_000 })
+      await expect(main.locator('input, textarea').first()).toBeVisible()
+
+      // The column is bounded by the window (not grown to its content) and scrolls on its own.
+      const metrics = await main.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const style = getComputedStyle(el)
+        return {
+          bottom: box.bottom,
+          clientHeight: el.clientHeight,
+          overflowY: style.overflowY,
+          scrollHeight: el.scrollHeight,
+        }
+      })
+      expect(metrics.overflowY).toBe('auto')
+      expect(metrics.bottom).toBeLessThanOrEqual(800 + 1)
+      expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight)
+      await main.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+      expect(await main.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+
+      // The fields panel stays open and the Show/Hide layout toggle is hidden.
+      const toggle = shell.locator('.pve-toolbar-items > button.btn')
+      if (await toggle.count()) await expect(toggle.first()).toBeHidden()
+    } finally {
+      await page.goto('/admin')
+      if (id != null) await api.delete(`/api/posts/${id}?trash=true`).catch(() => undefined)
+      await api.dispose()
+    }
+  })
 })

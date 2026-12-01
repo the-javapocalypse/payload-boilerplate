@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-import { testUser } from '../helpers/seedUser'
+import { authedRequest } from '../helpers/session'
 
 /**
  * Embed + synced pattern blocks on a public page. Creates `e2e-` documents through the REST API as
@@ -11,16 +11,15 @@ test.describe('Embed and synced pattern blocks', () => {
   let pageId: number | undefined
   const slug = `e2e-blocks-${Date.now()}`
 
-  test.afterAll(async ({ request }) => {
-    if (pageId) await request.delete(`/api/pages/${pageId}?trash=false`).catch(() => undefined)
+  test.afterAll(async () => {
+    const request = await authedRequest()
+    if (pageId) await request.delete(`/api/pages/${pageId}?trash=true`).catch(() => undefined)
     if (patternId) await request.delete(`/api/reusable-blocks/${patternId}`).catch(() => undefined)
+    await request.dispose()
   })
 
-  test('renders a YouTube iframe and a synced pattern', async ({ page, request }) => {
-    const login = await request.post('/api/users/login', {
-      data: { email: testUser.email, password: testUser.password },
-    })
-    expect(login.ok()).toBeTruthy()
+  test('renders a YouTube iframe and a synced pattern', async ({ page }) => {
+    const request = await authedRequest()
 
     const pattern = await request.post('/api/reusable-blocks', {
       data: {
@@ -58,5 +57,6 @@ test.describe('Embed and synced pattern blocks', () => {
     }
     await expect(page.getByText('e2e caption')).toBeVisible()
     await expect(page.getByText('E2E synced title')).toBeVisible()
+    await request.dispose()
   })
 })

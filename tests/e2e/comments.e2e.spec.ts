@@ -1,19 +1,17 @@
 import { test, expect } from '@playwright/test'
 
-import { testUser } from '../helpers/seedUser'
+import { authedRequest } from '../helpers/session'
 
 const SLUG = 'the-monday-that-never-started'
 
 test.describe('Comments', () => {
-  test('a visitor comments, sees it awaiting moderation, and it shows once approved', async ({ page, request }) => {
+  test('a visitor comments, sees it awaiting moderation, and it shows once approved', async ({ page }) => {
+    const request = await authedRequest()
     const marker = `e2e-comment-${Date.now()}`
     let commentId: number | null = null
     let previousApproval: boolean | null = null
 
-    // Logged-in API session as the shared e2e user (used to moderate and to clean up).
-    const login = await request.post('/api/users/login', { data: testUser })
-    expect(login.ok()).toBeTruthy()
-
+    // API context authenticated as the shared e2e user (used to moderate and to clean up).
     try {
       const settings = await (await request.get('/api/globals/site-settings')).json()
       previousApproval = settings.commentsRequireApproval !== false
@@ -42,7 +40,7 @@ test.describe('Comments', () => {
 
       // Approve through the API as the test user.
       const found = await request.get(
-        `/api/comments?where[body][contains]=${marker}&depth=0&limit=1&overrideAccess=false`,
+        `/api/comments?where[body][contains]=${marker}&depth=0&limit=1`,
       )
       const doc = (await found.json()).docs[0]
       expect(doc.status).toBe('pending')
@@ -64,6 +62,7 @@ test.describe('Comments', () => {
       if (previousApproval === false) {
         await request.post('/api/globals/site-settings', { data: { commentsRequireApproval: false } })
       }
+      await request.dispose()
     }
   })
 })

@@ -40,6 +40,11 @@ export async function sweepEmptyDrafts(since: string): Promise<void> {
   await run('sweep-empty', since)
 }
 
+/** Deletes leftover e2e comments, forms (and their submissions), synced patterns and redirects. Run after sweepE2eDocs. */
+export async function sweepPublicSubmissions(): Promise<void> {
+  await run('sweep-forms')
+}
+
 /** Hard-deletes any leftover disposable docs (slug starting `e2e-`) in pages and posts. */
 export async function sweepE2eDocs(): Promise<void> {
   await run('sweep')

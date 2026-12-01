@@ -68,6 +68,32 @@ async function main() {
     process.exit(0)
   }
 
+  if (action === 'sweep-forms') {
+    // Public-form leftovers: comments posted by e2e specs (marker bodies, or on e2e- posts), e2e- forms
+    // with their submissions (these count toward the 5-per-10-minutes rate limit), e2e- patterns and
+    // e2e- redirects. Seeded content is never matched.
+    const del = async (collection: 'comments' | 'forms' | 'tags' | 'form-submissions' | 'reusable-blocks' | 'redirects', where: Where) => {
+      const res = await payload.find({ collection, depth: 0, limit: 1000, overrideAccess: true, pagination: false, where })
+      for (const d of res.docs) await payload.delete({ collection, id: d.id, overrideAccess: true })
+    }
+    const e2ePosts = await payload.find({
+      collection: 'posts', depth: 0, draft: false, limit: 1000, overrideAccess: true, pagination: false, trash: true,
+      where: { slug: { like: 'e2e-' } },
+    })
+    const postIds = e2ePosts.docs.map((d) => d.id)
+    await del('comments', { body: { like: 'e2e-comment-' } })
+    if (postIds.length) await del('comments', { post: { in: postIds } })
+    const forms = await payload.find({ collection: 'forms', depth: 0, limit: 1000, overrideAccess: true, pagination: false, where: { title: { like: 'e2e-' } } })
+    for (const f of forms.docs) {
+      await del('form-submissions', { form: { equals: f.id } })
+      await payload.delete({ collection: 'forms', id: f.id, overrideAccess: true })
+    }
+    await del('tags', { slug: { like: 'e2e-' } })
+    await del('reusable-blocks', { title: { like: 'e2e-' } })
+    await del('redirects', { 'from': { like: 'e2e-' } })
+    process.exit(0)
+  }
+
   if (action !== 'create' && action !== 'delete') throw new Error('usage: create|delete')
   await payload.delete({
     collection: 'users',

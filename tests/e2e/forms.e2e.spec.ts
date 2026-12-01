@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-import { testUser } from '../helpers/seedUser'
+import { authedRequest } from '../helpers/session'
 
 const lexical = (text: string) => ({
   root: {
@@ -14,15 +14,13 @@ const lexical = (text: string) => ({
 })
 
 test.describe('Forms', () => {
-  test('a visitor submits a form block and the submission is stored', async ({ page, request }) => {
+  test('a visitor submits a form block and the submission is stored', async ({ page }) => {
+    const request = await authedRequest()
     const stamp = Date.now()
     const slug = `e2e-form-page-${stamp}`
     const marker = `e2e-form-marker-${stamp}`
     let formId: number | null = null
     let pageId: number | null = null
-
-    const login = await request.post('/api/users/login', { data: testUser })
-    expect(login.ok()).toBeTruthy()
 
     try {
       const form = await request.post('/api/forms', {
@@ -67,7 +65,7 @@ test.describe('Forms', () => {
       await expect(page.getByText('e2e thanks, got it')).toBeVisible({ timeout: 15_000 })
 
       const found = await request.get(
-        `/api/form-submissions?where[form][equals]=${formId}&depth=0&limit=5&overrideAccess=false`,
+        `/api/form-submissions?where[form][equals]=${formId}&depth=0&limit=5`,
       )
       expect(found.ok()).toBeTruthy()
       const docs = (await found.json()).docs
@@ -81,6 +79,7 @@ test.describe('Forms', () => {
       }
       if (pageId != null) await request.delete(`/api/pages/${pageId}?trash=true`)
       if (formId != null) await request.delete(`/api/forms/${formId}`)
+      await request.dispose()
     }
   })
 })
