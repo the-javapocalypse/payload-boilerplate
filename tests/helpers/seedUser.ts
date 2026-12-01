@@ -1,46 +1,36 @@
-import { getPayload } from 'payload'
-import config from '../../src/payload.config.js'
+import { spawnSync } from 'node:child_process'
 
-export const testUser = {
-  email: 'dev@payloadcms.com',
-  password: 'test',
+import { testUser } from './testUser'
+
+export { testUser }
+
+function run(action: 'create' | 'delete'): void {
+  const result = spawnSync('npx', ['tsx', 'tests/helpers/userCli.ts', action], {
+    encoding: 'utf8',
+    env: { ...process.env, NODE_OPTIONS: '--no-deprecation' },
+  })
+  if (result.status !== 0) {
+    throw new Error(`e2e user ${action} failed:\n${result.stdout}\n${result.stderr}`)
+  }
 }
 
-/**
- * Seeds a test user for e2e admin tests.
- */
+/** Creates a fresh dedicated test user (replacing a leftover one with the same email). */
 export async function seedTestUser(): Promise<void> {
-  const payload = await getPayload({ config })
-
-  // Delete existing test user if any
-  await payload.delete({
-    collection: 'users',
-    where: {
-      email: {
-        equals: testUser.email,
-      },
-    },
-  })
-
-  // Create fresh test user
-  await payload.create({
-    collection: 'users',
-    data: testUser,
-  })
+  run('create')
 }
 
-/**
- * Cleans up test user after tests
- */
+/** Deletes only the dedicated test user. */
 export async function cleanupTestUser(): Promise<void> {
-  const payload = await getPayload({ config })
+  run('delete')
+}
 
-  await payload.delete({
-    collection: 'users',
-    where: {
-      email: {
-        equals: testUser.email,
-      },
-    },
+/** Deletes an untouched (no title, no slug) draft that opening "create new post" autosaved. */
+export async function deleteEmptyPost(id: number): Promise<void> {
+  const result = spawnSync('npx', ['tsx', 'tests/helpers/userCli.ts', 'delete-empty-post', String(id)], {
+    encoding: 'utf8',
+    env: { ...process.env, NODE_OPTIONS: '--no-deprecation' },
   })
+  if (result.status !== 0) {
+    throw new Error(`delete-empty-post ${id} failed:\n${result.stdout}\n${result.stderr}`)
+  }
 }

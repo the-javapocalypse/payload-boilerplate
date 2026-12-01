@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { draftMode } from 'next/headers'
 import { getPayload } from 'payload'
 import React from 'react'
@@ -82,7 +83,7 @@ export default async function HomePage({
     <div className="index">
       {isDraft ? <RefreshRouteOnSave /> : null}
       <h1 className="index-title">
-        <a href="/">{siteTitle}</a>
+        <Link href="/">{siteTitle}</Link>
       </h1>
       <section className="index-list">
         {posts.docs.map((post) => {

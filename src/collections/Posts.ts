@@ -13,7 +13,7 @@ const publishedOrLoggedIn: Access = ({ req: { user } }) => {
   }
 }
 
-function slugify(value: string): string {
+export function slugify(value: string): string {
   return value
     .normalize('NFD')
     .replace(/\p{M}+/gu, '')

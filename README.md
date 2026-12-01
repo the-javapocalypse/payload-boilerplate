@@ -52,6 +52,13 @@ The first start seeds demo posts, categories, menus and site settings only where
 
 `dev`, `build`, `start`, `lint`, `generate:types`, `generate:importmap`, `migrate`, `migrate:create`, `migrate:status`, `db:mark-baseline`, `test:int`, `test:e2e`, `test`. In production run `npm run migrate` before `npm run start`. `docker-compose.yml` runs the dev setup on SQLite with a persisted volume.
 
+## Testing
+
+- `npm run lint` runs ESLint 9 with the native flat configs from `eslint-config-next`. Generated files (`payload-types.ts`, `importMap.js`, `src/migrations/*`) are ignored.
+- `npm run test:int` runs Vitest: pure-function unit tests in `tests/unit/` and Payload local API tests in `tests/int/`. A global setup creates a throwaway SQLite file in the OS temp dir and runs the migrations on it, so `ooo.db` is never touched.
+- `npm run test:e2e` runs Playwright against http://localhost:3000. It reuses a server that is already running, otherwise starts `npm run dev` (`npm run start` when `CI` is set). Locally it drives the system Chrome (`channel: 'chrome'`); set `PW_CHANNEL` to change that, or `CI=true` to use Playwright's own chromium (`npx playwright install chromium`). Admin specs create and delete a dedicated user (`e2e-test-user@example.test`) and remove the empty draft that "create new post" autosaves; the demo content and the real admin user are not modified.
+- CI (`.github/workflows/ci.yml`) runs typecheck, lint, int tests, then migrates a fresh `ci.db`, builds, and runs the e2e suite.
+
 ## More
 
 - [docs/database.md](docs/database.md): migrations, baseline, backups

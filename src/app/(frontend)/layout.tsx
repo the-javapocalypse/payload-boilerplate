@@ -1,3 +1,5 @@
+import Link from 'next/link'
+import { backgroundLuminance } from '@/utilities/color'
 import { resolveMenu, type StoredMenu } from '@extantape/payload-plugin-menu'
 import { ThemeLivePreviewSync } from '@kilivi/payloadcms-theme-management/components/ThemeLivePreviewSync'
 import { ServerThemeInjector } from '@kilivi/payloadcms-theme-management/server'
@@ -85,21 +87,6 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-function backgroundLuminance(color: string | null | undefined): number | null {
-  if (!color) return null
-  const hex = color.trim().match(/^#([0-9a-f]{6})$/i)
-  if (!hex) {
-    const hsl = color.match(/hsl\(\s*[\d.]+\s+[\d.]+%\s+([\d.]+)%/i)
-    return hsl ? Number(hsl[1]) / 100 : null
-  }
-  const value = Number.parseInt(hex[1], 16)
-  const channels = [(value >> 16) & 255, (value >> 8) & 255, value & 255].map((channel) => {
-    const scaled = channel / 255
-    return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
-}
-
 export default async function RootLayout(props: { children: React.ReactNode }) {
   const { children } = props
   const { isEnabled: isDraft } = await draftMode()
@@ -147,7 +134,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
                 {chrome.logo ? (
                   <img alt={chrome.logo.alt} className="site-logo" src={chrome.logo.url} />
                 ) : null}
-                <a href="/">{chrome.siteTitle}</a>
+                <Link href="/">{chrome.siteTitle}</Link>
               </p>
               {chrome.showTaglineInHeader && chrome.tagline ? (
                 <p className="site-tagline">{chrome.tagline}</p>

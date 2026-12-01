@@ -1,11 +1,11 @@
 import { test, expect, Page } from '@playwright/test'
 import { login } from '../helpers/login'
-import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
+import { seedTestUser, cleanupTestUser, deleteEmptyPost, testUser } from '../helpers/seedUser'
 
 test.describe('Admin Panel', () => {
   let page: Page
 
-  test.beforeAll(async ({ browser }, testInfo) => {
+  test.beforeAll(async ({ browser }) => {
     await seedTestUser()
 
     const context = await browser.newContext()
@@ -18,24 +18,64 @@ test.describe('Admin Panel', () => {
     await cleanupTestUser()
   })
 
-  test('can navigate to dashboard', async () => {
-    await page.goto('http://localhost:3000/admin')
-    await expect(page).toHaveURL('http://localhost:3000/admin')
-    const dashboardArtifact = page.locator('span[title="Dashboard"]').first()
-    await expect(dashboardArtifact).toBeVisible()
+  test('dashboard loads', async () => {
+    await page.goto('/admin')
+    await expect(page).toHaveURL(/\/admin\/?$/)
+    await expect(page.locator('span[title="Dashboard"]').first()).toBeVisible()
   })
 
-  test('can navigate to list view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users')
-    await expect(page).toHaveURL('http://localhost:3000/admin/collections/users')
-    const listViewArtifact = page.locator('h1', { hasText: 'Users' }).first()
-    await expect(listViewArtifact).toBeVisible()
+  test('posts list loads', async () => {
+    await page.goto('/admin/collections/posts')
+    await expect(page.locator('h1', { hasText: 'Posts' }).first()).toBeVisible()
   })
 
-  test('can navigate to edit view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users/create')
-    await expect(page).toHaveURL(/\/admin\/collections\/users\/[a-zA-Z0-9-_]+/)
-    const editViewArtifact = page.locator('input[name="email"]')
-    await expect(editViewArtifact).toBeVisible()
+  test('menus list loads', async () => {
+    await page.goto('/admin/collections/menus')
+    await expect(page.locator('h1', { hasText: 'Menus' }).first()).toBeVisible()
   })
+
+  test('site settings global loads', async () => {
+    await page.goto('/admin/globals/site-settings')
+    await expect(page.locator('input[name="siteTitle"]')).toBeVisible()
+  })
+
+  test('new post shows the live preview pane at /posts/untitled', async () => {
+    const errors: string[] = []
+    const onPageError = (error: Error) => errors.push(error.message)
+    page.on('pageerror', onPageError)
+
+    let createdId: number | null = null
+    try {
+      await page.goto('/admin/collections/posts/create')
+      // Opening "create" autosaves an empty draft and redirects to /posts/<id>.
+      await page.waitForURL(/\/admin\/collections\/posts\/\d+/)
+      createdId = Number(page.url().match(/posts\/(\d+)/)?.[1])
+
+      await expect(page.locator('.live-preview-window')).toBeVisible()
+      const iframe = page.locator('iframe.iframe-loader__iframe')
+      await expect(iframe).toBeAttached()
+      const src = (await iframe.getAttribute('src')) ?? ''
+      const previewPath = new URL(src, 'http://localhost:3000').searchParams.get('path')
+      expect(previewPath).toMatch(/^\/posts\/untitled(\?id=\d+)?$/)
+
+      // The preview itself must render without a server error.
+      const frame = page.frameLocator('iframe.iframe-loader__iframe')
+      await expect(frame.locator('header.site-header')).toBeVisible({ timeout: 30_000 })
+      await expect(frame.locator('body')).not.toContainText(/could not be found|application error/i)
+      expect(errors).toEqual([])
+    } finally {
+      page.off('pageerror', onPageError)
+      if (createdId) {
+        // Navigate away first so autosave cannot recreate or touch the doc while we delete it.
+        await page.goto('/admin')
+        await deleteEmptyPost(createdId)
+      }
+    }
+  })
+
+  // The visual editor (`.pve-shell`, see HANDOFF "Visual editor scroll") is reached via the
+  // "full-screen visual editor" link on a saved post. Reaching it reliably needs a saved post
+  // we may create/delete safely; add the scroll/sidebar regression once a disposable fixture
+  // post exists (package for fixtures/seed data).
+  test.fixme('visual editor shell scrolls and keeps the layout panel open', async () => {})
 })
