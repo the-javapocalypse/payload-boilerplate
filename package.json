@@ -35,6 +35,7 @@
     "@payloadcms/next": "3.94.2",
     "@payloadcms/plugin-form-builder": "3.94.2",
     "@payloadcms/plugin-nested-docs": "3.94.2",
+    "@payloadcms/plugin-redirects": "3.94.2",
     "@payloadcms/plugin-seo": "^3.94.2",
     "@payloadcms/richtext-lexical": "3.94.2",
     "@payloadcms/ui": "3.94.2",

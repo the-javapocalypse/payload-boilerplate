@@ -140,6 +140,16 @@ export const SiteSettings: GlobalConfig = {
               min: 1,
               max: 100,
             },
+            {
+              name: 'discourageSearchEngines',
+              label: 'Discourage search engines from indexing this site',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: {
+                description:
+                  'Adds noindex to every page and makes robots.txt disallow everything. It is up to search engines to honour this.',
+              },
+            },
           ],
         },
         {

@@ -11,6 +11,7 @@ import {
 } from '../access'
 import { generatePreviewPath } from '../utilities/generatePreviewPath'
 import { slugify } from '../utilities/slugify'
+import { redirectOnPathChange } from '../utilities/slugRedirects'
 
 async function slugTaken(
   req: PayloadRequest,
@@ -88,6 +89,7 @@ export const Posts: CollectionConfig = {
     delete: canEditPost,
   },
   hooks: {
+    afterChange: [redirectOnPathChange('posts')],
     beforeChange: [enforceCanPublish('post')],
     // Permanently deleting a post removes its comments first (comments.post is NOT NULL); trashing keeps them.
     beforeDelete: [

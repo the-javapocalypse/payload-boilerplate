@@ -77,6 +77,7 @@ export interface Config {
     presets: Preset;
     forms: Form;
     'form-submissions': FormSubmission;
+    redirects: Redirect;
     menus: Menu;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -101,6 +102,7 @@ export interface Config {
     presets: PresetsSelect<false> | PresetsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
+    redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     menus: MenusSelect<false> | MenusSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -923,6 +925,30 @@ export interface FormSubmission {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects".
+ */
+export interface Redirect {
+  id: number;
+  from: string;
+  to?: {
+    type?: ('reference' | 'custom') | null;
+    reference?:
+      | ({
+          relationTo: 'posts';
+          value: number | Post;
+        } | null)
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null);
+    url?: string | null;
+  };
+  type: '301' | '302';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Drag entries to reorder them. Dropdowns hold links and section headings (headings don’t link anywhere).
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1168,6 +1194,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'form-submissions';
         value: number | FormSubmission;
+      } | null)
+    | ({
+        relationTo: 'redirects';
+        value: number | Redirect;
       } | null)
     | ({
         relationTo: 'menus';
@@ -1850,6 +1880,23 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects_select".
+ */
+export interface RedirectsSelect<T extends boolean = true> {
+  from?: T;
+  to?:
+    | T
+    | {
+        type?: T;
+        reference?: T;
+        url?: T;
+      };
+  type?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "menus_select".
  */
 export interface MenusSelect<T extends boolean = true> {
@@ -2001,6 +2048,10 @@ export interface SiteSetting {
    */
   postsPage?: (number | null) | Page;
   postsPerPage?: number | null;
+  /**
+   * Adds noindex to every page and makes robots.txt disallow everything. It is up to search engines to honour this.
+   */
+  discourageSearchEngines?: boolean | null;
   /**
    * Master switch. Turning it off hides the comment form and list everywhere.
    */
@@ -2452,6 +2503,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   homepage?: T;
   postsPage?: T;
   postsPerPage?: T;
+  discourageSearchEngines?: T;
   commentsEnabled?: T;
   commentsRequireApproval?: T;
   commentsRequireNameEmail?: T;

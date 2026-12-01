@@ -13,6 +13,7 @@ import {
 import { manifests } from '../themes/registry.manifests.generated'
 import { pageTemplateOptions } from '../themes/manifests'
 import { generatePagePreviewPath } from '../utilities/generatePreviewPath'
+import { redirectOnPathChange } from '../utilities/slugRedirects'
 import { fillSlugFromTitle, pagePathFromDoc, pageSlugProblem } from '../utilities/pages'
 
 function previewPathFor(doc: { id?: unknown } | null | undefined): string {
@@ -44,6 +45,7 @@ export const Pages: CollectionConfig = {
     delete: canEditPost,
   },
   hooks: {
+    afterChange: [redirectOnPathChange('pages')],
     beforeChange: [enforceCanPublish('page')],
   },
   versions: {

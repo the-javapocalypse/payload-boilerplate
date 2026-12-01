@@ -3,6 +3,7 @@ import { presetsPlugin } from '@focus-reactive/payload-plugin-presets'
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
 import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
+import { redirectsPlugin } from '@payloadcms/plugin-redirects'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { themeManagementPlugin } from '@kilivi/payloadcms-theme-management'
@@ -27,6 +28,7 @@ import { seed } from './seed'
 import { siteConfig } from './site.config'
 import { isAdmin, isAdminOrEditor } from './access'
 import { buildPagePath } from './utilities/pages'
+import { revalidateRedirectsAfterChange, revalidateRedirectsAfterDelete } from './utilities/slugRedirects'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -162,6 +164,18 @@ export default buildConfig({
           },
         ],
         labels: { plural: 'Submissions', singular: 'Submission' },
+      },
+    }),
+    // Redirects live in Site > Redirects. Posts and pages also get an automatic redirect when their URL
+    // changes (see utilities/slugRedirects.ts). Applied at request time by src/proxy.ts.
+    redirectsPlugin({
+      collections: ['posts', 'pages'],
+      redirectTypes: ['301', '302'],
+      redirectTypeFieldOverride: { defaultValue: '301', label: 'Redirect type' },
+      overrides: {
+        access: { create: isAdminOrEditor, delete: isAdminOrEditor, read: isAdminOrEditor, update: isAdminOrEditor },
+        admin: { group: 'Site' },
+        hooks: { afterChange: [revalidateRedirectsAfterChange], afterDelete: [revalidateRedirectsAfterDelete] },
       },
     }),
     menuPlugin({

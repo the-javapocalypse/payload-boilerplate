@@ -8,6 +8,7 @@ import { loadChrome, logoFrom } from '@/frontend/data/chrome'
 import { loadThemeTokens } from '@/frontend/data/themeTokens'
 import { RefreshRouteOnSave } from '@/frontend/RefreshRouteOnSave'
 import { siteConfig } from '@/site.config'
+import { absoluteUrl, serverUrl } from '@/utilities/seo'
 import { getActiveTheme } from '@/themes/resolve'
 // Every installed theme's stylesheet is bundled; each is scoped under html[data-site-theme="<slug>"].
 import '@/themes/registry.styles.generated'
@@ -17,8 +18,12 @@ export async function generateMetadata(): Promise<Metadata> {
   const icon = logoFrom(settings.siteIcon)
 
   return {
+    alternates: {
+      types: { 'application/rss+xml': [{ title: chrome.siteTitle, url: absoluteUrl(serverUrl(), '/feed.xml') }] },
+    },
     description: chrome.tagline || siteConfig.name,
     ...(icon ? { icons: { icon: icon.url } } : {}),
+    ...(settings.discourageSearchEngines ? { robots: { follow: false, index: false } } : {}),
     title: chrome.siteTitle,
   }
 }
