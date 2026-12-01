@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
-import { cookies, draftMode } from 'next/headers'
+import { cookies, draftMode, headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import React from 'react'
 
+import { submitCommentAction } from '@/frontend/comments/actions'
+import { loadComments, type CommentThread } from '@/frontend/data/comments'
 import { firstSearchParam } from '@/frontend/data/pages'
 import { isLoggedIn, readingTime, resolvePost } from '@/frontend/data/posts'
 import { PreviewTools } from '@/frontend/PreviewTools'
@@ -25,7 +27,17 @@ type Args = {
   searchParams: Promise<{
     id?: string | string[]
     locked?: string | string[]
+    replyTo?: string | string[]
   }>
+}
+
+function findThread(threads: CommentThread[], id: number): CommentThread | null {
+  for (const thread of threads) {
+    if (thread.id === id) return thread
+    const nested = findThread(thread.children, id)
+    if (nested) return nested
+  }
+  return null
 }
 
 export async function generateMetadata({ params, searchParams }: Args): Promise<Metadata> {
@@ -59,7 +71,7 @@ export async function generateMetadata({ params, searchParams }: Args): Promise<
 
 export default async function PostPage({ params, searchParams }: Args) {
   const { slug } = await params
-  const { id, locked } = await searchParams
+  const { id, locked, replyTo } = await searchParams
   const { isEnabled: isDraft } = await draftMode()
   const payloadConfig = await config
   const payload = await getPayload({ config: payloadConfig })
@@ -105,10 +117,43 @@ export default async function PostPage({ params, searchParams }: Args) {
     }
   }
 
+  let commentsSlot: React.ReactNode = null
+  if (!isDraft && theme.definition.supports.comments) {
+    const data = await loadComments({ payload, post, settings })
+    if (data && (data.open || data.count > 0)) {
+      const { comments: Comments } = theme.templates
+      const { user } = await payload.auth({ headers: await headers() })
+      const parent = findThread(data.threads, Number(firstSearchParam(replyTo)))
+      const postPath = `/posts/${encodeURIComponent(post.slug)}`
+      commentsSlot = (
+        <Comments
+          closedMessage={data.closedMessage}
+          count={data.count}
+          form={{
+            action: submitCommentAction,
+            loggedInAs: user ? user.displayName || user.email.split('@')[0] : null,
+            parentId: parent?.id ?? null,
+            parentName: parent?.authorName ?? null,
+            postId: post.id,
+            requireNameEmail: data.settings.requireNameEmail,
+            token: data.token,
+          }}
+          formatDate={(iso) => formatDate(iso, settings) ?? ''}
+          open={data.open}
+          postPath={postPath}
+          postTitle={post.title}
+          settings={data.settings}
+          threads={data.threads}
+        />
+      )
+    }
+  }
+
   return (
     <>
       <PreviewTools isDraft={isDraft} visualEditing />
       <Single
+        commentsSlot={commentsSlot}
         author={authorName(post.author) || siteConfig.name}
         blocks={blocks}
         categories={termNames(post.categories)}

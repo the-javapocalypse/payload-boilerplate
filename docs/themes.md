@@ -51,6 +51,7 @@ The folder name is the slug. The manifest is `theme.ts` or `theme.tsx`.
 | `archive` | `ArchiveTemplateProps` | Same data as home plus `description`; taxonomy archives. |
 | `search` | `SearchTemplateProps` | Search results. |
 | `single` | `SingleTemplateProps` | One post. |
+| `comments` | `CommentsTemplateProps` | The comments section under a post (threaded list + form). Rendered by core into `single`'s `commentsSlot` when the active theme `supports.comments`. |
 | `page` | `PageTemplateProps` | Fallback for a page whose template key is unknown. |
 | `pageTemplates` | `Record<string, { label, component }>` | Selectable page templates (stored key -> entry). |
 | `notFound` | `NotFoundTemplateProps` | 404. |
@@ -61,6 +62,8 @@ The folder name is the slug. The manifest is `theme.ts` or `theme.tsx`.
 - Every template gets `blocks` (the resolved renderers, pass to `RenderLayout`) and `isDraft`.
 - `HomeTemplateProps`: `heading { href, text }`, `posts` (sorted, sticky first), `settings`.
 - `SingleTemplateProps`: `post | null` (null for an unsaved draft), `author`, `categories`, `date` (formatted or null), `hero` (`ResolvedImage | null`), `readingTime`, `locked?` (password form action; render the form or delegate to `base`).
+- `SingleTemplateProps` also has `commentsSlot?: ReactNode`: the already-rendered `comments` template (null when comments are off for the post, the site, or the theme). Render `{commentsSlot}` after the `<article>`.
+- `CommentsTemplateProps`: `threads` (approved top-level comments, each with nested `children`, oldest first; each has `id`, `authorName`, `authorUrl`, `body`, `createdAt`, never an email), `count`, `open` (false when closed by age) with `closedMessage`, `settings { requireNameEmail, threadDepth }`, `postPath`, `postTitle`, `formatDate(iso)`, and `form`: the props for core's `CommentForm` client component (`<CommentForm {...form} />` from `@/frontend/comments/CommentForm`). Reply links use `ReplyLink` from `@/frontend/comments/ReplyLink` with href `${postPath}?replyTo=<id>#respond` (works without JavaScript). Keep the form's `id="respond"`, the honeypot, and the `name`s; they drive the anti-spam checks. Wrap in a `<section id="comments">` and never use `<header>`/`<footer>` inside (Appearance paints them). `base` ships the markup; a child inherits it and only needs CSS (`.comments`, `.comment-list`, `.comment-children`, `.comment`, `.comment-form`, `.comment-field`, `.comment-submit`).
 - `PageTemplateProps`: `page | null`, `hero`.
 - `BlockProps`: `block`, `dropCap`, `index`, `path` (inline-editor path, e.g. `layout.2`).
 - Images: `mediaImage(media, 'thumbnail' | 'medium' | 'large' | 'og')` from `@/utilities/mediaSize` returns `{ url, alt, width, height }` and falls back to the original file when the size was not generated.

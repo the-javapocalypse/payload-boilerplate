@@ -145,7 +145,7 @@ describe('installed themes', () => {
       expect(definition.slug).toBe(key)
       const resolved = resolveTheme(key, installed)
       expect(resolved.slug).toBe(key)
-      for (const template of ['archive', 'home', 'notFound', 'page', 'search', 'single'] as const) {
+      for (const template of ['archive', 'comments', 'home', 'notFound', 'page', 'search', 'single'] as const) {
         expect(resolved.templates[template], `${key}.${template}`).toBeTypeOf('function')
       }
       for (const [type, renderer] of Object.entries(resolved.blocks)) {

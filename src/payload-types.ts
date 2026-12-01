@@ -71,6 +71,7 @@ export interface Config {
     pages: Page;
     categories: Category;
     tags: Tag;
+    comments: Comment;
     media: Media;
     users: User;
     presets: Preset;
@@ -92,6 +93,7 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
+    comments: CommentsSelect<false> | CommentsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     presets: PresetsSelect<false> | PresetsSelect<true>;
@@ -275,6 +277,10 @@ export interface Post {
    * Stick to the top of the blog
    */
   sticky?: boolean | null;
+  /**
+   * Visitors can comment (also requires comments enabled in Site settings > Discussion).
+   */
+  allowComments?: boolean | null;
   visibility?: ('public' | 'private' | 'password') | null;
   /**
    * Visitors must enter this to read the post.
@@ -565,6 +571,39 @@ export interface Page {
   createdAt: string;
   deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Pending: waiting for a moderator, hidden from the site. Approved: visible on the post. Spam: hidden, kept for reference. Trash: hidden, ready to delete. Filter the list by status and use bulk edit to approve or mark several at once.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comments".
+ */
+export interface Comment {
+  id: number;
+  post: number | Post;
+  /**
+   * The comment this one replies to.
+   */
+  parent?: (number | null) | Comment;
+  authorName: string;
+  /**
+   * Never shown publicly.
+   */
+  authorEmail?: string | null;
+  authorUrl?: string | null;
+  body: string;
+  status: 'pending' | 'approved' | 'spam' | 'trash';
+  /**
+   * Set when a logged-in user commented.
+   */
+  user?: (number | null) | User;
+  /**
+   * Salted SHA-256. The address itself is never stored.
+   */
+  ipHash?: string | null;
+  userAgent?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * One preset = one block type. Add one block to store its field values.
@@ -899,6 +938,10 @@ export interface PayloadLockedDocument {
         value: number | Tag;
       } | null)
     | ({
+        relationTo: 'comments';
+        value: number | Comment;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -1061,6 +1104,7 @@ export interface PostsSelect<T extends boolean = true> {
   hero?: T;
   author?: T;
   sticky?: T;
+  allowComments?: T;
   visibility?: T;
   password?: T;
   publishedAt?: T;
@@ -1221,6 +1265,24 @@ export interface TagsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   description?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comments_select".
+ */
+export interface CommentsSelect<T extends boolean = true> {
+  post?: T;
+  parent?: T;
+  authorName?: T;
+  authorEmail?: T;
+  authorUrl?: T;
+  body?: T;
+  status?: T;
+  user?: T;
+  ipHash?: T;
+  userAgent?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1569,6 +1631,31 @@ export interface SiteSetting {
    */
   postsPage?: (number | null) | Page;
   postsPerPage?: number | null;
+  /**
+   * Master switch. Turning it off hides the comment form and list everywhere.
+   */
+  commentsEnabled?: boolean | null;
+  /**
+   * On: new comments wait as Pending. Off: they appear at once unless a keyword rule flags them.
+   */
+  commentsRequireApproval?: boolean | null;
+  commentsRequireNameEmail?: boolean | null;
+  /**
+   * 0 keeps comments open forever. Counted from the post publish date.
+   */
+  commentsCloseAfterDays?: number | null;
+  /**
+   * How many levels of replies are allowed (1 = no replies).
+   */
+  commentsThreadDepth?: number | null;
+  /**
+   * One per line. A comment containing any of these (in text, name, email or website) is held as Pending.
+   */
+  commentModerationKeywords?: string | null;
+  /**
+   * One per line. A comment containing any of these is marked as Spam.
+   */
+  commentBlocklistKeywords?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1995,6 +2082,13 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   homepage?: T;
   postsPage?: T;
   postsPerPage?: T;
+  commentsEnabled?: T;
+  commentsRequireApproval?: T;
+  commentsRequireNameEmail?: T;
+  commentsCloseAfterDays?: T;
+  commentsThreadDepth?: T;
+  commentModerationKeywords?: T;
+  commentBlocklistKeywords?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

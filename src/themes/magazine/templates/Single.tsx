@@ -12,62 +12,80 @@ import { Single as BaseSingle } from '../../base/templates/Single'
  * password-locked posts reuse the base markup.
  */
 export function Single(props: SingleTemplateProps) {
-  const { author, blocks, categories, date, hero, isDraft, locked, post, readingTime } = props
+  const {
+    author,
+    blocks,
+    categories,
+    commentsSlot,
+    date,
+    hero,
+    isDraft,
+    locked,
+    post,
+    readingTime,
+  } = props
   if (!post || locked) return <BaseSingle {...props} />
 
   const layout = post.layout ?? []
 
   return (
-    <article
-      className="article mag-article"
-      {...payloadEditable.scope({ collection: 'posts', id: post.id })}
-    >
-      <div className="mag-article-head">
-        {categories ? <p className="mag-kicker">{categories}</p> : null}
-        <h1 {...payloadEditable('title')}>{post.title}</h1>
-        {post.excerpt ? (
-          <p className="dek" {...payloadEditable('excerpt')}>
-            {post.excerpt}
+    <>
+      <article
+        className="article mag-article"
+        {...payloadEditable.scope({ collection: 'posts', id: post.id })}
+      >
+        <div className="mag-article-head">
+          {categories ? <p className="mag-kicker">{categories}</p> : null}
+          <h1 {...payloadEditable('title')}>{post.title}</h1>
+          {post.excerpt ? (
+            <p className="dek" {...payloadEditable('excerpt')}>
+              {post.excerpt}
+            </p>
+          ) : isDraft ? (
+            <p className="dek" {...payloadEditable('excerpt')}>
+              Standfirst
+            </p>
+          ) : null}
+          <p className="meta-line">
+            <span {...payloadEditable('author')}>{author}</span>
+            {date ? (
+              <time dateTime={post.publishedAt ?? undefined}>{date}</time>
+            ) : (
+              <span>Unpublished</span>
+            )}
+            <span>{readingTime || '1 min'}</span>
           </p>
+        </div>
+        {hero ? (
+          <figure className="mag-hero">
+            <img
+              alt={hero.alt}
+              height={hero.height}
+              src={hero.url}
+              width={hero.width}
+              {...payloadEditable('hero')}
+            />
+          </figure>
         ) : isDraft ? (
-          <p className="dek" {...payloadEditable('excerpt')}>
-            Standfirst
+          <p className="hero-empty" {...payloadEditable('hero')}>
+            Hero image
           </p>
         ) : null}
-        <p className="meta-line">
-          <span {...payloadEditable('author')}>{author}</span>
-          {date ? <time dateTime={post.publishedAt ?? undefined}>{date}</time> : <span>Unpublished</span>}
-          <span>{readingTime || '1 min'}</span>
-        </p>
-      </div>
-      {hero ? (
-        <figure className="mag-hero">
-          <img
-            alt={hero.alt}
-            height={hero.height}
-            src={hero.url}
-            width={hero.width}
-            {...payloadEditable('hero')}
-          />
-        </figure>
-      ) : isDraft ? (
-        <p className="hero-empty" {...payloadEditable('hero')}>
-          Hero image
-        </p>
-      ) : null}
-      <div className="mag-article-body">
-        {layout.length ? (
-          <RenderLayout blocks={blocks} layout={layout} />
-        ) : post.content ? (
-          <div {...payloadEditable('content')}>
-            <ArticleBody data={post.content} />
-          </div>
-        ) : isDraft ? (
-          <div {...payloadEditable.container('layout')}>
-            <p className="dek">Body</p>
-          </div>
-        ) : null}
-      </div>
-    </article>
+        <div className="mag-article-body">
+          {layout.length ? (
+            <RenderLayout blocks={blocks} layout={layout} />
+          ) : post.content ? (
+            <div {...payloadEditable('content')}>
+              <ArticleBody data={post.content} />
+            </div>
+          ) : isDraft ? (
+            <div {...payloadEditable.container('layout')}>
+              <p className="dek">Body</p>
+            </div>
+          ) : null}
+        </div>
+      </article>
+      {commentsSlot}
+    </>
   )
 }

@@ -2,6 +2,7 @@ import { defineTheme, type BaseThemeDefinition } from '../contract'
 import { baseBlocks } from './blocks'
 import { Layout } from './Layout'
 import { Archive } from './templates/Archive'
+import { Comments } from './templates/Comments'
 import { Home } from './templates/Home'
 import { NotFound } from './templates/NotFound'
 import { DefaultPage, FullWidthPage, LandingPage } from './templates/Page'
@@ -16,9 +17,10 @@ const base = defineTheme({
   name: 'Base',
   screenshot: '/themes/base/screenshot.png',
   slug: 'base',
-  supports: { comments: false, menus: ['header', 'footer'], sidebar: false },
+  supports: { comments: true, menus: ['header', 'footer'], sidebar: false },
   templates: {
     archive: Archive,
+    comments: Comments,
     home: Home,
     notFound: NotFound,
     page: DefaultPage,

@@ -207,13 +207,14 @@ export async function seed(payload: Payload): Promise<void> {
       continue
     }
 
-    await payload.create({
+    const created = await payload.create({
       collection: 'posts',
       data: {
         ...data,
         _status: 'published',
       },
     })
+    if (post.slug === posts[0].slug) await seedDemoComments(payload, created.id)
   }
 
   const pageIds = await seedPages(payload, editorConfig, authorId)
@@ -386,4 +387,45 @@ async function seedChrome(
       },
     })
   }
+}
+
+/** Demo comments on the first demo post, only when that post was just created and has none. */
+async function seedDemoComments(payload: Payload, postId: number): Promise<void> {
+  const existing = await payload.count({
+    collection: 'comments',
+    where: { post: { equals: postId } },
+  })
+  if (existing.totalDocs > 0) return
+
+  const first = await payload.create({
+    collection: 'comments',
+    data: {
+      authorEmail: 'sam@example.test',
+      authorName: 'Sam Rivera',
+      body: 'Closing the laptop at noon and calling it a workday is a skill. Taking notes.',
+      post: postId,
+      status: 'approved',
+    },
+  })
+  await payload.create({
+    collection: 'comments',
+    data: {
+      authorEmail: 'priya@example.test',
+      authorName: 'Priya Nair',
+      body: 'Agreed. The bakery commute is the best part of remote work.',
+      parent: first.id,
+      post: postId,
+      status: 'approved',
+    },
+  })
+  await payload.create({
+    collection: 'comments',
+    data: {
+      authorEmail: 'lee@example.test',
+      authorName: 'Lee Chen',
+      body: 'Does the standup at the kitchen table come with coffee?',
+      post: postId,
+      status: 'approved',
+    },
+  })
 }

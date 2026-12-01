@@ -11,6 +11,7 @@ import { visualEditor } from 'payload-inline-visual-editor'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
+import { Comments } from './collections/Comments'
 import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
@@ -45,7 +46,7 @@ export default buildConfig({
     },
   },
   endpoints: themeAdminEndpoints,
-  collections: [Posts, Pages, Categories, Tags, Media, Users],
+  collections: [Posts, Pages, Categories, Tags, Comments, Media, Users],
   globals: [SiteSettings, Themes],
   jobs: {
     // Runs scheduled publish/unpublish jobs. Not for serverless hosts: call the jobs run endpoint from a cron there.

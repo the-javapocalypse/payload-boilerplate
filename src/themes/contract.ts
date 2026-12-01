@@ -2,6 +2,9 @@ import type { ResolvedMenu } from '@extantape/payload-plugin-menu'
 import type { ComponentType, ReactNode } from 'react'
 import type { Field } from 'payload'
 
+import type { CommentFormState } from '@/frontend/comments/actions'
+import type { CommentResult } from '@/frontend/comments/submit'
+import type { CommentThread } from '@/frontend/data/comments'
 import type { Page, Post, SiteSetting } from '@/payload-types'
 import type { ResolvedImage } from '@/utilities/mediaSize'
 
@@ -79,6 +82,11 @@ export type PostLocked = {
 export type SingleTemplateProps = TemplateBase & {
   author: string
   categories: string | null
+  /**
+   * The rendered comments section (the theme's `comments` template, already filled in by core), or
+   * null when comments are off or unsupported. Render it after the article.
+   */
+  commentsSlot?: ReactNode
   /** Formatted publish date, or null when unpublished. */
   date: string | null
   hero: ResolvedImage | null
@@ -88,6 +96,33 @@ export type SingleTemplateProps = TemplateBase & {
   post: Post | null
   readingTime: string | null
   settings: SiteSetting
+}
+
+/** Props of the `comments` template: approved, threaded comments plus everything the form needs. */
+export type CommentsTemplateProps = {
+  /** Why the form is hidden (closed by age), or null while comments are open. */
+  closedMessage: string | null
+  /** Approved comments on the post. */
+  count: number
+  /** Formats a comment's ISO date with the site's date settings. */
+  formatDate: (iso: string) => string
+  /** Props for core's `CommentForm` client component. Render `<CommentForm {...form} />`. */
+  form: {
+    action: (state: CommentFormState, formData: FormData) => Promise<CommentResult>
+    loggedInAs: string | null
+    parentId: number | null
+    parentName: string | null
+    postId: number
+    requireNameEmail: boolean
+    token: string
+  }
+  open: boolean
+  /** Path of the post, used to build no-JS reply links (`<postPath>?replyTo=<id>#respond`). */
+  postPath: string
+  postTitle: string
+  settings: { requireNameEmail: boolean; threadDepth: number }
+  /** Top-level comments, each with nested `children`, oldest first. Already limited to approved ones. */
+  threads: CommentThread[]
 }
 
 export type PageTemplateProps = TemplateBase & {
@@ -105,6 +140,8 @@ export type PageTemplateEntry = {
 
 export type ThemeTemplates = {
   archive: ComponentType<ArchiveTemplateProps>
+  /** The comments section under a post. Only rendered when the theme `supports.comments`. */
+  comments: ComponentType<CommentsTemplateProps>
   home: ComponentType<HomeTemplateProps>
   notFound: ComponentType<NotFoundTemplateProps>
   /** Fallback for a page whose template key has no entry in `pageTemplates`. */

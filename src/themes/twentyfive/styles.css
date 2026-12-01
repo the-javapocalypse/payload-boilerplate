@@ -544,3 +544,30 @@ html:where([data-site-theme="twentyfive"]),
   color: #b3261e;
 }
 
+/* Comments (scoped, theme variables only) */
+:where(html[data-site-theme="twentyfive"]) .comments { max-width: 645px; margin: 3rem auto 0; padding: 1.5rem 24px 0; padding-top: 1.5rem; border-top: 1px solid var(--border, color-mix(in srgb, var(--foreground, #1c1c1c) 16%, transparent));  }
+:where(html[data-site-theme="twentyfive"]) .comments-title { font-family: var(--typography-headingFamily, inherit); font-weight: var(--typography-headingWeight, 600); font-size: 1.4em; margin: 0 0 1rem; }
+:where(html[data-site-theme="twentyfive"]) .comment-respond-title { font-family: var(--typography-headingFamily, inherit); font-weight: var(--typography-headingWeight, 600); font-size: 1.15em; margin: 2rem 0 0.75rem; }
+:where(html[data-site-theme="twentyfive"]) .comment-list, :where(html[data-site-theme="twentyfive"]) .comment-children { list-style: none; margin: 0; padding: 0; }
+:where(html[data-site-theme="twentyfive"]) .comment-children { margin-left: 1.25rem; padding-left: 1rem; border-left: 2px solid var(--border, color-mix(in srgb, var(--foreground, #1c1c1c) 16%, transparent)); }
+:where(html[data-site-theme="twentyfive"]) .comment { margin: 1.25rem 0; }
+:where(html[data-site-theme="twentyfive"]) .comment-meta { font-size: 0.9em; color: var(--muted-foreground, inherit); }
+:where(html[data-site-theme="twentyfive"]) .comment-author { font-weight: 600; color: var(--foreground, inherit); }
+:where(html[data-site-theme="twentyfive"]) .comment-date { text-decoration: none; }
+:where(html[data-site-theme="twentyfive"]) .comment-text p { margin: 0.4rem 0; overflow-wrap: anywhere; }
+:where(html[data-site-theme="twentyfive"]) .comment-reply { margin: 0.25rem 0 0; font-size: 0.9em; }
+:where(html[data-site-theme="twentyfive"]) .comment-form { display: grid; gap: 1rem; max-width: 100%; }
+:where(html[data-site-theme="twentyfive"]) .comment-field { display: grid; gap: 0.3rem; }
+:where(html[data-site-theme="twentyfive"]) .comment-field label { font-size: 0.9em; font-weight: 600; }
+:where(html[data-site-theme="twentyfive"]) .comment-field input, :where(html[data-site-theme="twentyfive"]) .comment-field textarea {
+  width: 100%; font: inherit; color: var(--foreground, inherit); background: var(--background, #fff);
+  border: 1px solid var(--border, color-mix(in srgb, var(--foreground, #1c1c1c) 30%, transparent));
+  border-radius: var(--radius, 4px); padding: 0.55rem 0.7rem;
+}
+:where(html[data-site-theme="twentyfive"]) .comment-field input:focus-visible, :where(html[data-site-theme="twentyfive"]) .comment-field textarea:focus-visible, :where(html[data-site-theme="twentyfive"]) .comment-submit:focus-visible, :where(html[data-site-theme="twentyfive"]) .comment-reply-link:focus-visible, :where(html[data-site-theme="twentyfive"]) .comment-cancel-reply:focus-visible { outline: 2px solid var(--ring, var(--primary, currentColor)); outline-offset: 2px; }
+:where(html[data-site-theme="twentyfive"]) .comment-submit { justify-self: start; font: inherit; font-weight: 600; cursor: pointer; padding: 0.6rem 1.2rem; border: 0; border-radius: var(--radius, 4px); background: var(--primary, var(--foreground, #1c1c1c)); color: var(--primary-foreground, var(--background, #fff)); }
+:where(html[data-site-theme="twentyfive"]) .comment-submit[disabled] { opacity: 0.6; cursor: wait; }
+:where(html[data-site-theme="twentyfive"]) .comment-cancel-reply { font: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: inherit; }
+:where(html[data-site-theme="twentyfive"]) .comment-error, :where(html[data-site-theme="twentyfive"]) .comment-field-error { margin: 0; font-size: 0.9em; color: var(--destructive, #b3261e); }
+:where(html[data-site-theme="twentyfive"]) .comment-notice { padding: 0.9rem 1rem; border: 1px solid var(--border, currentColor); border-radius: var(--radius, 4px); background: var(--muted, transparent); }
+:where(html[data-site-theme="twentyfive"]) .comments-empty, :where(html[data-site-theme="twentyfive"]) .comments-closed, :where(html[data-site-theme="twentyfive"]) .comment-as, :where(html[data-site-theme="twentyfive"]) .comment-replying { color: var(--muted-foreground, inherit); margin: 0.5rem 0; }

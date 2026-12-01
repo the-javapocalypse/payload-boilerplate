@@ -89,6 +89,17 @@ export const Posts: CollectionConfig = {
   },
   hooks: {
     beforeChange: [enforceCanPublish('post')],
+    // Permanently deleting a post removes its comments first (comments.post is NOT NULL); trashing keeps them.
+    beforeDelete: [
+      async ({ id, req }) => {
+        await req.payload.delete({
+          collection: 'comments',
+          overrideAccess: true,
+          req,
+          where: { post: { equals: id } },
+        })
+      },
+    ],
   },
   versions: {
     drafts: {
@@ -150,6 +161,16 @@ export const Posts: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description: 'Stick to the top of the blog',
+      },
+    },
+    {
+      name: 'allowComments',
+      label: 'Allow comments',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: {
+        position: 'sidebar',
+        description: 'Visitors can comment (also requires comments enabled in Site settings > Discussion).',
       },
     },
     {

@@ -29,7 +29,7 @@ export default defineTheme({
   parent: 'base',
   screenshot: '/themes/magazine/screenshot.png',
   slug: 'magazine',
-  supports: { comments: false, menus: ['header', 'footer'], sidebar: false },
+  supports: { comments: true, menus: ['header', 'footer'], sidebar: false },
   templates: {
     home: Home,
     pageTemplates: {

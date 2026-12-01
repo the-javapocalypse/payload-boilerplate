@@ -71,3 +71,24 @@ export const postsReadAccess: Access = ({ req: { user } }): boolean | Where => {
   }
   return where
 }
+
+/**
+ * Comments: the public sees approved comments only. Admin/editor see everything; other logged-in
+ * users see approved ones plus every comment on their own posts. Private fields (email, ip hash,
+ * user agent) are additionally gated per field.
+ */
+export const commentsReadAccess: Access = ({ req: { user } }): boolean | Where => {
+  if (isAdminOrEditorUser(user)) return true
+  if (!user) return { status: { equals: 'approved' } }
+  return {
+    or: [{ status: { equals: 'approved' } }, { 'post.author': { equals: user.id } }],
+  }
+}
+
+/** Moderation (update/delete): admin/editor, or the author of the post the comment is on. Contributors never. */
+export const commentsModerateAccess: Access = ({ req: { user } }): boolean | Where => {
+  if (!user) return false
+  if (isAdminOrEditorUser(user)) return true
+  if (user.role === 'contributor') return false
+  return { 'post.author': { equals: user.id } }
+}

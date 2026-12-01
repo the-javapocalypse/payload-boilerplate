@@ -6,7 +6,13 @@ import { RenderLayout } from '@/frontend/RenderLayout'
 import type { SingleTemplateProps } from '../../contract'
 import { ArticleBody } from '../ArticleBody'
 
-function PostLocked({ locked, title }: { locked: NonNullable<SingleTemplateProps['locked']>; title: string }) {
+function PostLocked({
+  locked,
+  title,
+}: {
+  locked: NonNullable<SingleTemplateProps['locked']>
+  title: string
+}) {
   return (
     <article className="article post-locked">
       <h1>Protected: {title}</h1>
@@ -28,7 +34,18 @@ function PostLocked({ locked, title }: { locked: NonNullable<SingleTemplateProps
 }
 
 export function Single(props: SingleTemplateProps) {
-  const { author, blocks, categories, date, hero, isDraft, locked, post, readingTime } = props
+  const {
+    author,
+    blocks,
+    categories,
+    commentsSlot,
+    date,
+    hero,
+    isDraft,
+    locked,
+    post,
+    readingTime,
+  } = props
 
   if (!post) {
     return (
@@ -44,48 +61,55 @@ export function Single(props: SingleTemplateProps) {
   const layout = post.layout ?? []
 
   return (
-    <article className="article" {...payloadEditable.scope({ collection: 'posts', id: post.id })}>
-      <h1 {...payloadEditable('title')}>{post.title}</h1>
-      <p className="meta-line">
-        {date ? <time dateTime={post.publishedAt ?? undefined}>{date}</time> : <span>Unpublished</span>}
-        {categories ? <span className="kicker">{categories}</span> : null}
-        <span {...payloadEditable('author')}>{author}</span>
-        <span>{readingTime || '1 min'}</span>
-      </p>
-      {post.excerpt ? (
-        <p className="dek" {...payloadEditable('excerpt')}>
-          {post.excerpt}
+    <>
+      <article className="article" {...payloadEditable.scope({ collection: 'posts', id: post.id })}>
+        <h1 {...payloadEditable('title')}>{post.title}</h1>
+        <p className="meta-line">
+          {date ? (
+            <time dateTime={post.publishedAt ?? undefined}>{date}</time>
+          ) : (
+            <span>Unpublished</span>
+          )}
+          {categories ? <span className="kicker">{categories}</span> : null}
+          <span {...payloadEditable('author')}>{author}</span>
+          <span>{readingTime || '1 min'}</span>
         </p>
-      ) : isDraft ? (
-        <p className="dek" {...payloadEditable('excerpt')}>
-          Standfirst
-        </p>
-      ) : null}
-      {layout.length ? (
-        <RenderLayout blocks={blocks} layout={layout} />
-      ) : post.content ? (
-        <div {...payloadEditable('content')}>
-          <ArticleBody data={post.content} />
-        </div>
-      ) : isDraft ? (
-        <div {...payloadEditable.container('layout')}>
-          <p className="dek">Body</p>
-        </div>
-      ) : null}
-      {hero ? (
-        <img
-          alt={hero.alt}
-          className="hero"
-          height={hero.height}
-          src={hero.url}
-          width={hero.width}
-          {...payloadEditable('hero')}
-        />
-      ) : isDraft ? (
-        <p className="hero-empty" {...payloadEditable('hero')}>
-          Hero image
-        </p>
-      ) : null}
-    </article>
+        {post.excerpt ? (
+          <p className="dek" {...payloadEditable('excerpt')}>
+            {post.excerpt}
+          </p>
+        ) : isDraft ? (
+          <p className="dek" {...payloadEditable('excerpt')}>
+            Standfirst
+          </p>
+        ) : null}
+        {layout.length ? (
+          <RenderLayout blocks={blocks} layout={layout} />
+        ) : post.content ? (
+          <div {...payloadEditable('content')}>
+            <ArticleBody data={post.content} />
+          </div>
+        ) : isDraft ? (
+          <div {...payloadEditable.container('layout')}>
+            <p className="dek">Body</p>
+          </div>
+        ) : null}
+        {hero ? (
+          <img
+            alt={hero.alt}
+            className="hero"
+            height={hero.height}
+            src={hero.url}
+            width={hero.width}
+            {...payloadEditable('hero')}
+          />
+        ) : isDraft ? (
+          <p className="hero-empty" {...payloadEditable('hero')}>
+            Hero image
+          </p>
+        ) : null}
+      </article>
+      {commentsSlot}
+    </>
   )
 }

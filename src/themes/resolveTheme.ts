@@ -56,7 +56,7 @@ function firstOf<T>(chain: ThemeDefinition[], pick: (theme: ThemeDefinition) => 
   return undefined
 }
 
-const TEMPLATE_KEYS = ['archive', 'home', 'notFound', 'page', 'search', 'single'] as const
+const TEMPLATE_KEYS = ['archive', 'comments', 'home', 'notFound', 'page', 'search', 'single'] as const
 
 export function resolveTheme(slug: string | null | undefined, registry: ThemeRegistry): ResolvedTheme {
   const chain = themeChain(slug, registry)

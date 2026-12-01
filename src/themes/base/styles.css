@@ -151,3 +151,31 @@ html[data-site-theme='base'] .post-password-form {
     grid-template-columns: 1fr;
   }
 }
+
+/* Comments (scoped, theme variables only) */
+html[data-site-theme='base'] .comments { max-width: 720px; margin: 3rem auto 0; padding: 1.5rem 1.25rem 0; padding-top: 1.5rem; border-top: 1px solid var(--border, color-mix(in srgb, var(--foreground, #1c1c1c) 16%, transparent));  }
+html[data-site-theme='base'] .comments-title { font-family: var(--typography-headingFamily, inherit); font-weight: var(--typography-headingWeight, 600); font-size: 1.4em; margin: 0 0 1rem; }
+html[data-site-theme='base'] .comment-respond-title { font-family: var(--typography-headingFamily, inherit); font-weight: var(--typography-headingWeight, 600); font-size: 1.15em; margin: 2rem 0 0.75rem; }
+html[data-site-theme='base'] .comment-list, html[data-site-theme='base'] .comment-children { list-style: none; margin: 0; padding: 0; }
+html[data-site-theme='base'] .comment-children { margin-left: 1.25rem; padding-left: 1rem; border-left: 2px solid var(--border, color-mix(in srgb, var(--foreground, #1c1c1c) 16%, transparent)); }
+html[data-site-theme='base'] .comment { margin: 1.25rem 0; }
+html[data-site-theme='base'] .comment-meta { font-size: 0.9em; color: var(--muted-foreground, inherit); }
+html[data-site-theme='base'] .comment-author { font-weight: 600; color: var(--foreground, inherit); }
+html[data-site-theme='base'] .comment-date { text-decoration: none; }
+html[data-site-theme='base'] .comment-text p { margin: 0.4rem 0; overflow-wrap: anywhere; }
+html[data-site-theme='base'] .comment-reply { margin: 0.25rem 0 0; font-size: 0.9em; }
+html[data-site-theme='base'] .comment-form { display: grid; gap: 1rem; max-width: 100%; }
+html[data-site-theme='base'] .comment-field { display: grid; gap: 0.3rem; }
+html[data-site-theme='base'] .comment-field label { font-size: 0.9em; font-weight: 600; }
+html[data-site-theme='base'] .comment-field input, html[data-site-theme='base'] .comment-field textarea {
+  width: 100%; font: inherit; color: var(--foreground, inherit); background: var(--background, #fff);
+  border: 1px solid var(--border, color-mix(in srgb, var(--foreground, #1c1c1c) 30%, transparent));
+  border-radius: var(--radius, 4px); padding: 0.55rem 0.7rem;
+}
+html[data-site-theme='base'] .comment-field input:focus-visible, html[data-site-theme='base'] .comment-field textarea:focus-visible, html[data-site-theme='base'] .comment-submit:focus-visible, html[data-site-theme='base'] .comment-reply-link:focus-visible, html[data-site-theme='base'] .comment-cancel-reply:focus-visible { outline: 2px solid var(--ring, var(--primary, currentColor)); outline-offset: 2px; }
+html[data-site-theme='base'] .comment-submit { justify-self: start; font: inherit; font-weight: 600; cursor: pointer; padding: 0.6rem 1.2rem; border: 0; border-radius: var(--radius, 4px); background: var(--primary, var(--foreground, #1c1c1c)); color: var(--primary-foreground, var(--background, #fff)); }
+html[data-site-theme='base'] .comment-submit[disabled] { opacity: 0.6; cursor: wait; }
+html[data-site-theme='base'] .comment-cancel-reply { font: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: inherit; }
+html[data-site-theme='base'] .comment-error, html[data-site-theme='base'] .comment-field-error { margin: 0; font-size: 0.9em; color: var(--destructive, #b3261e); }
+html[data-site-theme='base'] .comment-notice { padding: 0.9rem 1rem; border: 1px solid var(--border, currentColor); border-radius: var(--radius, 4px); background: var(--muted, transparent); }
+html[data-site-theme='base'] .comments-empty, html[data-site-theme='base'] .comments-closed, html[data-site-theme='base'] .comment-as, html[data-site-theme='base'] .comment-replying { color: var(--muted-foreground, inherit); margin: 0.5rem 0; }
