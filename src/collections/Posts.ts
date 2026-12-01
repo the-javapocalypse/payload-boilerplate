@@ -1,20 +1,9 @@
-import type { Access, CollectionBeforeChangeHook, CollectionConfig, FieldHook, PayloadRequest, Where } from 'payload'
-import { APIError } from 'payload'
+import type { CollectionConfig, FieldHook, PayloadRequest, Where } from 'payload'
 
 import { postBlocks } from '../blocks'
-import { canEditPost, canPublish, isAdminOrEditorField, isLoggedIn } from '../access'
+import { canEditPost, enforceCanPublish, isAdminOrEditorField, isLoggedIn, publishedOrLoggedIn } from '../access'
 import { generatePreviewPath } from '../utilities/generatePreviewPath'
 import { slugify } from '../utilities/slugify'
-
-const publishedOrLoggedIn: Access = ({ req: { user } }) => {
-  if (user) return true
-
-  return {
-    _status: {
-      equals: 'published',
-    },
-  }
-}
 
 async function slugTaken(
   req: PayloadRequest,
@@ -70,13 +59,6 @@ function previewPathFor(doc: { id?: unknown; slug?: unknown } | null | undefined
   return generatePreviewPath(slug, id)
 }
 
-const enforceCanPublish: CollectionBeforeChangeHook = ({ data, req }) => {
-  if (req.user && data?._status === 'published' && !canPublish(req.user)) {
-    throw new APIError('Contributors can save drafts but cannot publish. Ask an author or editor to publish this post.', 403)
-  }
-  return data
-}
-
 export const Posts: CollectionConfig = {
   slug: 'posts',
   admin: {
@@ -96,7 +78,7 @@ export const Posts: CollectionConfig = {
     delete: canEditPost,
   },
   hooks: {
-    beforeChange: [enforceCanPublish],
+    beforeChange: [enforceCanPublish('post')],
   },
   versions: {
     drafts: {

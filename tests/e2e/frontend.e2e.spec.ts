@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { siteConfig } from '../../src/site.config'
+import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
 
 const BASE = 'http://localhost:3000'
 
@@ -103,5 +104,66 @@ test.describe('Frontend', () => {
     const footer = await page.locator('footer.site-footer').boundingBox()
     expect(footer).not.toBeNull()
     expect(Math.abs(footer!.y + footer!.height - 1400)).toBeLessThanOrEqual(2)
+  })
+})
+
+test.describe('Pages', () => {
+  // Disposable pages created through the API as the dedicated e2e user, removed afterwards.
+  const unique = `e2e-page-${Date.now()}`
+  const created: number[] = []
+  let cookie = ''
+
+  test.beforeAll(async () => {
+    await seedTestUser()
+    const res = await fetch(`${BASE}/api/users/login`, {
+      body: JSON.stringify(testUser),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+    })
+    expect(res.ok).toBe(true)
+    const { token } = (await res.json()) as { token: string }
+    cookie = `payload-token=${token}`
+  })
+
+  test.afterAll(async () => {
+    for (const id of created.reverse()) {
+      await fetch(`${BASE}/api/pages/${id}`, { headers: { Cookie: cookie }, method: 'DELETE' })
+    }
+    await cleanupTestUser()
+  })
+
+  async function createPage(data: Record<string, unknown>): Promise<{ id: number; slug: string }> {
+    const res = await fetch(`${BASE}/api/pages`, {
+      body: JSON.stringify(data),
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      method: 'POST',
+    })
+    expect(res.status).toBe(201)
+    const doc = (await res.json()).doc as { id: number; slug: string }
+    created.push(doc.id)
+    return doc
+  }
+
+  test('published nested page renders at its full path; draft is a 404', async ({ page }) => {
+    const parent = await createPage({ title: `Parent ${unique}`, slug: `${unique}-p`, _status: 'published' })
+    const child = await createPage({
+      title: `Child ${unique}`,
+      slug: `${unique}-c`,
+      parent: parent.id,
+      template: 'full-width',
+      _status: 'published',
+    })
+    const draft = await createPage({ title: `Draft ${unique}`, slug: `${unique}-d`, _status: 'draft' })
+
+    const ok = await page.goto(`/${parent.slug}/${child.slug}`)
+    expect(ok?.status()).toBe(200)
+    await expect(page.locator('article h1')).toHaveText(`Child ${unique}`)
+    await expect(page.locator('article[data-template="full-width"]')).toHaveCount(1)
+
+    // A nested page is not reachable at the wrong path.
+    expect((await page.goto(`/${child.slug}`))?.status()).toBe(404)
+    expect((await page.goto(`/other/${child.slug}`))?.status()).toBe(404)
+
+    expect((await page.goto(`/${draft.slug}`))?.status()).toBe(404)
   })
 })

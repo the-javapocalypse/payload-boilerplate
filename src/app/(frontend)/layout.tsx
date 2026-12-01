@@ -67,6 +67,7 @@ async function loadChrome() {
   return {
     footerMenu: resolveMenu((footer.docs[0] as StoredMenu | undefined) ?? null, resolveOptions),
     footerText: textValue(settings.footerText),
+    language: textValue(settings.language, siteConfig.locale),
     logo: logoFrom(settings.logo),
     payload,
     settings,
@@ -80,9 +81,11 @@ async function loadChrome() {
 
 export async function generateMetadata(): Promise<Metadata> {
   const chrome = await loadChrome()
+  const icon = logoFrom(chrome.settings.siteIcon)
 
   return {
     description: chrome.tagline || siteConfig.name,
+    ...(icon ? { icons: { icon: icon.url } } : {}),
     title: chrome.siteTitle,
   }
 }
@@ -112,7 +115,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
     theme.colorMode === 'light' &&
     (backgroundLuminance(typeof lightBackground === 'string' ? lightBackground : null) ?? 1) < 0.4
   return (
-    <html lang="en" {...htmlAttributes}>
+    <html lang={chrome.language} {...htmlAttributes}>
       <head>
         <ServerThemeInjector themeConfiguration={appearance.themeConfiguration} />
       </head>

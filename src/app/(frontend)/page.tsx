@@ -1,22 +1,14 @@
-import Link from 'next/link'
 import { draftMode } from 'next/headers'
 import { getPayload } from 'payload'
 import React from 'react'
 
 import config from '@/payload.config'
-import { RefreshRouteOnSave } from './posts/RefreshRouteOnSave'
 import { siteConfig } from '@/site.config'
-import { termNames } from '@/utilities/taxonomy'
+import { pageIdOf } from '@/utilities/pages'
 
-function formatDate(value: string | null | undefined): string | null {
-  if (!value) return null
-
-  return new Date(value).toLocaleDateString(siteConfig.locale, {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
+import { findPageById } from './pageLookup'
+import { PageView } from './PageView'
+import { PostsIndex } from './PostsIndex'
 
 export default async function HomePage({
   searchParams,
@@ -25,79 +17,28 @@ export default async function HomePage({
 }) {
   const { isEnabled: isDraft } = await draftMode()
   const { category: categorySlug, tag: tagSlug } = await searchParams
-  const payloadConfig = await config
-  const payload = await getPayload({ config: payloadConfig })
-  const matchedCategory = categorySlug
-    ? (
-        await payload.find({
-          collection: 'categories',
-          limit: 1,
-          where: {
-            slug: {
-              equals: categorySlug,
-            },
-          },
-        })
-      ).docs[0]
-    : null
-  const matchedTag = tagSlug
-    ? (
-        await payload.find({
-          collection: 'tags',
-          limit: 1,
-          where: {
-            slug: {
-              equals: tagSlug,
-            },
-          },
-        })
-      ).docs[0]
-    : null
-  const settings = await payload.findGlobal({
-    slug: 'site-settings',
-  })
+  const payload = await getPayload({ config: await config })
+  const settings = await payload.findGlobal({ slug: 'site-settings' })
   const siteTitle =
     typeof settings.siteTitle === 'string' && settings.siteTitle.trim()
       ? settings.siteTitle
       : siteConfig.name
-  const posts = await payload.find({
-    collection: 'posts',
-    depth: 1,
-    limit: 20,
-    sort: '-publishedAt',
-    where: {
-      and: [
-        { _status: { equals: 'published' } },
-        ...(matchedCategory ? [{ categories: { equals: matchedCategory.id } }] : []),
-        ...(matchedTag ? [{ tags: { equals: matchedTag.id } }] : []),
-      ],
-    },
-  })
+
+  if (settings.homepageDisplays === 'staticPage') {
+    const homepageId = pageIdOf(settings.homepage)
+    const page = homepageId === null ? undefined : await findPageById(homepageId, payload, isDraft)
+    // A missing or unpublished homepage falls back to the post list instead of a 404.
+    if (page) return <PageView isDraft={isDraft} page={page} />
+  }
 
   return (
-    <div className="index">
-      {isDraft ? <RefreshRouteOnSave /> : null}
-      <h1 className="index-title">
-        <Link href="/">{siteTitle}</Link>
-      </h1>
-      <section className="index-list">
-        {posts.docs.map((post) => {
-          const date = formatDate(post.publishedAt)
-          const category = termNames(post.categories)
-
-          return (
-            <a className="index-item" href={`/posts/${post.slug}`} key={post.id}>
-              <h2>{post.title}</h2>
-              <p className="index-byline">
-                {date ? <time dateTime={post.publishedAt ?? undefined}>{date}</time> : null}
-                {date && category ? <span aria-hidden="true"> · </span> : null}
-                {category ? <span className="kicker">{category}</span> : null}
-              </p>
-              {post.excerpt ? <p>{post.excerpt}</p> : null}
-            </a>
-          )
-        })}
-      </section>
-    </div>
+    <PostsIndex
+      categorySlug={categorySlug}
+      heading={{ href: '/', text: siteTitle }}
+      isDraft={isDraft}
+      payload={payload}
+      settings={settings}
+      tagSlug={tagSlug}
+    />
   )
 }

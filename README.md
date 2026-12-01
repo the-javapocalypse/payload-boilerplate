@@ -33,9 +33,11 @@ The first start seeds demo posts, categories, menus and site settings only where
 | Admin | What it controls |
 | --- | --- |
 | Collections > Posts | Block-based body, SEO tab, live preview, inline visual editor |
+| Collections > Pages | Static pages with the same block body, SEO tab, live preview and inline editor. Pick a parent to nest pages (`/about/team`); the full path is built automatically. Template (default, full width, landing) and order are in the sidebar. Slugs such as `posts`, `admin`, `api`, `category`, `tag`, `author`, `search` are reserved. Contributors can save drafts but not publish |
 | Posts > Categories, Tags | Names, slugs (auto-filled), descriptions, category parents; `/?category=<slug>` and `/?tag=<slug>` filter the homepage |
 | Site > Menus | One Header and one Footer menu: links, dropdowns, headings |
-| Globals > Site settings | Title, tagline, logo, footer text, admin link, tagline in header |
+| Globals > Site settings > General | Title, tagline, logo, site icon (favicon), footer text, admin link, tagline in header, timezone, date format (long, medium, short, ISO) and language, which drive every date on the site |
+| Globals > Site settings > Reading | Homepage shows your latest posts, or a static page. With a static page you can also pick a Posts page, where the post list (and its `?category=` / `?tag=` filters) appears. Posts per page limits the list (pagination comes later) |
 | Globals > Appearance | Theme, colors, fonts, navbar and footer styles |
 
 ## Roles

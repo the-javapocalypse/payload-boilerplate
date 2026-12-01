@@ -68,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     posts: Post;
+    pages: Page;
     categories: Category;
     tags: Tag;
     media: Media;
@@ -82,6 +83,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     posts: PostsSelect<false> | PostsSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -345,6 +347,137 @@ export interface Tag {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  title: string;
+  layout?:
+    | (
+        | {
+            content?: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            } | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'text';
+          }
+        | {
+            image?: (number | null) | Media;
+            caption?: string | null;
+            width?: ('content' | 'wide' | 'full') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'image';
+          }
+        | {
+            quote?: string | null;
+            attribution?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'pullQuote';
+          }
+        | {
+            title?: string | null;
+            text?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'callout';
+          }
+        | {
+            left?: string | null;
+            right?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'twoColumns';
+          }
+        | {
+            heading?: string | null;
+            paragraph?: string | null;
+            buttonText?: string | null;
+            buttonUrl?: string | null;
+            images?:
+              | {
+                  image?: (number | null) | Media;
+                  caption?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'gallery';
+          }
+        | {
+            heading?: string | null;
+            standfirst?: string | null;
+            image?: (number | null) | Media;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'intro';
+          }
+        | {
+            image?: (number | null) | Media;
+            heading?: string | null;
+            buttonText?: string | null;
+            buttonUrl?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'coverBanner';
+          }
+        | {
+            heading?: string | null;
+            paragraph?: string | null;
+            buttonText?: string | null;
+            buttonUrl?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'callToAction';
+          }
+      )[]
+    | null;
+  template?: ('default' | 'full-width' | 'landing') | null;
+  /**
+   * Lower numbers come first in page lists.
+   */
+  menuOrder?: number | null;
+  hero?: (number | null) | Media;
+  author?: (number | null) | User;
+  slug: string;
+  parent?: (number | null) | Page;
+  breadcrumbs?:
+    | {
+        doc?: (number | null) | Page;
+        url?: string | null;
+        label?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * One preset = one block type. Add one block to store its field values.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -486,6 +619,10 @@ export interface Menu {
               value: number | Post;
             } | null)
           | ({
+              relationTo: 'pages';
+              value: number | Page;
+            } | null)
+          | ({
               relationTo: 'categories';
               value: number | Category;
             } | null)
@@ -514,6 +651,10 @@ export interface Menu {
                 | ({
                     relationTo: 'posts';
                     value: number | Post;
+                  } | null)
+                | ({
+                    relationTo: 'pages';
+                    value: number | Page;
                   } | null)
                 | ({
                     relationTo: 'categories';
@@ -563,6 +704,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'posts';
         value: number | Post;
+      } | null)
+    | ({
+        relationTo: 'pages';
+        value: number | Page;
       } | null)
     | ({
         relationTo: 'categories';
@@ -734,6 +879,127 @@ export interface PostsSelect<T extends boolean = true> {
   categories?: T;
   tags?: T;
   slug?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  layout?:
+    | T
+    | {
+        text?:
+          | T
+          | {
+              content?: T;
+              id?: T;
+              blockName?: T;
+            };
+        image?:
+          | T
+          | {
+              image?: T;
+              caption?: T;
+              width?: T;
+              id?: T;
+              blockName?: T;
+            };
+        pullQuote?:
+          | T
+          | {
+              quote?: T;
+              attribution?: T;
+              id?: T;
+              blockName?: T;
+            };
+        callout?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              id?: T;
+              blockName?: T;
+            };
+        twoColumns?:
+          | T
+          | {
+              left?: T;
+              right?: T;
+              id?: T;
+              blockName?: T;
+            };
+        gallery?:
+          | T
+          | {
+              heading?: T;
+              paragraph?: T;
+              buttonText?: T;
+              buttonUrl?: T;
+              images?:
+                | T
+                | {
+                    image?: T;
+                    caption?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        intro?:
+          | T
+          | {
+              heading?: T;
+              standfirst?: T;
+              image?: T;
+              id?: T;
+              blockName?: T;
+            };
+        coverBanner?:
+          | T
+          | {
+              image?: T;
+              heading?: T;
+              buttonText?: T;
+              buttonUrl?: T;
+              id?: T;
+              blockName?: T;
+            };
+        callToAction?:
+          | T
+          | {
+              heading?: T;
+              paragraph?: T;
+              buttonText?: T;
+              buttonUrl?: T;
+              id?: T;
+              blockName?: T;
+            };
+      };
+  template?: T;
+  menuOrder?: T;
+  hero?: T;
+  author?: T;
+  slug?: T;
+  parent?: T;
+  breadcrumbs?:
+    | T
+    | {
+        doc?: T;
+        url?: T;
+        label?: T;
+        id?: T;
+      };
   meta?:
     | T
     | {
@@ -1007,6 +1273,23 @@ export interface SiteSetting {
   footerText?: string | null;
   showAdminLink?: boolean | null;
   showTaglineInHeader?: boolean | null;
+  siteIcon?: (number | null) | Media;
+  /**
+   * IANA name, e.g. UTC, Europe/London, Asia/Tokyo. Used to display dates.
+   */
+  timezone?: string | null;
+  dateFormat?: ('long' | 'medium' | 'short' | 'iso') | null;
+  /**
+   * BCP 47 tag, e.g. en-GB or fr-FR. Used for date formatting and the html lang attribute.
+   */
+  language?: string | null;
+  homepageDisplays?: ('latestPosts' | 'staticPage') | null;
+  homepage?: (number | null) | Page;
+  /**
+   * The list of posts is shown at this page's address.
+   */
+  postsPage?: (number | null) | Page;
+  postsPerPage?: number | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1404,6 +1687,14 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   footerText?: T;
   showAdminLink?: T;
   showTaglineInHeader?: T;
+  siteIcon?: T;
+  timezone?: T;
+  dateFormat?: T;
+  language?: T;
+  homepageDisplays?: T;
+  homepage?: T;
+  postsPage?: T;
+  postsPerPage?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -204,7 +204,8 @@ button:focus-visible {
   margin-bottom: 0.8rem;
 }
 
-.index-title {
+.index-title,
+.article[data-template='landing'] > h1 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -541,6 +542,12 @@ button:focus-visible {
   font-size: 13px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+/* Page templates. Default keeps the reading column. */
+.article[data-template='full-width'],
+.article[data-template='landing'] {
+  max-width: none;
 }
 
 @media (max-width: 720px) {

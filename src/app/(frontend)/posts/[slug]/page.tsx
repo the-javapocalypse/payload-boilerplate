@@ -13,21 +13,12 @@ import { RenderLayout } from '../blocks/RenderLayout'
 import { RefreshRouteOnSave } from '../RefreshRouteOnSave'
 import { siteConfig } from '@/site.config'
 import { authorName } from '@/utilities/authorName'
+import { formatDate } from '@/utilities/formatDate'
 import { termNames } from '@/utilities/taxonomy'
 
 function mediaImage(media: number | Media | null | undefined): { alt: string; url: string } | null {
   if (!media || typeof media === 'number' || !media.url) return null
   return { alt: media.alt, url: media.url }
-}
-
-function formatDate(value: string | null | undefined): string | null {
-  if (!value) return null
-
-  return new Date(value).toLocaleDateString(siteConfig.locale, {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
 }
 
 function readingTime(post: Post): string | null {
@@ -175,7 +166,8 @@ export default async function PostPage({ params, searchParams }: Args) {
     )
   }
 
-  const date = formatDate(post.publishedAt)
+  const settings = await payload.findGlobal({ slug: 'site-settings' })
+  const date = formatDate(post.publishedAt, settings)
   const minutes = readingTime(post)
   const category = termNames(post.categories)
   const hero = mediaImage(post.hero)

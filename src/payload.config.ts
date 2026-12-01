@@ -1,6 +1,7 @@
 import { menuPlugin } from '@extantape/payload-plugin-menu'
 import { presetsPlugin } from '@focus-reactive/payload-plugin-presets'
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
+import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { themeManagementPlugin } from '@kilivi/payloadcms-theme-management'
@@ -12,6 +13,7 @@ import sharp from 'sharp'
 
 import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
+import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { Tags } from './collections/Tags'
 import { Users } from './collections/Users'
@@ -19,6 +21,7 @@ import { SiteSettings } from './globals/SiteSettings'
 import { menuRoutes } from './menus'
 import { seed } from './seed'
 import { siteConfig } from './site.config'
+import { buildPagePath } from './utilities/pages'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -33,7 +36,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Posts, Categories, Tags, Media, Users],
+  collections: [Posts, Pages, Categories, Tags, Media, Users],
   globals: [SiteSettings],
   onInit: async (payload) => {
     await seed(payload)
@@ -52,6 +55,12 @@ export default buildConfig({
   }),
   sharp,
   plugins: [
+    // Must run before the SEO plugin: tabbedUI wraps fields in tabs, which hides `parent` from this plugin.
+    nestedDocsPlugin({
+      collections: ['pages'],
+      generateLabel: (_, doc) => (typeof doc.title === 'string' ? doc.title : ''),
+      generateURL: (docs) => buildPagePath(docs.map((doc) => (typeof doc.slug === 'string' ? doc.slug : ''))),
+    }),
     themeManagementPlugin({
       useStandaloneCollection: true,
       standaloneCollectionSlug: 'appearance-settings',
@@ -72,7 +81,7 @@ export default buildConfig({
     }),
     visualEditor(),
     seoPlugin({
-      collections: ['posts'],
+      collections: ['posts', 'pages'],
       uploadsCollection: 'media',
       tabbedUI: true,
       generateTitle: async ({ doc, req }) => {
@@ -89,15 +98,20 @@ export default buildConfig({
         return title ? `${title} — ${siteTitle}` : siteTitle
       },
       generateDescription: ({ doc }) => (typeof doc?.excerpt === 'string' ? doc.excerpt : ''),
-      generateURL: ({ doc }) => {
+      generateURL: ({ collectionSlug, doc }) => {
         const slug = typeof doc?.slug === 'string' ? doc.slug : ''
+        if (collectionSlug === 'pages') {
+          const crumbs = Array.isArray(doc?.breadcrumbs) ? doc.breadcrumbs : []
+          const url = crumbs[crumbs.length - 1]?.url
+          return typeof url === 'string' && url ? url : slug ? `/${slug}` : '/'
+        }
         return slug ? `/posts/${slug}` : '/'
       },
     }),
     presetsPlugin({ mediaCollection: 'media' }),
     menuPlugin({
       routes: menuRoutes,
-      linkCollections: ['posts', 'categories', 'tags'],
+      linkCollections: ['posts', 'pages', 'categories', 'tags'],
       group: 'Site',
     }),
   ],

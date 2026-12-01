@@ -1,4 +1,5 @@
-import type { Access, FieldAccess, Where } from 'payload'
+import type { Access, CollectionBeforeChangeHook, FieldAccess, Where } from 'payload'
+import { APIError } from 'payload'
 
 export type Role = 'administrator' | 'editor' | 'author' | 'contributor'
 
@@ -39,3 +40,22 @@ export const adminOrSelf: Access = ({ req: { user } }): boolean | Where => {
 export function canPublish(user: MaybeUser): boolean {
   return Boolean(user) && user?.role !== 'contributor'
 }
+
+/** Anonymous visitors only see published documents; logged-in users see everything. */
+export const publishedOrLoggedIn: Access = ({ req: { user } }) => {
+  if (user) return true
+  return { _status: { equals: 'published' } }
+}
+
+/** beforeChange hook: contributors can save drafts but never publish. `noun` is used in the error message. */
+export const enforceCanPublish =
+  (noun: string): CollectionBeforeChangeHook =>
+  ({ data, req }) => {
+    if (req.user && data?._status === 'published' && !canPublish(req.user)) {
+      throw new APIError(
+        `Contributors can save drafts but cannot publish. Ask an author or editor to publish this ${noun}.`,
+        403,
+      )
+    }
+    return data
+  }

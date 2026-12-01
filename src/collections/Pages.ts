@@ -1,0 +1,134 @@
+import { createBreadcrumbsField, createParentField } from '@payloadcms/plugin-nested-docs'
+import type { CollectionConfig, TextFieldSingleValidation } from 'payload'
+import { text } from 'payload/shared'
+
+import { postBlocks } from '../blocks'
+import {
+  canEditPost,
+  enforceCanPublish,
+  isAdminOrEditorField,
+  isLoggedIn,
+  publishedOrLoggedIn,
+} from '../access'
+import { generatePagePreviewPath } from '../utilities/generatePreviewPath'
+import { fillSlugFromTitle, pagePathFromDoc, pageSlugProblem } from '../utilities/pages'
+
+function previewPathFor(doc: { id?: unknown } | null | undefined): string {
+  const id = typeof doc?.id === 'number' || typeof doc?.id === 'string' ? doc.id : null
+  return generatePagePreviewPath(pagePathFromDoc(doc as Parameters<typeof pagePathFromDoc>[0]), id)
+}
+
+// TODO(roadmap section 3, Phase 2): source these options from the active theme's template list.
+export const pageTemplates = [
+  { label: 'Default', value: 'default' },
+  { label: 'Full width', value: 'full-width' },
+  { label: 'Landing (full width, no title)', value: 'landing' },
+] as const
+
+export const Pages: CollectionConfig = {
+  slug: 'pages',
+  admin: {
+    group: 'Pages',
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'slug', 'parent', 'author', '_status', 'updatedAt'],
+    livePreview: {
+      url: ({ data }) => previewPathFor(data),
+      openByDefault: true,
+    },
+    preview: (data) => previewPathFor(data),
+  },
+  access: {
+    read: publishedOrLoggedIn,
+    create: isLoggedIn,
+    update: canEditPost,
+    delete: canEditPost,
+  },
+  hooks: {
+    beforeChange: [enforceCanPublish('page')],
+  },
+  versions: {
+    drafts: {
+      autosave: {
+        interval: 100,
+      },
+    },
+  },
+  fields: [
+    {
+      name: 'title',
+      type: 'text',
+      required: true,
+    },
+    {
+      name: 'layout',
+      label: 'Body',
+      type: 'blocks',
+      blocks: postBlocks,
+    },
+    {
+      name: 'template',
+      type: 'select',
+      defaultValue: 'default',
+      options: [...pageTemplates],
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'menuOrder',
+      label: 'Order',
+      type: 'number',
+      defaultValue: 0,
+      admin: {
+        position: 'sidebar',
+        description: 'Lower numbers come first in page lists.',
+      },
+    },
+    {
+      name: 'hero',
+      label: 'Hero image',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'author',
+      type: 'relationship',
+      relationTo: 'users',
+      defaultValue: ({ user }: { user?: { id?: number | string } | null }) => user?.id,
+      access: {
+        update: isAdminOrEditorField,
+      },
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'slug',
+      type: 'text',
+      required: true,
+      unique: true,
+      index: true,
+      admin: {
+        position: 'sidebar',
+      },
+      hooks: {
+        beforeValidate: [fillSlugFromTitle('pages')],
+      },
+      validate: ((value, options) => {
+        const base = text(value, options)
+        if (base !== true) return base
+        const siblingData = (options.siblingData ?? {}) as { parent?: unknown }
+        return (
+          pageSlugProblem(typeof value === 'string' ? value : '', Boolean(siblingData.parent)) ??
+          true
+        )
+      }) satisfies TextFieldSingleValidation,
+    },
+    // Added here (rather than left to the plugin) only so they can be given sidebar/hidden admin options.
+    createParentField('pages', { admin: { position: 'sidebar' } }),
+    createBreadcrumbsField('pages', { admin: { hidden: true, readOnly: true } }),
+  ],
+}

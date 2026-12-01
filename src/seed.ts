@@ -216,13 +216,87 @@ export async function seed(payload: Payload): Promise<void> {
     })
   }
 
+  const pageIds = await seedPages(payload, editorConfig, authorId)
+
   await seedPatterns(payload)
-  await seedChrome(payload, categoryIds)
+  await seedChrome(payload, categoryIds, pageIds)
 
   payload.logger.info('Dummy posts are ready')
 }
 
-async function seedChrome(payload: Payload, categoryIds: Map<string, number>): Promise<void> {
+type PageSeed = {
+  content: string
+  draft?: boolean
+  slug: string
+  title: string
+}
+
+const pages: PageSeed[] = [
+  {
+    title: 'About',
+    slug: 'about',
+    content: `This is a sample page. Unlike a post, a page is not part of the blog timeline: it is for things like an about page, contact details or a colophon.
+
+## What to put here
+
+- Who writes this site
+- What it is for
+- How to get in touch
+
+Edit or replace this page in the admin under Pages.`,
+  },
+  {
+    title: 'Contact',
+    slug: 'contact',
+    draft: true,
+    content: `This contact page is a draft. Add your email address or a link to your preferred channel, then publish it.`,
+  },
+]
+
+/** Creates the sample pages only when no page with that slug exists (drafts included). Returns slug -> id. */
+async function seedPages(
+  payload: Payload,
+  editorConfig: Awaited<ReturnType<typeof editorConfigFactory.default>>,
+  authorId: number | undefined,
+): Promise<Map<string, number>> {
+  const ids = new Map<string, number>()
+
+  for (const page of pages) {
+    const existing = await payload.find({
+      collection: 'pages',
+      depth: 0,
+      draft: true,
+      limit: 1,
+      where: { slug: { equals: page.slug } },
+    })
+    if (existing.docs[0]) continue
+
+    const data = {
+      ...(authorId === undefined ? {} : { author: authorId }),
+      layout: [
+        {
+          blockType: 'text' as const,
+          content: convertMarkdownToLexical({ editorConfig, markdown: page.content }),
+        },
+      ],
+      slug: page.slug,
+      title: page.title,
+    }
+
+    const created = page.draft
+      ? await payload.create({ collection: 'pages', data, draft: true })
+      : await payload.create({ collection: 'pages', data: { ...data, _status: 'published' } })
+    ids.set(page.slug, created.id)
+  }
+
+  return ids
+}
+
+async function seedChrome(
+  payload: Payload,
+  categoryIds: Map<string, number>,
+  pageIds: Map<string, number>,
+): Promise<void> {
   const settings = await payload.findGlobal({ slug: 'site-settings' })
   if (settings.id == null) {
     await payload.updateGlobal({
@@ -261,12 +335,26 @@ async function seedChrome(payload: Payload, categoryIds: Map<string, number>): P
   })
 
   if (!header.docs[0]) {
+    // Only a brand-new database gets the sample About page in the menu; existing menus are never touched.
+    const aboutId = pageIds.get('about')
+    const aboutLink =
+      aboutId == null
+        ? []
+        : [
+            {
+              doc: { relationTo: 'pages' as const, value: aboutId },
+              label: 'About',
+              linkType: 'doc' as const,
+              type: 'link' as const,
+            },
+          ]
     await payload.create({
       collection: 'menus',
       data: {
         items: [
           { label: 'Home', linkType: 'route', route: 'home', type: 'link' },
           ...categoryLinks,
+          ...aboutLink,
         ],
         location: 'header',
       },
