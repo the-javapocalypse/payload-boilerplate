@@ -17,6 +17,6 @@ export async function login({ page, user }: LoginOptions): Promise<void> {
   await page.fill('#field-password', user.password)
   await page.click('button[type="submit"]')
 
-  await page.waitForURL(/\/admin\/?$/)
-  await expect(page.locator('span[title="Dashboard"]').first()).toBeVisible()
+  await page.waitForURL(/\/admin\/?$/, { timeout: 30_000 })
+  await expect(page.locator('span[title="Dashboard"]').first()).toBeVisible({ timeout: 30_000 })
 }

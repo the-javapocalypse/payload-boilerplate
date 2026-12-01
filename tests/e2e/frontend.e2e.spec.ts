@@ -96,9 +96,10 @@ test.describe('Frontend', () => {
     await expect(page.locator('.index-item')).toHaveCount(tagged.docs.length)
   })
 
-  test('short article keeps the footer on the bottom edge of the window', async ({ page }) => {
+  test('short page keeps the footer on the bottom edge of the window', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 1400 })
-    const response = await page.goto('/posts/three-cafes-that-will-let-you-stay')
+    // A short page, not a post: posts now carry a comments section and are taller than the window.
+    const response = await page.goto('/about')
     expect(response?.status()).toBe(200)
 
     const footer = await page.locator('footer.site-footer').boundingBox()

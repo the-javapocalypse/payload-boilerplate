@@ -1,6 +1,6 @@
 import { test, expect, Page } from '@playwright/test'
 import { login } from '../helpers/login'
-import { deleteEmptyPost, testUser } from '../helpers/seedUser'
+import { testUser } from '../helpers/seedUser'
 
 test.describe('Admin Panel', () => {
   let page: Page
@@ -62,7 +62,10 @@ test.describe('Admin Panel', () => {
       if (createdId) {
         // Navigate away first so autosave cannot recreate or touch the doc while we delete it.
         await page.goto('/admin')
-        await deleteEmptyPost(createdId)
+        // Delete through the running server (as the logged-in e2e user) instead of a second
+        // process, which would fight the server for the SQLite lock.
+        const res = await page.request.delete(`/api/posts/${createdId}?trash=true`)
+        if (!res.ok() && res.status() !== 404) console.warn(`cleanup: DELETE /api/posts/${createdId} -> ${res.status()}`)
       }
     }
   })
