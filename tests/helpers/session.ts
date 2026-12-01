@@ -30,6 +30,18 @@ export function sharedToken(): string {
   return readFileSync(TOKEN_FILE, 'utf8').trim()
 }
 
+/**
+ * Payload only accepts cookie auth from non-browser clients when an allowed Origin is sent (the
+ * `csrf` list, see src/utilities/security.ts). Browsers always send it; fetch/Playwright request
+ * contexts do not, so add it.
+ */
+export const AUTH_ORIGIN = BASE
+
+/** Headers for fetch-based callers: the session cookie plus the site Origin. */
+export function authHeaders(): Record<string, string> {
+  return { Cookie: authCookie(), Origin: AUTH_ORIGIN }
+}
+
 /** `Cookie` header value for fetch-based callers. */
 export function authCookie(): string {
   return `payload-token=${sharedToken()}`
@@ -37,5 +49,5 @@ export function authCookie(): string {
 
 /** A fresh API context already authenticated as the shared e2e user. Dispose it when done. */
 export async function authedRequest(): Promise<APIRequestContext> {
-  return playwrightRequest.newContext({ baseURL: BASE, extraHTTPHeaders: { Cookie: authCookie() } })
+  return playwrightRequest.newContext({ baseURL: BASE, extraHTTPHeaders: authHeaders() })
 }

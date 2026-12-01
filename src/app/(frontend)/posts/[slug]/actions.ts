@@ -1,11 +1,12 @@
 'use server'
 
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 
+import { clientIp } from '@/frontend/antispam'
 import config from '@/payload.config'
-import { passwordMatches, postUnlockCookieName, signPostUnlock } from '@/utilities/postPassword'
+import { passwordMatches, postUnlockCookieName, signPostUnlock, unlockAttemptAllowed } from '@/utilities/postPassword'
 
 /** Checks the entered password; on success sets an httpOnly cookie scoped to this post only. */
 export async function unlockPost(postId: number, slug: string, formData: FormData): Promise<void> {
@@ -19,7 +20,11 @@ export async function unlockPost(postId: number, slug: string, formData: FormDat
   })
   const path = `/posts/${encodeURIComponent(post.slug)}`
 
+  const ip = clientIp(await headers())
+  const throttled = !unlockAttemptAllowed(`${post.id}:${ip ?? 'shared'}`, ip ? 10 : 100)
+
   if (
+    throttled ||
     post.slug !== slug ||
     post._status !== 'published' ||
     post.visibility !== 'password' ||

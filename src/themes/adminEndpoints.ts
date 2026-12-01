@@ -41,8 +41,7 @@ export const themeAdminEndpoints: Endpoint[] = [
     },
   },
   {
-    // Sends the browser through the secret-carrying preview URL on the server, so the preview
-    // secret is never in the admin page's HTML. Admin only.
+    // Sends the browser to the preview route with the chosen theme. Admin only.
     path: '/themes-admin/preview',
     method: 'get',
     handler: async (req) => {
@@ -52,7 +51,6 @@ export const themeAdminEndpoints: Endpoint[] = [
       if (!slug || !Object.hasOwn(manifests, slug)) return json({ error: 'Unknown theme.' }, 400)
       const params = new URLSearchParams({
         path: '/',
-        previewSecret: process.env.PREVIEW_SECRET || '',
         theme: slug,
       })
       return new Response(null, {

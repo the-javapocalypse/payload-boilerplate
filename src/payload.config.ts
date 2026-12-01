@@ -8,7 +8,7 @@ import { seoPlugin } from '@payloadcms/plugin-seo'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { themeManagementPlugin } from '@kilivi/payloadcms-theme-management'
 import path from 'path'
-import { buildConfig } from 'payload'
+import { buildConfig, type Plugin } from 'payload'
 import { visualEditor } from 'payload-inline-visual-editor'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
@@ -28,9 +28,21 @@ import { menuRoutes } from './menus'
 import { themeAdminEndpoints } from './themes/adminEndpoints'
 import { seed } from './seed'
 import { siteConfig } from './site.config'
-import { isAdmin, isAdminOrEditor } from './access'
+import { isAdmin, isAdminOrEditor, isLoggedIn } from './access'
+import { csrfOrigins, requirePayloadSecret } from './utilities/security'
+import { generateHomePreviewPath } from './utilities/generatePreviewPath'
 import { buildPagePath } from './utilities/pages'
 import { revalidateRedirectsAfterChange, revalidateRedirectsAfterDelete } from './utilities/slugRedirects'
+
+/** The Appearance global (theme management plugin) lets any logged-in user write; limit it to admin/editor. */
+const restrictAppearance: Plugin = (incoming) => ({
+  ...incoming,
+  globals: (incoming.globals ?? []).map((global) =>
+    global.slug === 'appearance-settings'
+      ? { ...global, access: { ...global.access, update: isAdminOrEditor } }
+      : global,
+  ),
+})
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -64,7 +76,9 @@ export default buildConfig({
     await seed(payload)
   },
   editor: lexicalEditor(),
-  secret: process.env.PAYLOAD_SECRET || '',
+  secret: requirePayloadSecret(),
+  // Cookie-authenticated requests whose Origin is not listed are treated as anonymous (CSRF defence in depth).
+  csrf: csrfOrigins(),
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
@@ -92,15 +106,10 @@ export default buildConfig({
         enabled: true,
         pageCollection: 'posts',
         pageSlug: 'home',
-        url: () => {
-          const params = new URLSearchParams({
-            path: '/',
-            previewSecret: process.env.PREVIEW_SECRET || '',
-          })
-          return `/next/preview?${params.toString()}`
-        },
+        url: () => generateHomePreviewPath(),
       },
     }),
+    restrictAppearance,
     visualEditor(),
     seoPlugin({
       collections: ['posts', 'pages'],
@@ -130,7 +139,11 @@ export default buildConfig({
         return slug ? `/posts/${slug}` : '/'
       },
     }),
-    presetsPlugin({ mediaCollection: 'media' }),
+    // Presets are reusable block layouts: everyone signed in can use them, only admin/editor manage them.
+    presetsPlugin({
+      mediaCollection: 'media',
+      overrides: { access: { create: isAdminOrEditor, delete: isAdminOrEditor, read: isLoggedIn, update: isAdminOrEditor } },
+    }),
     formBuilderPlugin({
       fields: {
         checkbox: true,
@@ -183,6 +196,8 @@ export default buildConfig({
     menuPlugin({
       routes: menuRoutes,
       linkCollections: ['posts', 'pages', 'categories', 'tags'],
+      // Navigation is public to read; only admin/editor change it.
+      access: { create: isAdminOrEditor, delete: isAdminOrEditor, read: () => true, update: isAdminOrEditor },
       group: 'Appearance',
     }),
     // Must stay last: regroups and reorders every collection/global (including plugin ones) into the WordPress-style sidebar.

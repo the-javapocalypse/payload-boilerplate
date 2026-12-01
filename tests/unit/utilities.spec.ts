@@ -45,10 +45,11 @@ describe('generatePreviewPath', () => {
     expect(pathOf(generatePreviewPath('', 6))).toBe('/posts/untitled?id=6')
     expect(pathOf(generatePreviewPath('my-post', 'abc'))).toBe('/posts/my-post?id=abc')
   })
-  it('includes the preview secret and the preview route', () => {
+  it('points at the preview route and never carries the secret', () => {
     const url = generatePreviewPath('x')
     expect(url.startsWith('/next/preview?')).toBe(true)
-    expect(new URL(url, 'http://x').searchParams.get('previewSecret')).toBe('s3cret')
+    expect(new URL(url, 'http://x').searchParams.has('previewSecret')).toBe(false)
+    expect(url).not.toContain('s3cret')
   })
 })
 

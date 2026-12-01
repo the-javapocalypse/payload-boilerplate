@@ -3,12 +3,15 @@ import { Gutter } from '@payloadcms/ui'
 import type { AdminViewServerProps } from 'payload'
 import React from 'react'
 
+import { requireAdminUser } from '../requireUser'
 import { isAdminUser } from '../../access'
 import { DEFAULT_ACTIVE_THEME } from '../../globals/Themes'
 import { manifests as themes } from '../../themes/registry.manifests.generated'
 import { ThemeActions } from './ThemeActions'
 
-export async function ThemesView({ initPageResult, params, searchParams }: AdminViewServerProps) {
+export async function ThemesView(props: AdminViewServerProps) {
+  const { initPageResult, params, searchParams } = props
+  requireAdminUser(props, '/admin/themes')
   const { req, permissions, visibleEntities } = initPageResult
   const isAdmin = isAdminUser(req.user)
 

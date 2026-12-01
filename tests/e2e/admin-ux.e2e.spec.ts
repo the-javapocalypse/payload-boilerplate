@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { AUTH_ORIGIN } from '../helpers/session'
 import { login } from '../helpers/login'
 import { testUser } from '../helpers/seedUser'
 
@@ -31,12 +32,12 @@ test.describe('Admin UX', () => {
       const href = await page.getByTestId('quick-draft-saved').getByRole('link').getAttribute('href')
       id = href?.split('/').pop() ?? null
       await expect(page.getByTestId('recent-drafts')).toContainText(title)
-      const res = await page.request.get(`/api/posts/${id}?draft=true&depth=0`)
+      const res = await page.request.get(`/api/posts/${id}?draft=true&depth=0`, { headers: { Origin: AUTH_ORIGIN } })
       const doc = await res.json()
       expect(doc._status).toBe('draft')
       expect(doc.slug).toBe(title)
     } finally {
-      if (id) await page.request.delete(`/api/posts/${id}?trash=true`).catch(() => {})
+      if (id) await page.request.delete(`/api/posts/${id}?trash=true`, { headers: { Origin: AUTH_ORIGIN } }).catch(() => {})
       void request
     }
   })
@@ -55,7 +56,7 @@ test.describe('Admin UX', () => {
 
     // A known seeded post, never "the first published one": other specs create and delete disposable posts.
     const list = await (
-      await page.request.get('/api/posts?where[slug][equals]=the-monday-that-never-started&limit=1&depth=0')
+      await page.request.get('/api/posts?where[slug][equals]=the-monday-that-never-started&limit=1&depth=0', { headers: { Origin: AUTH_ORIGIN } })
     ).json()
     const post = list.docs[0]
     expect(post).toBeTruthy()

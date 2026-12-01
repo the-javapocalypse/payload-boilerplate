@@ -10,11 +10,8 @@ import { isInstalledTheme, THEME_PREVIEW_COOKIE } from '@/themes/resolve'
 export async function GET(req: NextRequest): Promise<Response> {
   const { searchParams } = new URL(req.url)
   const path = searchParams.get('path')
-  const previewSecret = searchParams.get('previewSecret')
-
-  if (!process.env.PREVIEW_SECRET || previewSecret !== process.env.PREVIEW_SECRET) {
-    return new Response('You are not allowed to preview this page', { status: 403 })
-  }
+  // Authentication (below) is the gate. A `previewSecret` param from older links is ignored: it would
+  // sit in iframe/address-bar URLs and adds nothing once the visitor must hold a valid login.
 
   if (!path) {
     return new Response('Insufficient search params', { status: 404 })

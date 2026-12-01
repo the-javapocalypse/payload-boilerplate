@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 
 import {
   hashIpFor,
-  RATE_LIMIT_MAX,
+  rateLimitFor,
   RATE_LIMIT_WINDOW_MS,
   verifyFormToken,
 } from '@/frontend/antispam'
@@ -97,7 +97,7 @@ export async function submitForm(
       ],
     },
   })
-  if (recent.totalDocs >= RATE_LIMIT_MAX) return fail('You are sending too fast. Please try again in a few minutes.')
+  if (recent.totalDocs >= rateLimitFor(ctx.ip)) return fail('You are sending too fast. Please try again in a few minutes.')
 
   await payload.create({
     collection: 'form-submissions',

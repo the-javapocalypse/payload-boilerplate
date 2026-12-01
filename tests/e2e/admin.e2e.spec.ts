@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test'
+import { AUTH_ORIGIN } from '../helpers/session'
 import { login } from '../helpers/login'
 import { authedRequest } from '../helpers/session'
 import { testUser } from '../helpers/seedUser'
@@ -65,7 +66,7 @@ test.describe('Admin Panel', () => {
         await page.goto('/admin')
         // Delete through the running server (as the logged-in e2e user) instead of a second
         // process, which would fight the server for the SQLite lock.
-        const res = await page.request.delete(`/api/posts/${createdId}?trash=true`)
+        const res = await page.request.delete(`/api/posts/${createdId}?trash=true`, { headers: { Origin: AUTH_ORIGIN } })
         if (!res.ok() && res.status() !== 404) console.warn(`cleanup: DELETE /api/posts/${createdId} -> ${res.status()}`)
       }
     }

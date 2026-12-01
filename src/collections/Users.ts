@@ -61,7 +61,10 @@ export const Users: CollectionConfig = {
     useAsTitle: 'displayName',
     defaultColumns: ['displayName', 'email', 'role'],
   },
-  auth: true,
+  auth: {
+    // Session cookie: HTTPS-only in production, never sent on cross-site subrequests.
+    cookies: { sameSite: 'Lax', secure: process.env.NODE_ENV === 'production' },
+  },
   access: {
     // Public read so author archives work; private fields are hidden by field-level access.
     read: () => true,
@@ -95,6 +98,7 @@ export const Users: CollectionConfig = {
       ],
       access: {
         create: isAdminField,
+        read: isLoggedInField,
         update: isAdminField,
       },
       admin: { position: 'sidebar' },

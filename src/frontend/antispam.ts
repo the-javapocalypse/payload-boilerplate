@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+import { isIP } from 'node:net'
 
 /**
  * Anti-spam helpers shared by the public comment form and the form builder: a signed "rendered at"
@@ -53,8 +54,28 @@ export function hashIpFor(scope: string, ip: string, secret?: string): string {
   return createHash('sha256').update(`${scope}:${secretOf(secret)}:${ip}`).digest('hex')
 }
 
-/** Client IP from the proxy headers. Only meaningful behind a trusted proxy; hashed before storing. */
-export function clientIp(h: Headers): string | null {
-  const forwarded = h.get('x-forwarded-for')?.split(',')[0]?.trim()
-  return forwarded || h.get('x-real-ip') || null
+/** Limit for the shared "unknown IP" bucket (everyone together), so a flood is capped without locking out real visitors. */
+export const SHARED_BUCKET_MAX = RATE_LIMIT_MAX * 10
+
+/** The rate limit that applies to a client IP (null means the shared bucket). */
+export const rateLimitFor = (ip: string | null | undefined): number => (ip ? RATE_LIMIT_MAX : SHARED_BUCKET_MAX)
+
+/**
+ * Client IP, or null when it cannot be determined safely.
+ *
+ * Next fills `x-forwarded-for` from the socket only when the header is absent, so a client can send
+ * its own. Therefore the headers are IGNORED unless `TRUST_PROXY_HEADERS=true` (set it only behind a
+ * reverse proxy that appends to `x-forwarded-for`). When trusted, the entry added by our own proxy is
+ * used: the Nth from the right, `TRUST_PROXY_HOPS` (default 1). Entries further left are client-
+ * controlled and never used. Untrusted gives null, i.e. one shared (more generous) rate-limit bucket.
+ */
+export function clientIp(h: Headers, env: Record<string, string | undefined> = process.env): string | null {
+  if (!/^(1|true|yes)$/i.test(env.TRUST_PROXY_HEADERS ?? '')) return null
+  const hops = Math.max(1, Number.parseInt(env.TRUST_PROXY_HOPS ?? '1', 10) || 1)
+  const entries = (h.get('x-forwarded-for') ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  const candidate = entries.length >= hops ? entries[entries.length - hops] : h.get('x-real-ip')?.trim()
+  return candidate && isIP(candidate) ? candidate : null
 }

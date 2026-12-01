@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import { rateLimitFor } from '@/frontend/antispam'
 import {
   commentDepth,
   commentSettings,
@@ -8,7 +9,6 @@ import {
   hashIp,
   matchesKeywords,
   MAX_BODY_LENGTH,
-  RATE_LIMIT_MAX,
   RATE_LIMIT_WINDOW_MS,
   verifyCommentToken,
   type DepthNode,
@@ -153,7 +153,7 @@ export async function submitComment(
       ],
     },
   })
-  if (recent.totalDocs >= RATE_LIMIT_MAX) {
+  if (recent.totalDocs >= rateLimitFor(ctx.ip)) {
     return fail('You are commenting too fast. Please try again in a few minutes.')
   }
 

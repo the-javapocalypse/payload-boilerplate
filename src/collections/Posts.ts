@@ -6,7 +6,8 @@ import {
   enforceCanPublish,
   isAdminOrEditorField,
   isLoggedIn,
-  isLoggedInField,
+  hideFromAnonymousWhenPasswordProtected,
+  postPasswordRead,
   postsReadAccess,
 } from '../access'
 import { generatePreviewPath } from '../utilities/generatePreviewPath'
@@ -130,10 +131,12 @@ export const Posts: CollectionConfig = {
       label: 'Body',
       type: 'blocks',
       blocks: postBlocks,
+      access: { read: hideFromAnonymousWhenPasswordProtected },
     },
     {
       name: 'content',
       type: 'richText',
+      access: { read: hideFromAnonymousWhenPasswordProtected },
       admin: {
         hidden: true,
       },
@@ -195,7 +198,7 @@ export const Posts: CollectionConfig = {
       name: 'password',
       type: 'text',
       access: {
-        read: isLoggedInField,
+        read: postPasswordRead,
       },
       admin: {
         position: 'sidebar',

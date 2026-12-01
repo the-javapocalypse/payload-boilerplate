@@ -92,3 +92,25 @@ export const commentsModerateAccess: Access = ({ req: { user } }): boolean | Whe
   if (user.role === 'contributor') return false
   return { 'post.author': { equals: user.id } }
 }
+
+/** Author (or above) can upload; contributors cannot (WordPress: contributors have no upload_files). */
+export const canUploadMedia: Access = ({ req: { user } }) => Boolean(user) && user?.role !== 'contributor'
+
+/**
+ * Body fields of a password-protected post. The public site gates them in the frontend, but REST and
+ * GraphQL would otherwise return them to anyone, so anonymous reads of such a post never include them.
+ * Local API calls that use overrideAccess (the frontend) are unaffected.
+ */
+export const hideFromAnonymousWhenPasswordProtected: FieldAccess = ({ doc, req: { user } }) => {
+  if (user) return true
+  return (doc as { visibility?: string } | undefined)?.visibility !== 'password'
+}
+
+/** The post password itself: admin/editor, or the post's own author. Never anonymous, never other authors. */
+export const postPasswordRead: FieldAccess = ({ doc, req: { user } }) => {
+  if (!user) return false
+  if (isAdminOrEditorUser(user)) return true
+  const author = (doc as { author?: unknown } | undefined)?.author
+  const authorId = author && typeof author === 'object' ? (author as { id?: unknown }).id : author
+  return authorId != null && String(authorId) === String(user.id)
+}

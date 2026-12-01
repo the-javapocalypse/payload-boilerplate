@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { siteConfig } from '../../src/site.config'
-import { authCookie, authedRequest } from '../helpers/session'
+import { authedRequest, authHeaders } from '../helpers/session'
 
 const BASE = 'http://localhost:3000'
 
@@ -132,16 +132,16 @@ test.describe('Pages', () => {
   // Disposable pages created through the API as the dedicated e2e user, removed afterwards.
   const unique = `e2e-page-${Date.now()}`
   const created: number[] = []
-  let cookie = ''
+  let headers: Record<string, string> = {}
 
   test.beforeAll(() => {
-    cookie = authCookie()
+    headers = authHeaders()
   })
 
   test.afterAll(async () => {
     // Children were created after their parent, so reverse order deletes children first.
     for (const id of [...created].reverse()) {
-      const res = await fetch(`${BASE}/api/pages/${id}?trash=true`, { headers: { Cookie: cookie }, method: 'DELETE' })
+      const res = await fetch(`${BASE}/api/pages/${id}?trash=true`, { headers: { ...headers }, method: 'DELETE' })
       if (!res.ok) console.warn(`cleanup: DELETE /api/pages/${id} -> ${res.status}`)
     }
   })
@@ -149,7 +149,7 @@ test.describe('Pages', () => {
   async function createPage(data: Record<string, unknown>): Promise<{ id: number; slug: string }> {
     const res = await fetch(`${BASE}/api/pages`, {
       body: JSON.stringify(data),
-      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      headers: { 'Content-Type': 'application/json', ...headers },
       method: 'POST',
     })
     expect(res.status).toBe(201)
@@ -187,16 +187,16 @@ test.describe('Post visibility', () => {
   const unique = `e2e-vis-${Date.now()}`
   const secret = 'e2e-post-secret'
   const created: number[] = []
-  let cookie = ''
+  let headers: Record<string, string> = {}
 
   test.beforeAll(() => {
-    cookie = authCookie()
+    headers = authHeaders()
   })
 
   test.afterAll(async () => {
     for (const id of [...created].reverse()) {
       // Payload's delete is permanent; trash=true also matches already-trashed docs.
-      const res = await fetch(`${BASE}/api/posts/${id}?trash=true`, { headers: { Cookie: cookie }, method: 'DELETE' })
+      const res = await fetch(`${BASE}/api/posts/${id}?trash=true`, { headers: { ...headers }, method: 'DELETE' })
       if (!res.ok) console.warn(`cleanup: DELETE /api/posts/${id} -> ${res.status}`)
     }
   })
@@ -204,7 +204,7 @@ test.describe('Post visibility', () => {
   async function createPost(data: Record<string, unknown>): Promise<{ id: number; slug: string }> {
     const res = await fetch(`${BASE}/api/posts`, {
       body: JSON.stringify({ _status: 'published', ...data }),
-      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      headers: { 'Content-Type': 'application/json', ...headers },
       method: 'POST',
     })
     expect(res.status).toBe(201)

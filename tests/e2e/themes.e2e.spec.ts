@@ -9,7 +9,6 @@ const expectTheme = (page: Page, slug: string) =>
 function previewUrl(extra: Record<string, string> = {}): string {
   const params = new URLSearchParams({
     path: '/',
-    previewSecret: process.env.PREVIEW_SECRET || '',
     ...extra,
   })
   return `/next/preview?${params.toString()}`

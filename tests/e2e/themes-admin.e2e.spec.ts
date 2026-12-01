@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { AUTH_ORIGIN } from '../helpers/session'
 import { login } from '../helpers/login'
 import { testUser } from '../helpers/seedUser'
 
@@ -20,9 +21,8 @@ test.describe('Appearance > Themes admin view', () => {
       await expect(active).toContainText('Child of')
       await expect(page.locator('.themes-card__badge')).toHaveCount(1)
 
-      // The preview secret never appears in the page HTML.
-      const secret = process.env.PREVIEW_SECRET
-      if (secret) expect(await page.content()).not.toContain(secret)
+      // Preview URLs carry no secret.
+      expect(await page.content()).not.toContain('previewSecret')
 
       const base = page.locator('.themes-card[data-theme-slug="base"]')
       await base.getByRole('button', { name: 'Activate' }).click()
@@ -31,7 +31,7 @@ test.describe('Appearance > Themes admin view', () => {
       const res = await request.get('/')
       expect(await res.text()).toContain('data-site-theme="base"')
     } finally {
-      const res = await page.request.post('/api/themes-admin/activate', { data: { theme: RESTORE } })
+      const res = await page.request.post('/api/themes-admin/activate', { data: { theme: RESTORE }, headers: { Origin: AUTH_ORIGIN } })
       expect(res.ok()).toBe(true)
       await context.close()
     }

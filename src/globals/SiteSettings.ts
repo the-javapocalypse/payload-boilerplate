@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
 import { generateHomePreviewPath } from '../utilities/generatePreviewPath'
+import { isAdmin, isAdminOrEditorField } from '../access'
 import { siteConfig } from '../site.config'
 
 export const SiteSettings: GlobalConfig = {
@@ -8,6 +9,7 @@ export const SiteSettings: GlobalConfig = {
   label: 'Site settings',
   access: {
     read: () => true,
+    update: isAdmin,
   },
   admin: {
     group: 'Site',
@@ -194,6 +196,7 @@ export const SiteSettings: GlobalConfig = {
             },
             {
               name: 'commentModerationKeywords',
+              access: { read: isAdminOrEditorField },
               label: 'Moderation keywords',
               type: 'textarea',
               admin: {
@@ -202,6 +205,7 @@ export const SiteSettings: GlobalConfig = {
             },
             {
               name: 'commentBlocklistKeywords',
+              access: { read: isAdminOrEditorField },
               label: 'Blocklist keywords',
               type: 'textarea',
               admin: { description: 'One per line. A comment containing any of these is marked as Spam.' },

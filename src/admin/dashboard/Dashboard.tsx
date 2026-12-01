@@ -2,6 +2,7 @@ import { Gutter } from '@payloadcms/ui'
 import type { AdminViewServerProps, Where } from 'payload'
 import React from 'react'
 
+import { requireAdminUser } from '../requireUser'
 import { createQuickDraft } from './actions'
 
 const ADMIN = '/admin'
@@ -23,12 +24,11 @@ function excerpt(text: string, max = 80): string {
 
 /** WordPress-style dashboard: At a Glance, Quick Draft, Recent drafts, Activity. Server-rendered, access-aware. */
 export async function Dashboard(props: AdminViewServerProps) {
-  const { payload, user } = props.initPageResult.req
+  const user = requireAdminUser(props, '/admin')
+  const { payload } = props.initPageResult.req
   const searchParams = (await props.searchParams) ?? {}
   const saved = searchParams.quickDraft
   const savedId = typeof saved === 'string' && saved !== 'empty' ? saved : null
-
-  if (!user) return null
 
   const access = { overrideAccess: false as const, user }
   const count = async (collection: 'comments' | 'pages' | 'posts', where: Where) => {

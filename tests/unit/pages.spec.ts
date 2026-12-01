@@ -98,7 +98,8 @@ describe('generatePagePreviewPath', () => {
   it('goes through /next/preview with the secret', () => {
     const url = generatePagePreviewPath('/about')
     expect(url.startsWith('/next/preview?')).toBe(true)
-    expect(new URL(url, 'http://x').searchParams.get('previewSecret')).toBe('s3cret')
+    expect(new URL(url, 'http://x').searchParams.has('previewSecret')).toBe(false)
+    expect(url).not.toContain('s3cret')
   })
 })
 
