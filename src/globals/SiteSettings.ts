@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
 import { generateHomePreviewPath } from '../utilities/generatePreviewPath'
+import { siteConfig } from '../site.config'
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
@@ -21,13 +22,13 @@ export const SiteSettings: GlobalConfig = {
       label: 'Site title',
       type: 'text',
       required: true,
-      defaultValue: 'Out Of Office',
+      defaultValue: siteConfig.name,
     },
     {
       name: 'tagline',
       label: 'Tagline',
       type: 'text',
-      defaultValue: 'Notes from working somewhere else.',
+      defaultValue: siteConfig.tagline,
     },
     {
       name: 'logo',
@@ -39,7 +40,7 @@ export const SiteSettings: GlobalConfig = {
       name: 'footerText',
       label: 'Footer text',
       type: 'textarea',
-      defaultValue: '© Out Of Office',
+      defaultValue: siteConfig.footerText,
     },
     {
       name: 'showAdminLink',

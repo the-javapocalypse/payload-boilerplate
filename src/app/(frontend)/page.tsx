@@ -5,6 +5,7 @@ import React from 'react'
 import config from '@/payload.config'
 import type { Post } from '@/payload-types'
 import { RefreshRouteOnSave } from './posts/RefreshRouteOnSave'
+import { siteConfig } from '@/site.config'
 
 function categoryName(category: Post['category']): string | null {
   if (!category || typeof category === 'number') return null
@@ -14,7 +15,7 @@ function categoryName(category: Post['category']): string | null {
 function formatDate(value: string | null | undefined): string | null {
   if (!value) return null
 
-  return new Date(value).toLocaleDateString('en-GB', {
+  return new Date(value).toLocaleDateString(siteConfig.locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -49,7 +50,7 @@ export default async function HomePage({
   const siteTitle =
     typeof settings.siteTitle === 'string' && settings.siteTitle.trim()
       ? settings.siteTitle
-      : 'Out Of Office'
+      : siteConfig.name
   const posts = await payload.find({
     collection: 'posts',
     depth: 1,

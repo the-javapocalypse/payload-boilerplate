@@ -1,67 +1,63 @@
-# Payload Blank Template
+# Payload WordPress-style boilerplate
 
-This template comes configured with the bare minimum to get started on anything you need.
+A reusable Payload CMS + Next.js starter for people who know WordPress: posts, categories, a media library, editable header/footer menus, site settings, theme controls, and a block-based post body with live preview and an inline visual editor. "Out Of Office" is the demo content and the default site name; everything is rebrandable from env vars and the admin.
+
+## Stack
+
+Payload 3.94.2, Next.js 16 (App Router), React 19, SQLite (`@payloadcms/db-sqlite`) with versioned migrations. Plugins: SEO, menus, theme management (Appearance), presets, inline visual editor.
 
 ## Quick start
 
-This template can be deployed directly from our Cloud hosting and it will setup MongoDB and cloud S3 object storage for media.
+```bash
+cp .env.example .env      # set PAYLOAD_SECRET and PREVIEW_SECRET; optionally SITE_NAME etc.
+npm install
+```
 
-## Quick Start - local setup
+Then pick the database case (details in [docs/database.md](docs/database.md)):
 
-To spin up this template locally, follow these steps:
+- Fresh database: `npm run migrate`
+- Existing `ooo.db` that predates migrations: back it up, then `npm run db:mark-baseline`
 
-### Clone
+```bash
+npm run dev               # http://localhost:3000, admin at /admin
+```
 
-After you click the `Deploy` button above, you'll want to have standalone copy of this repo on your machine. If you've already cloned this repo, skip to [Development](#development).
+The first start seeds demo posts, categories, menus and site settings only where they are missing. It never overwrites edits. Use npm; pnpm is not supported here.
 
-### Development
+## Branding
 
-1. First [clone the repo](#clone) if you have not done so already
-2. `cd my-project && cp .env.example .env` to copy the example environment variables. You'll need to add the `MONGODB_URL` from your Cloud project to your `.env` if you want to use S3 storage and the MongoDB database that was created for you.
+`src/site.config.ts` holds the defaults (`SITE_NAME`, `SITE_TAGLINE`, `SITE_FOOTER_TEXT`, `SITE_LOCALE`, read from env). They are the fallbacks and first-run seed values. Editors change the live values in Globals > Site settings. Set the env vars before the first migrate/start of a new project; the Site settings field defaults are part of the schema baseline.
 
-3. `pnpm install && pnpm dev` to install dependencies and start the dev server
-4. open `http://localhost:3000` to open the app in your browser
+## Where editors change things
 
-That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
+| Admin | What it controls |
+| --- | --- |
+| Collections > Posts | Block-based body, SEO tab, live preview, inline visual editor |
+| Collections > Categories | Names and slugs; `/?category=<slug>` filters the homepage |
+| Site > Menus | One Header and one Footer menu: links, dropdowns, headings |
+| Globals > Site settings | Title, tagline, logo, footer text, admin link, tagline in header |
+| Globals > Appearance | Theme, colors, fonts, navbar and footer styles |
 
-#### Docker (Optional)
+## Layout
 
-If you prefer to use Docker for local development instead of a local MongoDB instance, the provided docker-compose.yml file can be used.
+- `src/payload.config.ts`: Payload config and plugins
+- `src/collections/`, `src/globals/`, `src/blocks/`: schema
+- `src/app/(frontend)/`: public site; `src/app/(payload)/`: admin
+- `src/migrations/`: versioned DB migrations
+- `src/seed.ts`, `src/seedPatterns.ts`: idempotent demo content
+- `src/site.config.ts`: branding defaults
+- `tests/`: Vitest (int) and Playwright (e2e); `docs/`: notes
 
-To do so, follow these steps:
+## Scripts
 
-- Modify the `MONGODB_URL` in your `.env` file to `mongodb://127.0.0.1/<dbname>`
-- Modify the `docker-compose.yml` file's `MONGODB_URL` to match the above `<dbname>`
-- Run `docker-compose up` to start the database, optionally pass `-d` to run in the background.
+`dev`, `build`, `start`, `lint`, `generate:types`, `generate:importmap`, `migrate`, `migrate:create`, `migrate:status`, `db:mark-baseline`, `test:int`, `test:e2e`, `test`. In production run `npm run migrate` before `npm run start`. `docker-compose.yml` runs the dev setup on SQLite with a persisted volume.
 
-## How it works
+## More
 
-The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:
+- [docs/database.md](docs/database.md): migrations, baseline, backups
+- [.claude/agents/README.md](.claude/agents/README.md): project subagents
+- [HANDOFF.md](HANDOFF.md): behaviors that are easy to break
 
-### Collections
+## Roadmap
 
-See the [Collections](https://payloadcms.com/docs/configuration/collections) docs for details on how to extend this functionality.
-
-- #### Users (Authentication)
-
-  Users are auth-enabled collections that have access to the admin panel.
-
-  For additional help, see the official [Auth Example](https://github.com/payloadcms/payload/tree/3.x/examples/auth) or the [Authentication](https://payloadcms.com/docs/authentication/overview#authentication-overview) docs.
-
-- #### Media
-
-  This is the uploads enabled collection. It features pre-configured sizes, focal point and manual resizing to help you manage your pictures.
-
-### Docker
-
-Alternatively, you can use [Docker](https://www.docker.com) to spin up this template locally. To do so, follow these steps:
-
-1. Follow [steps 1 and 2 from above](#development), the docker-compose file will automatically use the `.env` file in your project root
-1. Next run `docker-compose up`
-1. Follow [steps 4 and 5 from above](#development) to login and create your first admin user
-
-That's it! The Docker instance will help you get up and running quickly while also standardizing the development environment across your teams.
-
-## Questions
-
-If you have any issues or questions, reach out to us on [Discord](https://discord.com/invite/payload) or start a [GitHub discussion](https://github.com/payloadcms/payload/discussions).
+Phase 0 foundations (migrations, boilerplate hygiene), then pages and blocks, themes, admin UX, QA, and plugin hardening. See the project plan for details.

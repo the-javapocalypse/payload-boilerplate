@@ -11,6 +11,7 @@ import type { Media, Post } from '@/payload-types'
 import { ArticleBody } from '../ArticleBody'
 import { RenderLayout } from '../blocks/RenderLayout'
 import { RefreshRouteOnSave } from '../RefreshRouteOnSave'
+import { siteConfig } from '@/site.config'
 
 function categoryName(category: Post['category']): string | null {
   if (!category || typeof category === 'number') return null
@@ -25,7 +26,7 @@ function mediaImage(media: number | Media | null | undefined): { alt: string; ur
 function formatDate(value: string | null | undefined): string | null {
   if (!value) return null
 
-  return new Date(value).toLocaleDateString('en-GB', {
+  return new Date(value).toLocaleDateString(siteConfig.locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -138,7 +139,7 @@ export async function generateMetadata({ params, searchParams }: Args): Promise<
   const post = await resolvePost(slug, firstSearchParam(id), payload, isDraft)
 
   if (!post) {
-    return { title: 'Out Of Office' }
+    return { title: siteConfig.name }
   }
 
   const title = post.meta?.title || post.title
@@ -191,7 +192,7 @@ export default async function PostPage({ params, searchParams }: Args) {
       <p className="meta-line">
         {date ? <time dateTime={post.publishedAt ?? undefined}>{date}</time> : <span>Unpublished</span>}
         {category ? <span className="kicker">{category}</span> : null}
-        <span {...payloadEditable('author')}>{post.author || 'Out Of Office'}</span>
+        <span {...payloadEditable('author')}>{post.author || siteConfig.name}</span>
         <span>{minutes || '1 min'}</span>
       </p>
       {post.excerpt ? (

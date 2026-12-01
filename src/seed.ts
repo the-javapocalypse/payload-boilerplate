@@ -2,6 +2,7 @@ import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richt
 import type { Payload } from 'payload'
 
 import { seedPatterns } from './seedPatterns'
+import { siteConfig } from './site.config'
 
 type CategorySeed = {
   name: string
@@ -191,11 +192,11 @@ async function seedChrome(payload: Payload, categoryIds: Map<string, number>): P
     await payload.updateGlobal({
       slug: 'site-settings',
       data: {
-        footerText: '© Out Of Office',
+        footerText: siteConfig.footerText,
         showAdminLink: true,
         showTaglineInHeader: false,
-        siteTitle: 'Out Of Office',
-        tagline: 'Notes from working somewhere else.',
+        siteTitle: siteConfig.name,
+        tagline: siteConfig.tagline,
       },
     })
   }

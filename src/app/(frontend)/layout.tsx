@@ -13,6 +13,7 @@ import config from '@/payload.config'
 import { RefreshRouteOnSave } from './posts/RefreshRouteOnSave'
 import { SiteNav } from './SiteNav'
 import './styles.css'
+import { siteConfig } from '@/site.config'
 
 function logoFrom(logo: unknown): { alt: string; url: string } | null {
   if (!logo || typeof logo !== 'object' || !('url' in logo)) return null
@@ -69,7 +70,7 @@ async function loadChrome() {
     settings,
     showAdminLink: settings.showAdminLink !== false,
     showTaglineInHeader: settings.showTaglineInHeader === true,
-    siteTitle: textValue(settings.siteTitle, 'Out Of Office'),
+    siteTitle: textValue(settings.siteTitle, siteConfig.name),
     tagline: textValue(settings.tagline),
     headerMenu: resolveMenu((header.docs[0] as StoredMenu | undefined) ?? null, resolveOptions),
   }
@@ -79,7 +80,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const chrome = await loadChrome()
 
   return {
-    description: chrome.tagline || 'Out Of Office',
+    description: chrome.tagline || siteConfig.name,
     title: chrome.siteTitle,
   }
 }

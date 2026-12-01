@@ -17,6 +17,7 @@ import { Users } from './collections/Users'
 import { SiteSettings } from './globals/SiteSettings'
 import { menuRoutes } from './menus'
 import { seed } from './seed'
+import { siteConfig } from './site.config'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -25,7 +26,7 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     meta: {
-      titleSuffix: '- Out Of Office',
+      titleSuffix: `- ${siteConfig.name}`,
     },
     importMap: {
       baseDir: path.resolve(dirname),
@@ -73,9 +74,18 @@ export default buildConfig({
       collections: ['posts'],
       uploadsCollection: 'media',
       tabbedUI: true,
-      generateTitle: ({ doc }) => {
+      generateTitle: async ({ doc, req }) => {
+        let siteTitle: string = siteConfig.name
+        try {
+          const settings = await req.payload.findGlobal({ slug: 'site-settings' })
+          if (typeof settings.siteTitle === 'string' && settings.siteTitle.trim()) {
+            siteTitle = settings.siteTitle.trim()
+          }
+        } catch {
+          // fall back to the config default
+        }
         const title = typeof doc?.title === 'string' ? doc.title.trim() : ''
-        return title ? `${title} — Out Of Office` : 'Out Of Office'
+        return title ? `${title} — ${siteTitle}` : siteTitle
       },
       generateDescription: ({ doc }) => (typeof doc?.excerpt === 'string' ? doc.excerpt : ''),
       generateURL: ({ doc }) => {
