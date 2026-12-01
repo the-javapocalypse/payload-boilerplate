@@ -1,4 +1,5 @@
 import type { Payload } from 'payload'
+import { cache } from 'react'
 
 import type { ReusableBlock } from '@/payload-types'
 
@@ -25,6 +26,11 @@ export async function loadReusablePattern(
 ): Promise<ReusableResult> {
   const id = typeof pattern === 'object' && pattern ? pattern.id : pattern
   if (id === null || id === undefined) return { status: 'missing' }
+  return loadPatternById(payload, id, draft)
+}
+
+/** Memoised per request by pattern id and draft flag, so a pattern used several times is read once. */
+const loadPatternById = cache(async (payload: Payload, id: number, draft: boolean): Promise<ReusableResult> => {
   try {
     const doc = await payload.findByID({
       collection: 'reusable-blocks',
@@ -38,4 +44,4 @@ export async function loadReusablePattern(
   } catch {
     return { status: 'missing' }
   }
-}
+})

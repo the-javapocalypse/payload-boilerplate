@@ -1,7 +1,7 @@
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
-import { headers } from 'next/headers'
 import type { Payload, Where } from 'payload'
 
+import { getCurrentUser } from '@/frontend/data/currentUser'
 import type { Post, SiteSetting } from '@/payload-types'
 import { stickyFirst } from '@/utilities/stickySort'
 
@@ -14,15 +14,12 @@ export function postsPerPage(settings: Pick<SiteSetting, 'postsPerPage'>): numbe
 
 type Viewer = { id: number | string } | null | undefined
 
-/** The logged-in Payload user of this request (any role), or null. */
-export async function getViewer(payload: Payload): Promise<Viewer> {
-  const { user } = await payload.auth({ headers: await headers() })
-  return user ?? null
-}
+/** The logged-in Payload user of this request (any role), or null. Resolved once per request. */
+export const getViewer = getCurrentUser
 
 /** True when the request carries a valid Payload login (any role). */
-export async function isLoggedIn(payload: Payload): Promise<boolean> {
-  return Boolean(await getViewer(payload))
+export async function isLoggedIn(): Promise<boolean> {
+  return Boolean(await getViewer())
 }
 
 export type PostsPage = {
@@ -90,7 +87,7 @@ export async function loadPostsIndex({
     page,
     payload,
     sort: ['-sticky', '-publishedAt'],
-    user: await getViewer(payload),
+    user: await getViewer(),
   })
   return { ...result, docs: stickyFirst(result.docs) }
 }

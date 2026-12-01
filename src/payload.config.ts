@@ -24,6 +24,7 @@ import { Users } from './collections/Users'
 import { SiteSettings } from './globals/SiteSettings'
 import { Themes } from './globals/Themes'
 import { wordpressNavigation } from './admin/navigation'
+import { cacheRevalidation } from './cacheRevalidation'
 import { menuRoutes } from './menus'
 import { themeAdminEndpoints } from './themes/adminEndpoints'
 import { seed } from './seed'
@@ -87,6 +88,9 @@ export default buildConfig({
       url: process.env.DATABASE_URL || '',
     },
     push: false,
+    // WAL lets readers and one writer run together; busyTimeout makes a second writer wait instead of failing with SQLITE_BUSY.
+    wal: true,
+    busyTimeout: 5000,
     migrationDir: path.resolve(dirname, 'migrations'),
   }),
   sharp,
@@ -200,6 +204,8 @@ export default buildConfig({
       access: { create: isAdminOrEditor, delete: isAdminOrEditor, read: () => true, update: isAdminOrEditor },
       group: 'Appearance',
     }),
+    // Clears the cross-request caches (site settings, menus, appearance, themes) when their data changes.
+    cacheRevalidation,
     // Must stay last: regroups and reorders every collection/global (including plugin ones) into the WordPress-style sidebar.
     wordpressNavigation,
   ],

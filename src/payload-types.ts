@@ -2466,7 +2466,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface Theme {
   id: number;
-  activeTheme: 'base' | 'magazine' | 'twentyfive';
+  activeTheme: 'base' | 'magazine' | 'ooo' | 'twentyfive';
   themeOptions?:
     | {
         [k: string]: unknown;

@@ -164,6 +164,7 @@ export const Posts: CollectionConfig = {
     },
     {
       name: 'sticky',
+      index: true,
       type: 'checkbox',
       defaultValue: false,
       admin: {
@@ -183,6 +184,7 @@ export const Posts: CollectionConfig = {
     },
     {
       name: 'visibility',
+      index: true,
       type: 'select',
       defaultValue: 'public',
       options: [
@@ -208,6 +210,7 @@ export const Posts: CollectionConfig = {
     },
     {
       name: 'publishedAt',
+      index: true,
       type: 'date',
       admin: {
         position: 'sidebar',

@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
-import { cookies, draftMode, headers } from 'next/headers'
+import { cookies, draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import React from 'react'
 
 import { submitCommentAction } from '@/frontend/comments/actions'
+import { loadChrome } from '@/frontend/data/chrome'
 import { loadComments, type CommentThread } from '@/frontend/data/comments'
+import { getCurrentUser } from '@/frontend/data/currentUser'
 import { firstSearchParam } from '@/frontend/data/pages'
 import { isLoggedIn, readingTime, resolvePost } from '@/frontend/data/posts'
 import { PreviewTools } from '@/frontend/PreviewTools'
@@ -46,7 +48,7 @@ export async function generateMetadata({ params, searchParams }: Args): Promise<
   const { isEnabled: isDraft } = await draftMode()
   const payloadConfig = await config
   const payload = await getPayload({ config: payloadConfig })
-  const loggedIn = await isLoggedIn(payload)
+  const loggedIn = await isLoggedIn()
   const post = await resolvePost(slug, firstSearchParam(id), payload, isDraft, loggedIn)
 
   if (!post) {
@@ -75,12 +77,12 @@ export default async function PostPage({ params, searchParams }: Args) {
   const { isEnabled: isDraft } = await draftMode()
   const payloadConfig = await config
   const payload = await getPayload({ config: payloadConfig })
-  const loggedIn = await isLoggedIn(payload)
+  const loggedIn = await isLoggedIn()
   const post = await resolvePost(slug, firstSearchParam(id), payload, isDraft, loggedIn)
   const theme = await getActiveTheme()
   const { blocks } = theme
   const { single: Single } = theme.templates
-  const settings = await payload.findGlobal({ slug: 'site-settings' })
+  const { settings } = await loadChrome()
 
   const empty = {
     author: '',
@@ -122,7 +124,7 @@ export default async function PostPage({ params, searchParams }: Args) {
     const data = await loadComments({ payload, post, settings })
     if (data && (data.open || data.count > 0)) {
       const { comments: Comments } = theme.templates
-      const { user } = await payload.auth({ headers: await headers() })
+      const user = await getCurrentUser()
       const parent = findThread(data.threads, Number(firstSearchParam(replyTo)))
       const postPath = `/posts/${encodeURIComponent(post.slug)}`
       commentsSlot = (

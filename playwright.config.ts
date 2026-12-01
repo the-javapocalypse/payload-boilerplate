@@ -32,7 +32,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /themes-admin\.e2e\.spec\.ts/,
+      testIgnore: /(themes-admin|cache)\.e2e\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         // Locally use the system Chrome (Playwright's own Chromium is not downloaded).
@@ -41,9 +41,9 @@ export default defineConfig({
       },
     },
     {
-      // Switches the site's active theme, so it runs alone after every other spec has finished.
+      // Switches the site's active theme and edits the site title, so these run alone after every other spec has finished.
       name: 'themes-admin',
-      testMatch: /themes-admin\.e2e\.spec\.ts/,
+      testMatch: /(themes-admin|cache)\.e2e\.spec\.ts/,
       dependencies: ['chromium'],
       use: {
         ...devices['Desktop Chrome'],

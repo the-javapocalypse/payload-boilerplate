@@ -1,6 +1,8 @@
-import { cookies, headers } from 'next/headers'
+import { cookies } from 'next/headers'
 import type { Payload } from 'payload'
 import React from 'react'
+
+import { getCurrentUser } from '@/frontend/data/currentUser'
 
 import { AdminBarClient } from './AdminBarClient'
 
@@ -14,7 +16,7 @@ export async function getAdminBarUser(payload: Payload): Promise<AdminBarUser | 
   const store = await cookies()
   if (!store.has(`${payload.config.cookiePrefix}-token`)) return null
   try {
-    const { user } = await payload.auth({ headers: await headers() })
+    const user = await getCurrentUser()
     if (!user) return null
     const name = typeof user.displayName === 'string' && user.displayName.trim() ? user.displayName : user.email
     return { id: user.id, name }

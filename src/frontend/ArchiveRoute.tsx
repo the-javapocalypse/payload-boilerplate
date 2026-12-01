@@ -59,7 +59,7 @@ type Loaded = {
 const loadArchiveCached = cache(async (key: string, page: number): Promise<Loaded | null> => {
   const request = JSON.parse(key) as ArchiveRequest
   const { payload, settings } = await loadChrome()
-  const user = await getViewer(payload)
+  const user = await getViewer()
   const limit = postsPerPage(settings)
   const list = (where: Parameters<typeof queryPosts>[0]['where']) =>
     queryPosts({ limit, page, payload, user, where })

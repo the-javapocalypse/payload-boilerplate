@@ -33,7 +33,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   const { children } = props
   const { isEnabled: isDraft } = await draftMode()
   const { chrome, payload } = await loadChrome()
-  const { appearance, htmlAttributes, lightPaletteIsDark } = await loadThemeTokens(payload)
+  const { appearance, htmlAttributes, lightPaletteIsDark } = await loadThemeTokens()
   const theme = await getActiveTheme()
   // Signed-in users get the admin bar; anonymous visitors (no auth cookie) skip this entirely. Never in draft/preview mode.
   const adminBarUser = isDraft ? null : await getAdminBarUser(payload)

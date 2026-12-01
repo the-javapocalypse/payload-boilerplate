@@ -41,7 +41,7 @@ Tested on a copy of `ooo.db`: after `sqlite3 copy.db "PRAGMA journal_mode=WAL;"`
 Two ways to enable it:
 
 - One-off, persistent: `sqlite3 ooo.db "PRAGMA journal_mode=WAL;"`.
-- In config (recommended, a change to `src/payload.config.ts`, not yet made): `sqliteAdapter({ ..., wal: true, busyTimeout: 5000 })`. The adapter checks and enables WAL on connect and sets `busy_timeout`. `wal: true` uses `synchronous=FULL` and a 64MB journal limit.
+- In config (done, `src/payload.config.ts`): `sqliteAdapter({ ..., wal: true, busyTimeout: 5000 })`. The adapter checks and enables WAL on connect and sets `busy_timeout`. `wal: true` uses `synchronous=FULL` and a 64MB journal limit.
 
 WAL needs a local filesystem (not NFS). SQLite is still single-writer: one app process is the supported setup.
 
@@ -53,6 +53,8 @@ There is no log file. Payload and Next write to stdout/stderr of `npm run dev` /
 
 - Redirects: `src/proxy.ts` caches the redirect map for 5 s in memory and `unstable_cache` for up to 60 s. Edits in the admin clear it immediately; edits made outside the Next server (scripts, direct SQL) show up within about 60 s.
 - Scheduled publishing needs a long-running process (`jobs.autoRun`, once a minute). A stopped server publishes nothing until it is back.
+
+- Site settings, both menus, appearance and the themes global are cached across requests with `unstable_cache` and the tags `site-settings`, `menus`, `appearance-settings`, `themes` (`src/utilities/cacheTags.ts`). `src/cacheRevalidation.ts` adds `afterChange`/`afterDelete` hooks that call `revalidateTag`, including menu-target changes from posts, pages, categories and tags (slug, title, status, path). Draft mode bypasses the cache. Edits made outside the Next server (scripts, direct SQL) are not seen until the cache is cleared or the server restarts.
 
 ## Secrets
 
@@ -66,6 +68,8 @@ There is no log file. Payload and Next write to stdout/stderr of `npm run dev` /
 - Before upgrading: backup, `npm run migrate:status`, `npm run migrate`, run `npm run test:int`.
 
 ## Performance
+
+Status: all three items below are implemented (cross-request caching, post indexes via migration `20261201_114001_perf_indexes`, per-request `getCurrentUser()` and cached reusable-block lookups). The text is the original analysis.
 
 Reviewed `src/frontend/data/*`, the root layout and the theme block renderers. The root layout already shares one cached `loadChrome()` (site settings plus both menus, 3 queries in parallel), plus one `appearance-settings` and one `themes` global read, per request. Those are cheap but uncached across requests: every page view runs about 5 small queries before the page's own content.
 

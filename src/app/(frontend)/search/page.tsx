@@ -37,7 +37,7 @@ export default async function SearchPage({ searchParams }: Args) {
   const { payload, settings } = await loadChrome()
   const limit = postsPerPage(settings)
   const found = query
-    ? await searchContent({ limit, page, payload, query, user: await getViewer(payload) })
+    ? await searchContent({ limit, page, payload, query, user: await getViewer() })
     : { page: 1, results: [], totalDocs: 0, totalPages: 0 }
   if (page > 1 && page > found.totalPages) notFound()
 
