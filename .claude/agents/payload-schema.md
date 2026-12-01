@@ -46,3 +46,5 @@ List files changed, migration name(s), the verification commands you ran with re
 - Never edit anything in `node_modules`. Work around plugin behaviour in project code or CSS.
 - Do not print secret values from `.env`.
 - `curl` URLs containing brackets need `curl -g` (zsh).
+
+- Table rebuilds in generated SQLite migrations cascade-delete rows in `_rels` tables that reference the rebuilt table. Count every `*_rels` table before and after on a copy; stash and restore if needed. See docs/database.md.

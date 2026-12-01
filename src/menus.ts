@@ -7,5 +7,6 @@ export function menuDocHref(doc: Record<string, unknown>, collection: string): s
   if (!slug) return null
   if (collection === 'posts') return `/posts/${slug}`
   if (collection === 'categories') return `/?category=${slug}`
+  if (collection === 'tags') return `/?tag=${slug}`
   return null
 }

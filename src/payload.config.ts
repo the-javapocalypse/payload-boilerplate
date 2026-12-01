@@ -13,6 +13,7 @@ import sharp from 'sharp'
 import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
 import { Posts } from './collections/Posts'
+import { Tags } from './collections/Tags'
 import { Users } from './collections/Users'
 import { SiteSettings } from './globals/SiteSettings'
 import { menuRoutes } from './menus'
@@ -32,7 +33,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Posts, Categories, Media, Users],
+  collections: [Posts, Categories, Tags, Media, Users],
   globals: [SiteSettings],
   onInit: async (payload) => {
     await seed(payload)
@@ -96,7 +97,7 @@ export default buildConfig({
     presetsPlugin({ mediaCollection: 'media' }),
     menuPlugin({
       routes: menuRoutes,
-      linkCollections: ['posts', 'categories'],
+      linkCollections: ['posts', 'categories', 'tags'],
       group: 'Site',
     }),
   ],

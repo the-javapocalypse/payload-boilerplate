@@ -13,7 +13,7 @@ function isCurrent(href: string, pathname: string, searchParams: URLSearchParams
 
   if (url.pathname !== pathname) return false
   if ([...url.searchParams.keys()].length === 0) {
-    return pathname !== '/' || !searchParams.get('category')
+    return pathname !== '/' || !(searchParams.get('category') || searchParams.get('tag'))
   }
 
   for (const [key, value] of url.searchParams) {

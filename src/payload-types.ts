@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     posts: Post;
     categories: Category;
+    tags: Tag;
     media: Media;
     users: User;
     presets: Preset;
@@ -82,6 +83,7 @@ export interface Config {
   collectionsSelect: {
     posts: PostsSelect<false> | PostsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    tags: TagsSelect<false> | TagsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     presets: PresetsSelect<false> | PresetsSelect<true>;
@@ -252,7 +254,8 @@ export interface Post {
   hero?: (number | null) | Media;
   author?: (number | null) | User;
   publishedAt?: string | null;
-  category?: (number | null) | Category;
+  categories?: (number | Category)[] | null;
+  tags?: (number | Tag)[] | null;
   slug: string;
   meta?: {
     title?: string | null;
@@ -324,6 +327,20 @@ export interface Category {
   id: number;
   name: string;
   slug: string;
+  parent?: (number | null) | Category;
+  description?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tags".
+ */
+export interface Tag {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -471,6 +488,10 @@ export interface Menu {
           | ({
               relationTo: 'categories';
               value: number | Category;
+            } | null)
+          | ({
+              relationTo: 'tags';
+              value: number | Tag;
             } | null);
         url?: string | null;
         newTab?: boolean | null;
@@ -497,6 +518,10 @@ export interface Menu {
                 | ({
                     relationTo: 'categories';
                     value: number | Category;
+                  } | null)
+                | ({
+                    relationTo: 'tags';
+                    value: number | Tag;
                   } | null);
               url?: string | null;
               newTab?: boolean | null;
@@ -542,6 +567,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'categories';
         value: number | Category;
+      } | null)
+    | ({
+        relationTo: 'tags';
+        value: number | Tag;
       } | null)
     | ({
         relationTo: 'media';
@@ -702,7 +731,8 @@ export interface PostsSelect<T extends boolean = true> {
   hero?: T;
   author?: T;
   publishedAt?: T;
-  category?: T;
+  categories?: T;
+  tags?: T;
   slug?: T;
   meta?:
     | T
@@ -722,6 +752,19 @@ export interface PostsSelect<T extends boolean = true> {
 export interface CategoriesSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
+  parent?: T;
+  description?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tags_select".
+ */
+export interface TagsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  description?: T;
   updatedAt?: T;
   createdAt?: T;
 }

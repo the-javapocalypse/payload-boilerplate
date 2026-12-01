@@ -4,14 +4,9 @@ import { getPayload } from 'payload'
 import React from 'react'
 
 import config from '@/payload.config'
-import type { Post } from '@/payload-types'
 import { RefreshRouteOnSave } from './posts/RefreshRouteOnSave'
 import { siteConfig } from '@/site.config'
-
-function categoryName(category: Post['category']): string | null {
-  if (!category || typeof category === 'number') return null
-  return category.name
-}
+import { termNames } from '@/utilities/taxonomy'
 
 function formatDate(value: string | null | undefined): string | null {
   if (!value) return null
@@ -26,10 +21,10 @@ function formatDate(value: string | null | undefined): string | null {
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string }>
+  searchParams: Promise<{ category?: string; tag?: string }>
 }) {
   const { isEnabled: isDraft } = await draftMode()
-  const { category: categorySlug } = await searchParams
+  const { category: categorySlug, tag: tagSlug } = await searchParams
   const payloadConfig = await config
   const payload = await getPayload({ config: payloadConfig })
   const matchedCategory = categorySlug
@@ -40,6 +35,19 @@ export default async function HomePage({
           where: {
             slug: {
               equals: categorySlug,
+            },
+          },
+        })
+      ).docs[0]
+    : null
+  const matchedTag = tagSlug
+    ? (
+        await payload.find({
+          collection: 'tags',
+          limit: 1,
+          where: {
+            slug: {
+              equals: tagSlug,
             },
           },
         })
@@ -57,26 +65,13 @@ export default async function HomePage({
     depth: 1,
     limit: 20,
     sort: '-publishedAt',
-    where: matchedCategory
-      ? {
-          and: [
-            {
-              _status: {
-                equals: 'published',
-              },
-            },
-            {
-              category: {
-                equals: matchedCategory.id,
-              },
-            },
-          ],
-        }
-      : {
-          _status: {
-            equals: 'published',
-          },
-        },
+    where: {
+      and: [
+        { _status: { equals: 'published' } },
+        ...(matchedCategory ? [{ categories: { equals: matchedCategory.id } }] : []),
+        ...(matchedTag ? [{ tags: { equals: matchedTag.id } }] : []),
+      ],
+    },
   })
 
   return (
@@ -88,7 +83,7 @@ export default async function HomePage({
       <section className="index-list">
         {posts.docs.map((post) => {
           const date = formatDate(post.publishedAt)
-          const category = categoryName(post.category)
+          const category = termNames(post.categories)
 
           return (
             <a className="index-item" href={`/posts/${post.slug}`} key={post.id}>

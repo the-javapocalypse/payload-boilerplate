@@ -40,3 +40,9 @@ sqlite3 ooo.db ".backup '/tmp/ooo-backup-$(date +%s).db'"
 ```
 
 or `cp ooo.db <dest>` while the dev server is idle. Use `DATABASE_URL=file:/tmp/copy.db npm run migrate` to rehearse a migration on a copy.
+
+## Table rebuilds cascade into `_rels` tables
+
+SQLite can't drop or retype most columns in place, so Payload's generated migrations rebuild the table (`CREATE __new_x`, copy, `DROP x`, rename). With foreign keys enforced, `DROP x` cascades and deletes rows in every table that references `x` with `ON DELETE CASCADE`: `posts_rels`, `_posts_v_rels`, `menus_rels`, `payload_locked_documents_rels`, and so on. The generated SQL does not protect them.
+
+Before running a migration that rebuilds a table, list the `_rels` row counts. If any referencing rows would be lost, stash them in a temp table before the rebuild and re-insert them after (see `20261201_084526_taxonomy.ts`). Compare the counts after migrating a copy of the DB.

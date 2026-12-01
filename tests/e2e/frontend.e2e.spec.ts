@@ -82,6 +82,19 @@ test.describe('Frontend', () => {
     }
   })
 
+  test('tag filter lists only posts with that tag (when tags exist)', async ({ page, request }) => {
+    const res = await request.get('/api/tags?limit=1&depth=0')
+    const tag = (await res.json()).docs?.[0] as { slug: string } | undefined
+    test.skip(!tag, 'no tags in this database')
+    await page.goto(`/?tag=${tag!.slug}`)
+    const allPosts = await (await request.get('/api/posts?depth=0&limit=50&where[_status][equals]=published')).json()
+    const tagged = await (
+      await request.get(`/api/posts?depth=1&limit=50&where[_status][equals]=published&where[tags.slug][equals]=${tag!.slug}`)
+    ).json()
+    expect(tagged.totalDocs).toBeLessThanOrEqual(allPosts.totalDocs)
+    await expect(page.locator('.index-item')).toHaveCount(tagged.docs.length)
+  })
+
   test('short article keeps the footer on the bottom edge of the window', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 1400 })
     const response = await page.goto('/posts/three-cafes-that-will-let-you-stay')

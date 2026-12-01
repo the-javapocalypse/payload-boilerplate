@@ -13,11 +13,7 @@ import { RenderLayout } from '../blocks/RenderLayout'
 import { RefreshRouteOnSave } from '../RefreshRouteOnSave'
 import { siteConfig } from '@/site.config'
 import { authorName } from '@/utilities/authorName'
-
-function categoryName(category: Post['category']): string | null {
-  if (!category || typeof category === 'number') return null
-  return category.name
-}
+import { termNames } from '@/utilities/taxonomy'
 
 function mediaImage(media: number | Media | null | undefined): { alt: string; url: string } | null {
   if (!media || typeof media === 'number' || !media.url) return null
@@ -181,7 +177,7 @@ export default async function PostPage({ params, searchParams }: Args) {
 
   const date = formatDate(post.publishedAt)
   const minutes = readingTime(post)
-  const category = categoryName(post.category)
+  const category = termNames(post.categories)
   const hero = mediaImage(post.hero)
   const layout = post.layout ?? []
 

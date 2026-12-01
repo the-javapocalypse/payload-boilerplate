@@ -33,7 +33,7 @@ The first start seeds demo posts, categories, menus and site settings only where
 | Admin | What it controls |
 | --- | --- |
 | Collections > Posts | Block-based body, SEO tab, live preview, inline visual editor |
-| Collections > Categories | Names and slugs; `/?category=<slug>` filters the homepage |
+| Posts > Categories, Tags | Names, slugs (auto-filled), descriptions, category parents; `/?category=<slug>` and `/?tag=<slug>` filter the homepage |
 | Site > Menus | One Header and one Footer menu: links, dropdowns, headings |
 | Globals > Site settings | Title, tagline, logo, footer text, admin link, tagline in header |
 | Globals > Appearance | Theme, colors, fonts, navbar and footer styles |

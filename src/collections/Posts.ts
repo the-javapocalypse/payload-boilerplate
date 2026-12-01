@@ -80,8 +80,9 @@ const enforceCanPublish: CollectionBeforeChangeHook = ({ data, req }) => {
 export const Posts: CollectionConfig = {
   slug: 'posts',
   admin: {
+    group: 'Posts',
     useAsTitle: 'title',
-    defaultColumns: ['title', 'category', 'author', '_status', 'publishedAt'],
+    defaultColumns: ['title', 'categories', 'author', '_status', 'publishedAt'],
     livePreview: {
       url: ({ data }) => previewPathFor(data),
       openByDefault: true,
@@ -160,9 +161,19 @@ export const Posts: CollectionConfig = {
       },
     },
     {
-      name: 'category',
+      name: 'categories',
       type: 'relationship',
       relationTo: 'categories',
+      hasMany: true,
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'tags',
+      type: 'relationship',
+      relationTo: 'tags',
+      hasMany: true,
       admin: {
         position: 'sidebar',
       },

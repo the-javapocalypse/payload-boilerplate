@@ -11,6 +11,7 @@ type CategorySeed = {
 
 type PostSeed = {
   category: string
+  tags: string[]
   content: string
   draft?: boolean
   excerpt: string
@@ -25,10 +26,17 @@ const categories: CategorySeed[] = [
   { name: 'Desk setup', slug: 'desk-setup' },
 ]
 
+const tags: CategorySeed[] = [
+  { name: 'Remote work', slug: 'remote-work' },
+  { name: 'Travel', slug: 'travel' },
+  { name: 'Gear', slug: 'gear' },
+]
+
 const posts: PostSeed[] = [
   {
     title: 'The Monday that never started',
     slug: 'the-monday-that-never-started',
+    tags: ['remote-work'],
     category: 'field-notes',
     publishedAt: '2026-11-28T09:00:00.000Z',
     excerpt: 'A dummy note about closing the laptop, missing the standup, and calling that a workday.',
@@ -45,6 +53,7 @@ This is placeholder copy for the Out Of Office blog.`,
   {
     title: 'A desk with a view in Kyoto',
     slug: 'a-desk-with-a-view-in-kyoto',
+    tags: ['travel', 'gear'],
     category: 'desk-setup',
     publishedAt: '2026-11-18T09:00:00.000Z',
     excerpt: 'Sample desk notes: one window, one noisy kettle, and a chair that is almost good enough.',
@@ -61,6 +70,7 @@ Dummy post. Replace it whenever the real trip notes show up.`,
   {
     title: 'Three cafes that will let you stay',
     slug: 'three-cafes-that-will-let-you-stay',
+    tags: ['remote-work', 'travel'],
     category: 'city-guides',
     publishedAt: '2026-11-09T09:00:00.000Z',
     excerpt: 'A made-up guide to three rooms that do not mind a laptop for one more hour.',
@@ -77,6 +87,7 @@ Order something. The password is on the receipt.`,
   {
     title: 'What to pack when the trip is the office',
     slug: 'what-to-pack-when-the-trip-is-the-office',
+    tags: ['gear', 'travel'],
     category: 'field-notes',
     publishedAt: '2026-10-22T09:00:00.000Z',
     excerpt: 'A short dummy packing list for working out of a bag.',
@@ -92,6 +103,7 @@ Out Of Office can edit this later.`,
   {
     title: 'The train from Porto',
     slug: 'the-train-from-porto',
+    tags: ['travel'],
     category: 'city-guides',
     publishedAt: '2026-11-30T09:00:00.000Z',
     draft: true,
@@ -125,6 +137,25 @@ export async function seed(payload: Payload): Promise<void> {
     categoryIds.set(category.slug, doc.id)
   }
 
+  // Tags are created lazily, only when a demo post that uses them is itself being created,
+  // so an existing site never gets stray unattached demo tags.
+  const tagIds = new Map<string, number>()
+  async function tagId(slug: string): Promise<number | undefined> {
+    const cached = tagIds.get(slug)
+    if (cached !== undefined) return cached
+    const seedTag = tags.find((tag) => tag.slug === slug)
+    if (!seedTag) return undefined
+    const existing = await payload.find({
+      collection: 'tags',
+      depth: 0,
+      limit: 1,
+      where: { slug: { equals: slug } },
+    })
+    const doc = existing.docs[0] ?? (await payload.create({ collection: 'tags', data: seedTag }))
+    tagIds.set(slug, doc.id)
+    return doc.id
+  }
+
   // Seed never creates users. Attach the first existing user as author, if there is one.
   const firstUser = await payload.find({ collection: 'users', depth: 0, limit: 1, sort: 'id' })
   const authorId = firstUser.docs[0]?.id
@@ -143,10 +174,17 @@ export async function seed(payload: Payload): Promise<void> {
     const category = categoryIds.get(post.category)
     if (category === undefined) continue
 
+    const postTags: number[] = []
+    for (const slug of post.tags) {
+      const id = await tagId(slug)
+      if (id !== undefined) postTags.push(id)
+    }
+
     const content = convertMarkdownToLexical({ editorConfig, markdown: post.content })
     const data = {
       ...(authorId === undefined ? {} : { author: authorId }),
-      category,
+      categories: [category],
+      tags: postTags,
       content,
       excerpt: post.excerpt,
       layout: [
