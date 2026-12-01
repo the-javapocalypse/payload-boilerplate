@@ -59,3 +59,15 @@ export const enforceCanPublish =
     }
     return data
   }
+
+/**
+ * Posts: logged-in users see everything. Anonymous visitors see published posts that are not
+ * private (password-protected posts are listed; their body is gated by the frontend).
+ */
+export const postsReadAccess: Access = ({ req: { user } }): boolean | Where => {
+  if (user) return true
+  const where: Where = {
+    and: [{ _status: { equals: 'published' } }, { visibility: { not_equals: 'private' } }],
+  }
+  return where
+}

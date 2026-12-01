@@ -1,18 +1,14 @@
 import { payloadEditable, VisualEditing } from '@payload-inline-visual-editor/react'
 import React from 'react'
 
-import type { Media, Page } from '@/payload-types'
+import type { Page } from '@/payload-types'
+import { mediaImage } from '@/utilities/mediaSize'
 
 import { RenderLayout } from './posts/blocks/RenderLayout'
 import { RefreshRouteOnSave } from './posts/RefreshRouteOnSave'
 
 function serverURL(): string {
   return process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'
-}
-
-function mediaImage(media: number | Media | null | undefined): { alt: string; url: string } | null {
-  if (!media || typeof media === 'number' || !media.url) return null
-  return { alt: media.alt, url: media.url }
 }
 
 /** Renders one Page document. Shared by the homepage (static page) and the catch-all route. */
@@ -31,7 +27,14 @@ export function PageView({ isDraft, page }: { isDraft: boolean; page: Page }) {
       <VisualEditing draft={isDraft} serverURL={serverURL()} />
       <h1 {...payloadEditable('title')}>{page.title}</h1>
       {hero ? (
-        <img alt={hero.alt} className="hero" src={hero.url} {...payloadEditable('hero')} />
+        <img
+          alt={hero.alt}
+          className="hero"
+          height={hero.height}
+          src={hero.url}
+          width={hero.width}
+          {...payloadEditable('hero')}
+        />
       ) : null}
       {layout.length ? (
         <RenderLayout layout={layout} />

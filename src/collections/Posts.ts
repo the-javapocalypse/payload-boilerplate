@@ -1,7 +1,14 @@
 import type { CollectionConfig, FieldHook, PayloadRequest, Where } from 'payload'
 
 import { postBlocks } from '../blocks'
-import { canEditPost, enforceCanPublish, isAdminOrEditorField, isLoggedIn, publishedOrLoggedIn } from '../access'
+import {
+  canEditPost,
+  enforceCanPublish,
+  isAdminOrEditorField,
+  isLoggedIn,
+  isLoggedInField,
+  postsReadAccess,
+} from '../access'
 import { generatePreviewPath } from '../utilities/generatePreviewPath'
 import { slugify } from '../utilities/slugify'
 
@@ -21,6 +28,8 @@ async function slugTaken(
     depth: 0,
     limit: 1,
     overrideAccess: true,
+    // A trashed post still holds its slug (unique index), as in WordPress.
+    trash: true,
     where,
   }
   const [published, drafts] = await Promise.all([
@@ -61,6 +70,7 @@ function previewPathFor(doc: { id?: unknown; slug?: unknown } | null | undefined
 
 export const Posts: CollectionConfig = {
   slug: 'posts',
+  trash: true,
   admin: {
     group: 'Posts',
     useAsTitle: 'title',
@@ -72,7 +82,7 @@ export const Posts: CollectionConfig = {
     preview: (data) => previewPathFor(data),
   },
   access: {
-    read: publishedOrLoggedIn,
+    read: postsReadAccess,
     create: isLoggedIn,
     update: canEditPost,
     delete: canEditPost,
@@ -85,6 +95,7 @@ export const Posts: CollectionConfig = {
       autosave: {
         interval: 100,
       },
+      schedulePublish: true,
     },
   },
   fields: [
@@ -130,6 +141,40 @@ export const Posts: CollectionConfig = {
       },
       admin: {
         position: 'sidebar',
+      },
+    },
+    {
+      name: 'sticky',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+        description: 'Stick to the top of the blog',
+      },
+    },
+    {
+      name: 'visibility',
+      type: 'select',
+      defaultValue: 'public',
+      options: [
+        { label: 'Public', value: 'public' },
+        { label: 'Private (logged-in users only)', value: 'private' },
+        { label: 'Password protected', value: 'password' },
+      ],
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'password',
+      type: 'text',
+      access: {
+        read: isLoggedInField,
+      },
+      admin: {
+        position: 'sidebar',
+        condition: (data) => data?.visibility === 'password',
+        description: 'Visitors must enter this to read the post.',
       },
     },
     {

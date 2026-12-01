@@ -7,7 +7,8 @@ import { intDbUrl } from './tests/setup/intDb'
 export default defineConfig({
   plugins: [tsconfigPaths(), react()],
   test: {
-    environment: 'jsdom',
+    // node, not jsdom: jsdom's realm breaks the Uint8Array check in Payload's image resizing.
+    environment: 'node',
     // int specs share one SQLite file (and onInit seeds it), so run files one at a time.
     fileParallelism: false,
     setupFiles: ['./vitest.setup.ts'],

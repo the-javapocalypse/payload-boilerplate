@@ -167,3 +167,112 @@ test.describe('Pages', () => {
     expect((await page.goto(`/${draft.slug}`))?.status()).toBe(404)
   })
 })
+
+test.describe('Post visibility', () => {
+  // Disposable posts created through the API as the dedicated e2e user, removed afterwards.
+  const unique = `e2e-vis-${Date.now()}`
+  const secret = 'e2e-post-secret'
+  const created: number[] = []
+  let cookie = ''
+
+  test.beforeAll(async () => {
+    await seedTestUser()
+    const res = await fetch(`${BASE}/api/users/login`, {
+      body: JSON.stringify(testUser),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+    })
+    expect(res.ok).toBe(true)
+    const { token } = (await res.json()) as { token: string }
+    cookie = `payload-token=${token}`
+  })
+
+  test.afterAll(async () => {
+    try {
+      for (const id of created.reverse()) {
+        // Hard delete (not trash) so nothing lingers.
+        await fetch(`${BASE}/api/posts/${id}?trash=false`, { headers: { Cookie: cookie }, method: 'DELETE' })
+      }
+    } finally {
+      await cleanupTestUser()
+    }
+  })
+
+  async function createPost(data: Record<string, unknown>): Promise<{ id: number; slug: string }> {
+    const res = await fetch(`${BASE}/api/posts`, {
+      body: JSON.stringify({ _status: 'published', ...data }),
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      method: 'POST',
+    })
+    expect(res.status).toBe(201)
+    const doc = (await res.json()).doc as { id: number; slug: string }
+    created.push(doc.id)
+    return doc
+  }
+
+  const body = (text: string) => [{ blockType: 'callout', title: text, text: 'Hidden until unlocked.' }]
+
+  test('private post is a 404 for anonymous visitors', async ({ page }) => {
+    const post = await createPost({
+      title: `Private ${unique}`,
+      slug: `${unique}-private`,
+      visibility: 'private',
+      layout: body('Private body'),
+    })
+    expect((await page.goto(`/posts/${post.slug}`))?.status()).toBe(404)
+    await page.goto('/')
+    await expect(page.locator('.index-item', { hasText: `Private ${unique}` })).toHaveCount(0)
+  })
+
+  test('password post shows a form, stays locked on a wrong password, reveals on the right one', async ({
+    page,
+    context,
+  }) => {
+    const post = await createPost({
+      title: `Locked ${unique}`,
+      slug: `${unique}-locked`,
+      excerpt: 'Secret standfirst',
+      visibility: 'password',
+      password: secret,
+      layout: body('Secret body heading'),
+    })
+
+    // The list shows the title as "Protected: ..." without the excerpt.
+    await page.goto('/')
+    const item = page.locator('.index-item', { hasText: `Locked ${unique}` })
+    await expect(item).toHaveCount(1)
+    await expect(item.locator('h2')).toHaveText(`Protected: Locked ${unique}`)
+    await expect(item).not.toContainText('Secret standfirst')
+
+    await page.goto(`/posts/${post.slug}`)
+    await expect(page.locator('input[type="password"]')).toBeVisible()
+    await expect(page.locator('body')).not.toContainText('Secret body heading')
+
+    await page.fill('input[type="password"]', 'wrong-password')
+    await page.click('button[type="submit"]')
+    await expect(page.locator('.post-password-error')).toBeVisible()
+    await expect(page.locator('body')).not.toContainText('Secret body heading')
+
+    await page.fill('input[type="password"]', secret)
+    await page.click('button[type="submit"]')
+    await expect(page.locator('body')).toContainText('Secret body heading')
+    await expect(page.locator('input[type="password"]')).toHaveCount(0)
+
+    // The unlock cookie is httpOnly and scoped to this post.
+    const unlock = (await context.cookies()).find((c) => c.name.startsWith('post_unlock_'))
+    expect(unlock?.httpOnly).toBe(true)
+    expect(unlock?.path).toBe(`/posts/${post.slug}`)
+  })
+
+  test('the REST API never returns the password to anonymous clients', async ({ request }) => {
+    const post = await createPost({
+      title: `Api ${unique}`,
+      slug: `${unique}-api`,
+      visibility: 'password',
+      password: secret,
+    })
+    const res = await request.get(`/api/posts/${post.id}?depth=0`)
+    expect(res.status()).toBe(200)
+    expect(await res.text()).not.toContain(secret)
+  })
+})

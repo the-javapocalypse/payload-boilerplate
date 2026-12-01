@@ -1,7 +1,8 @@
 import { payloadEditable } from '@payload-inline-visual-editor/react'
 import React from 'react'
 
-import type { Media, Post } from '@/payload-types'
+import type { Post } from '@/payload-types'
+import { mediaImage } from '@/utilities/mediaSize'
 
 import { ArticleBody } from '../ArticleBody'
 
@@ -10,11 +11,6 @@ type LayoutBlock = NonNullable<Post['layout']>[number]
 function rowId(id: number | string | null | undefined): string | null {
   if (id === null || id === undefined) return null
   return String(id)
-}
-
-function mediaImage(media: number | Media | null | undefined): { alt: string; url: string } | null {
-  if (!media || typeof media === 'number' || !media.url) return null
-  return { alt: media.alt, url: media.url }
 }
 
 function BlockButton({
@@ -47,11 +43,15 @@ function MediaSlot({
   label,
   path,
   src,
+  width,
+  height,
 }: {
   alt?: string
   label: string
   path: string
   src?: string | null
+  width?: number
+  height?: number
 }) {
   if (!src) {
     return (
@@ -61,7 +61,7 @@ function MediaSlot({
     )
   }
 
-  return <img alt={alt || ''} src={src} {...payloadEditable(path)} />
+  return <img alt={alt || ''} height={height} loading="lazy" src={src} width={width} {...payloadEditable(path)} />
 }
 
 function BlockView({
@@ -87,7 +87,14 @@ function BlockView({
       const width = block.width || 'content'
       return (
         <figure className={`block-image block-image--${width}`}>
-          <MediaSlot alt={image?.alt} label="Image" path={`${path}.image`} src={image?.url} />
+          <MediaSlot
+            alt={image?.alt}
+            height={image?.height}
+            label="Image"
+            path={`${path}.image`}
+            src={image?.url}
+            width={image?.width}
+          />
           {block.caption ? (
             <figcaption {...payloadEditable(`${path}.caption`)}>{block.caption}</figcaption>
           ) : null}
@@ -127,14 +134,16 @@ function BlockView({
           <BlockButton path={`${path}.buttonText`} text={block.buttonText} url={block.buttonUrl} />
           <div className="gallery-grid">
             {(block.images || []).map((item, imageIndex) => {
-              const image = mediaImage(item.image)
+              const image = mediaImage(item.image, 'medium')
               return (
                 <figure key={item.id || imageIndex}>
                   <MediaSlot
                     alt={image?.alt}
+                    height={image?.height}
                     label="Image"
                     path={`${path}.images.${imageIndex}.image`}
                     src={image?.url}
+                    width={image?.width}
                   />
                   {item.caption ? (
                     <figcaption {...payloadEditable(`${path}.images.${imageIndex}.caption`)}>
@@ -157,7 +166,14 @@ function BlockView({
               <p {...payloadEditable(`${path}.standfirst`)}>{block.standfirst}</p>
             ) : null}
           </div>
-          <MediaSlot alt={image?.alt} label="Image" path={`${path}.image`} src={image?.url} />
+          <MediaSlot
+            alt={image?.alt}
+            height={image?.height}
+            label="Image"
+            path={`${path}.image`}
+            src={image?.url}
+            width={image?.width}
+          />
         </section>
       )
     }
@@ -166,7 +182,13 @@ function BlockView({
       return (
         <section className={`cover-banner${image ? ' cover-banner--image' : ''}`}>
           {image ? (
-            <img alt={image.alt} src={image.url} {...payloadEditable(`${path}.image`)} />
+            <img
+              alt={image.alt}
+              height={image.height}
+              src={image.url}
+              width={image.width}
+              {...payloadEditable(`${path}.image`)}
+            />
           ) : (
             <div className="media-empty" {...payloadEditable(`${path}.image`)}>
               Cover image

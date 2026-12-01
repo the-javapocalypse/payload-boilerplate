@@ -29,9 +29,12 @@ import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea
 import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { VisualEditorController as VisualEditorController_3a8e3d5bdeeaec64e402b668680114ed } from 'payload-inline-visual-editor/client'
+import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { PresetAdminComponentPreview as PresetAdminComponentPreview_f0a4a6f21f15d606fa328a5e35f17d11 } from '@focus-reactive/payload-plugin-presets/client'
 import { PresetAdminComponentCellWrapper as PresetAdminComponentCellWrapper_f0a4a6f21f15d606fa328a5e35f17d11 } from '@focus-reactive/payload-plugin-presets/client'
 import { MenuRowLabel as MenuRowLabel_babf681b5e842d0292c15c3b8621b615 } from '@extantape/payload-plugin-menu/client'
+import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { default as default_ec977e983c757d6185686bf30205fce9 } from '@kilivi/payloadcms-theme-management/fields/AppearancePreviewField'
 import { default as default_8f2883114fa2e4186f7d5253bf815ddc } from '@kilivi/payloadcms-theme-management/fields/ThemePreviewField'
 import { default as default_48001663b65131ccddf4637eb5f6fccf } from '@kilivi/payloadcms-theme-management/fields/ThemeColorPickerField'
@@ -76,9 +79,12 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#MetaImageComponent": MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "payload-inline-visual-editor/client#VisualEditorController": VisualEditorController_3a8e3d5bdeeaec64e402b668680114ed,
+  "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@focus-reactive/payload-plugin-presets/client#PresetAdminComponentPreview": PresetAdminComponentPreview_f0a4a6f21f15d606fa328a5e35f17d11,
   "@focus-reactive/payload-plugin-presets/client#PresetAdminComponentCellWrapper": PresetAdminComponentCellWrapper_f0a4a6f21f15d606fa328a5e35f17d11,
   "@extantape/payload-plugin-menu/client#MenuRowLabel": MenuRowLabel_babf681b5e842d0292c15c3b8621b615,
+  "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
   "@kilivi/payloadcms-theme-management/fields/AppearancePreviewField#default": default_ec977e983c757d6185686bf30205fce9,
   "@kilivi/payloadcms-theme-management/fields/ThemePreviewField#default": default_8f2883114fa2e4186f7d5253bf815ddc,
   "@kilivi/payloadcms-theme-management/fields/ThemeColorPickerField#default": default_48001663b65131ccddf4637eb5f6fccf,

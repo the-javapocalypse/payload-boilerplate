@@ -87,7 +87,7 @@ async function pageSlugTaken(
       ...(currentId == null ? [] : [{ id: { not_equals: currentId } }]),
     ],
   }
-  const query = { collection, depth: 0, limit: 1, overrideAccess: true, where }
+  const query = { collection, depth: 0, limit: 1, overrideAccess: true, trash: true, where }
   const [published, drafts] = await Promise.all([
     req.payload.find(query),
     req.payload.find({ ...query, draft: true }),

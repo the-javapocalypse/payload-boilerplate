@@ -53,6 +53,14 @@ Users have a `role`, mapped to WordPress. Only administrators can change roles; 
 
 Everyone can edit their own profile (display name, slug, bio, avatar) but not their role. Author profiles are publicly readable; email addresses are only visible to logged-in users. Access helpers live in `src/access/`.
 
+## Post extras, scheduling, trash and media
+
+- **Sticky**: a sticky post is listed first on the posts list.
+- **Visibility**: Public, Private (logged-in users only; anonymous visitors get a 404 and it is left out of lists) or Password protected. A password post is listed as "Protected: <title>" with no excerpt, and its page shows a password form until the right password is entered (an httpOnly cookie scoped to that post, signed with `PAYLOAD_SECRET`; changing the password locks it again). The password field is only readable by logged-in users.
+- **Scheduled publishing**: posts and pages have a Schedule publish option in the admin. It uses Payload's jobs queue, polled once a minute by `jobs.autoRun` in `src/payload.config.ts`. That needs a long-running Node server; on serverless hosts, disable `autoRun` and call the jobs run endpoint from a cron.
+- **Trash**: deleting a post or page moves it to the trash (restorable from the admin) and removes it from the public site. A trashed item still holds its slug, as in WordPress.
+- **Media**: uploads get thumbnail (300w), medium (768w), large (1280w) and og (1200x630 crop) sizes, a focal point, a crop tool, an optional caption and folders. Media uploaded before sizes existed has no size files; the site falls back to the original until it is re-uploaded.
+
 ## Layout
 
 - `src/payload.config.ts`: Payload config and plugins

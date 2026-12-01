@@ -27,6 +27,7 @@ export const pageTemplates = [
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
+  trash: true,
   admin: {
     group: 'Pages',
     useAsTitle: 'title',
@@ -51,6 +52,7 @@ export const Pages: CollectionConfig = {
       autosave: {
         interval: 100,
       },
+      schedulePublish: true,
     },
   },
   fields: [

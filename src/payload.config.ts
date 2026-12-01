@@ -38,6 +38,12 @@ export default buildConfig({
   },
   collections: [Posts, Pages, Categories, Tags, Media, Users],
   globals: [SiteSettings],
+  jobs: {
+    // Runs scheduled publish/unpublish jobs. Not for serverless hosts: call the jobs run endpoint from a cron there.
+    autoRun: [{ cron: '* * * * *', limit: 10, queue: 'default' }],
+    // Tests drive jobs by hand (payload.jobs.run), so no background poller under vitest.
+    shouldAutoRun: () => !process.env.VITEST,
+  },
   onInit: async (payload) => {
     await seed(payload)
   },
