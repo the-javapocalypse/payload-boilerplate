@@ -4,7 +4,7 @@ import { testUser } from './testUser'
 
 export { testUser }
 
-function run(action: 'create' | 'delete'): void {
+function run(action: 'create' | 'delete' | 'sweep'): void {
   const result = spawnSync('npx', ['tsx', 'tests/helpers/userCli.ts', action], {
     encoding: 'utf8',
     env: { ...process.env, NODE_OPTIONS: '--no-deprecation' },
@@ -33,4 +33,9 @@ export async function deleteEmptyPost(id: number): Promise<void> {
   if (result.status !== 0) {
     throw new Error(`delete-empty-post ${id} failed:\n${result.stdout}\n${result.stderr}`)
   }
+}
+
+/** Hard-deletes any leftover disposable docs (slug starting `e2e-`) in pages and posts. */
+export async function sweepE2eDocs(): Promise<void> {
+  run('sweep')
 }

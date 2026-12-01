@@ -126,10 +126,15 @@ test.describe('Pages', () => {
   })
 
   test.afterAll(async () => {
-    for (const id of created.reverse()) {
-      await fetch(`${BASE}/api/pages/${id}`, { headers: { Cookie: cookie }, method: 'DELETE' })
+    try {
+      // Children were created after their parent, so reverse order deletes children first.
+      for (const id of [...created].reverse()) {
+        const res = await fetch(`${BASE}/api/pages/${id}?trash=true`, { headers: { Cookie: cookie }, method: 'DELETE' })
+        if (!res.ok) console.warn(`cleanup: DELETE /api/pages/${id} -> ${res.status}`)
+      }
+    } finally {
+      await cleanupTestUser()
     }
-    await cleanupTestUser()
   })
 
   async function createPage(data: Record<string, unknown>): Promise<{ id: number; slug: string }> {
@@ -189,9 +194,10 @@ test.describe('Post visibility', () => {
 
   test.afterAll(async () => {
     try {
-      for (const id of created.reverse()) {
-        // Hard delete (not trash) so nothing lingers.
-        await fetch(`${BASE}/api/posts/${id}?trash=false`, { headers: { Cookie: cookie }, method: 'DELETE' })
+      for (const id of [...created].reverse()) {
+        // Payload's delete is permanent; trash=true also matches already-trashed docs.
+        const res = await fetch(`${BASE}/api/posts/${id}?trash=true`, { headers: { Cookie: cookie }, method: 'DELETE' })
+        if (!res.ok) console.warn(`cleanup: DELETE /api/posts/${id} -> ${res.status}`)
       }
     } finally {
       await cleanupTestUser()
