@@ -1,0 +1,264 @@
+import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
+import type { Payload } from 'payload'
+
+import { seedPatterns } from './seedPatterns'
+
+type CategorySeed = {
+  name: string
+  slug: string
+}
+
+type PostSeed = {
+  author: string
+  category: string
+  content: string
+  draft?: boolean
+  excerpt: string
+  publishedAt: string
+  slug: string
+  title: string
+}
+
+const categories: CategorySeed[] = [
+  { name: 'Field notes', slug: 'field-notes' },
+  { name: 'City guides', slug: 'city-guides' },
+  { name: 'Desk setup', slug: 'desk-setup' },
+]
+
+const posts: PostSeed[] = [
+  {
+    title: 'The Monday that never started',
+    slug: 'the-monday-that-never-started',
+    author: 'Mira Chen',
+    category: 'field-notes',
+    publishedAt: '2026-11-28T09:00:00.000Z',
+    excerpt: 'A dummy note about closing the laptop, missing the standup, and calling that a workday.',
+    content: `The office lights were still on when the calendar invite moved itself to "somewhere with better coffee."
+
+## What changed
+
+- The standup happens at the kitchen table
+- The commute is a walk to the bakery
+- The laptop still overheats, just with a nicer view
+
+This is placeholder copy for the Out Of Office blog.`,
+  },
+  {
+    title: 'A desk with a view in Kyoto',
+    slug: 'a-desk-with-a-view-in-kyoto',
+    author: 'Jonah Hale',
+    category: 'desk-setup',
+    publishedAt: '2026-11-18T09:00:00.000Z',
+    excerpt: 'Sample desk notes: one window, one noisy kettle, and a chair that is almost good enough.',
+    content: `The desk faces a side street in Gion. Someone downstairs fries something excellent every afternoon, which is a problem for focus and a gift for lunch.
+
+## On the desk
+
+- A small lamp that is brighter than the room
+- Headphones for the 7am call that is still yesterday at home
+- A notebook used mostly for grocery lists
+
+Dummy post. Replace it whenever the real trip notes show up.`,
+  },
+  {
+    title: 'Three cafes that will let you stay',
+    slug: 'three-cafes-that-will-let-you-stay',
+    author: 'Mira Chen',
+    category: 'city-guides',
+    publishedAt: '2026-11-09T09:00:00.000Z',
+    excerpt: 'A made-up guide to three rooms that do not mind a laptop for one more hour.',
+    content: `None of these places are real. They are here so the blog has something to publish.
+
+## The list
+
+1. **North Window** — long tables, one plug per seat, closes too early
+2. **Second Cup East** — loud enough to hide a call, quiet enough to type
+3. **The Corner After Four** — best after the lunch crowd leaves
+
+Order something. The password is on the receipt.`,
+  },
+  {
+    title: 'What to pack when the trip is the office',
+    slug: 'what-to-pack-when-the-trip-is-the-office',
+    author: 'Jonah Hale',
+    category: 'field-notes',
+    publishedAt: '2026-10-22T09:00:00.000Z',
+    excerpt: 'A short dummy packing list for working out of a bag.',
+    content: `Pack less than you think. The dummy version of this list still has too many cables.
+
+- Laptop and the charger you actually use
+- A shirt that looks fine on camera
+- Earplugs, because hotels invent noise
+- One book you will not finish
+
+Out Of Office can edit this later.`,
+  },
+  {
+    title: 'The train from Porto',
+    slug: 'the-train-from-porto',
+    author: 'Mira Chen',
+    category: 'city-guides',
+    publishedAt: '2026-11-30T09:00:00.000Z',
+    draft: true,
+    excerpt: 'An unfinished draft about a train ride that has not been published yet.',
+    content: `This one stays a draft on purpose, so the admin has something waiting to publish.
+
+The train left on time. The notes stop here.`,
+  },
+]
+
+export async function seed(payload: Payload): Promise<void> {
+  const editorConfig = await editorConfigFactory.default({ config: payload.config })
+
+  const categoryIds = new Map<string, number>()
+
+  for (const category of categories) {
+    const existing = await payload.find({
+      collection: 'categories',
+      depth: 0,
+      limit: 1,
+      where: { slug: { equals: category.slug } },
+    })
+
+    const doc =
+      existing.docs[0] ??
+      (await payload.create({
+        collection: 'categories',
+        data: category,
+      }))
+
+    categoryIds.set(category.slug, doc.id)
+  }
+
+  for (const post of posts) {
+    const existing = await payload.find({
+      collection: 'posts',
+      depth: 0,
+      draft: true,
+      limit: 1,
+      where: { slug: { equals: post.slug } },
+    })
+
+    if (existing.docs[0]) continue
+
+    const category = categoryIds.get(post.category)
+    if (category === undefined) continue
+
+    const content = convertMarkdownToLexical({ editorConfig, markdown: post.content })
+    const data = {
+      author: post.author,
+      category,
+      content,
+      excerpt: post.excerpt,
+      layout: [
+        {
+          blockType: 'text' as const,
+          content,
+        },
+      ],
+      publishedAt: post.publishedAt,
+      slug: post.slug,
+      title: post.title,
+    }
+
+    if (post.draft) {
+      await payload.create({
+        collection: 'posts',
+        data,
+        draft: true,
+      })
+      continue
+    }
+
+    await payload.create({
+      collection: 'posts',
+      data: {
+        ...data,
+        _status: 'published',
+      },
+    })
+  }
+
+  await seedPatterns(payload)
+  await seedChrome(payload, categoryIds)
+
+  payload.logger.info('Dummy posts are ready')
+}
+
+async function seedChrome(payload: Payload, categoryIds: Map<string, number>): Promise<void> {
+  const settings = await payload.findGlobal({ slug: 'site-settings' })
+  if (settings.id == null) {
+    await payload.updateGlobal({
+      slug: 'site-settings',
+      data: {
+        footerText: '© Out Of Office',
+        showAdminLink: true,
+        showTaglineInHeader: false,
+        siteTitle: 'Out Of Office',
+        tagline: 'Notes from working somewhere else.',
+      },
+    })
+  }
+
+  const categoryLinks = categories.flatMap((category) => {
+    const value = categoryIds.get(category.slug)
+    if (value == null) return []
+    return [
+      {
+        doc: {
+          relationTo: 'categories' as const,
+          value,
+        },
+        label: category.name,
+        linkType: 'doc' as const,
+        type: 'link' as const,
+      },
+    ]
+  })
+
+  const header = await payload.find({
+    collection: 'menus',
+    depth: 0,
+    limit: 1,
+    where: { location: { equals: 'header' } },
+  })
+
+  if (!header.docs[0]) {
+    await payload.create({
+      collection: 'menus',
+      data: {
+        items: [
+          { label: 'Home', linkType: 'route', route: 'home', type: 'link' },
+          ...categoryLinks,
+        ],
+        location: 'header',
+      },
+    })
+  }
+
+  const footer = await payload.find({
+    collection: 'menus',
+    depth: 0,
+    limit: 1,
+    where: { location: { equals: 'footer' } },
+  })
+
+  if (!footer.docs[0]) {
+    await payload.create({
+      collection: 'menus',
+      data: {
+        items: [
+          {
+            children: [
+              { label: 'Home', linkType: 'route', route: 'home', type: 'link' },
+              ...categoryLinks,
+            ],
+            label: 'Explore',
+            type: 'dropdown',
+          },
+        ],
+        location: 'footer',
+      },
+    })
+  }
+}

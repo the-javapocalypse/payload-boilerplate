@@ -1,0 +1,37 @@
+import type { Block } from 'payload'
+
+import { withBlockPresentation } from './presentation'
+
+export const CoverBanner: Block = withBlockPresentation(
+  {
+    slug: 'coverBanner',
+    labels: {
+      singular: 'Cover banner',
+      plural: 'Cover banners',
+    },
+    fields: [
+      {
+        name: 'image',
+        type: 'upload',
+        relationTo: 'media',
+        label: 'Image',
+      },
+      {
+        name: 'heading',
+        type: 'text',
+        label: 'Heading',
+      },
+      {
+        name: 'buttonText',
+        type: 'text',
+        label: 'Button text',
+      },
+      {
+        name: 'buttonUrl',
+        type: 'text',
+        label: 'Button URL',
+      },
+    ],
+  },
+  'Sections',
+)

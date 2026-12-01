@@ -1,0 +1,59 @@
+/* Visual editor only. The stock edit view has no .pve-shell ancestor. */
+
+.pve-shell {
+  --pve-panel-width: 30rem;
+}
+
+/* The fields column is a flex item in a row. Its default min-height is the
+   content size, so it grows instead of scrolling, and .pve-shell's
+   overflow:hidden clips the rest. Bound the form, then the row, then the
+   column. */
+.pve-shell .collection-edit {
+  overflow: hidden;
+}
+
+.pve-shell .doc-controls {
+  flex-shrink: 0;
+}
+
+.pve-shell .collection-edit__form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pve-shell .collection-edit__main-wrapper {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pve-shell .collection-edit__main {
+  align-self: stretch;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* The shell starts collapsed. Keep the same display a div has when that
+   class is absent. */
+.pve-shell--panel-collapsed .collection-edit__main {
+  display: block !important;
+}
+
+.pve-shell .live-preview-window {
+  align-self: stretch;
+  height: auto;
+  min-height: 0;
+  position: relative;
+  top: auto;
+}
+
+/* The layout toggle is the only button in this group. Exit is an anchor
+   and the locale control is a select. */
+.pve-shell .pve-toolbar-items > button.btn {
+  display: none;
+}
