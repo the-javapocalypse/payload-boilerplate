@@ -4,7 +4,7 @@ A reusable Payload CMS + Next.js starter for people who know WordPress: posts, c
 
 ## Stack
 
-Payload 3.94.2, Next.js 16 (App Router), React 19, SQLite (`@payloadcms/db-sqlite`) with versioned migrations. Plugins: SEO, menus, theme management (Appearance), presets, inline visual editor.
+Payload 3.94.2, Next.js 16 (App Router), React 19, SQLite (`@payloadcms/db-sqlite`) with versioned migrations. Plugins: SEO, redirects, form builder, nested docs, menus, theme management (Appearance), presets, inline visual editor.
 
 ## Quick start
 
@@ -62,33 +62,68 @@ Everyone can edit their own profile (display name, slug, bio, avatar) but not th
 - **Trash**: deleting a post or page moves it to the trash (restorable from the admin) and removes it from the public site. A trashed item still holds its slug, as in WordPress.
 - **Media**: uploads get thumbnail (300w), medium (768w), large (1280w) and og (1200x630 crop) sizes, a focal point, a crop tool, an optional caption and folders. Media uploaded before sizes existed has no size files; the site falls back to the original until it is re-uploaded.
 
+## WordPress parity
+
+| WordPress | Here |
+| --- | --- |
+| Posts, sticky, private, password-protected, scheduled, trash | Yes (see above) |
+| Pages with parents and templates | Yes (Pages collection) |
+| Categories, tags, authors, date archives | Yes (`/category/x`, `/tag/x`, `/author/x`, `/2026/12`) |
+| Comments with moderation, threading, spam checks | Yes (Comments collection, Site settings > Discussion) |
+| Contact forms | Yes (form builder plugin, form block) |
+| Menus, widgets-style chrome | Menus yes; no widgets |
+| Themes | Yes: Twenty Twenty-Five, Magazine, Base ([docs/themes.md](docs/themes.md)) |
+| Customizer | Appearance global (colors, fonts, navbar/footer styles) with live preview |
+| Media library | Yes: sizes, focal point, crop, folders |
+| Roles | Administrator, Editor, Author, Contributor |
+| SEO, sitemap, robots, RSS, redirects | Yes ([docs/seo.md](docs/seo.md)) |
+| Search | Title and excerpt search (`/search`), not full text |
+| Plugin marketplace, multisite, translations | No |
+
 ## Layout
 
 - `src/payload.config.ts`: Payload config and plugins
 - `src/collections/`, `src/globals/`, `src/blocks/`: schema
-- `src/app/(frontend)/`: public site; `src/app/(payload)/`: admin
+- `src/app/(frontend)/`: public routes; `src/app/(payload)/`: admin
+- `src/frontend/`: data loaders (`data/`), comments, forms, admin bar, block rendering
+- `src/themes/`: theme packages and the generated registry (`npm run themes:sync`)
+- `src/admin/`: custom admin UI (dashboard, nav)
+- `src/access/`, `src/utilities/`: roles and shared helpers
 - `src/migrations/`: versioned DB migrations
 - `src/seed.ts`, `src/seedPatterns.ts`: idempotent demo content
 - `src/site.config.ts`: branding defaults
-- `tests/`: Vitest (int) and Playwright (e2e); `docs/`: notes
+- `scripts/`: `themes-sync`, `mark-baseline`, `backup-db.sh`, screenshot tools
+- `tests/`: Vitest (`unit/`, `int/`) and Playwright (`e2e/`, shared `helpers/`); `docs/`: guides
 
 ## Scripts
 
-`dev`, `build`, `start`, `lint`, `generate:types`, `generate:importmap`, `migrate`, `migrate:create`, `migrate:status`, `db:mark-baseline`, `test:int`, `test:e2e`, `test`. In production run `npm run migrate` before `npm run start`. `docker-compose.yml` runs the dev setup on SQLite with a persisted volume.
+`dev`, `build` (runs `themes:sync` first), `start`, `lint`, `generate:types`, `generate:importmap`, `migrate`, `migrate:create`, `migrate:status`, `db:mark-baseline`, `themes:sync`, `test:int`, `test:e2e`, `test`. In production-style runs, `npm run migrate` before `npm run start`. Deployment is out of scope for now.
 
 ## Testing
 
-- `npm run lint` runs ESLint 9 with the native flat configs from `eslint-config-next`. Generated files (`payload-types.ts`, `importMap.js`, `src/migrations/*`) are ignored.
-- `npm run test:int` runs Vitest: pure-function unit tests in `tests/unit/` and Payload local API tests in `tests/int/`. A global setup creates a throwaway SQLite file in the OS temp dir and runs the migrations on it, so `ooo.db` is never touched.
-- `npm run test:e2e` runs Playwright against http://localhost:3000. It reuses a server that is already running, otherwise starts `npm run dev` (`npm run start` when `CI` is set). Locally it drives the system Chrome (`channel: 'chrome'`); set `PW_CHANNEL` to change that, or `CI=true` to use Playwright's own chromium (`npx playwright install chromium`). Admin specs create and delete a dedicated user (`e2e-test-user@example.test`) and remove the empty draft that "create new post" autosaves; the demo content and the real admin user are not modified.
-- CI (`.github/workflows/ci.yml`) runs typecheck, lint, int tests, then migrates a fresh `ci.db`, builds, and runs the e2e suite.
+- `npm run lint` runs ESLint 9 with the native flat configs from `eslint-config-next`. Generated files are ignored.
+- `npm run test:int` runs Vitest: pure-function tests in `tests/unit/` and Payload local API tests in `tests/int/`, against a throwaway SQLite file in the OS temp dir (never `ooo.db`).
+- `npm run test:e2e` runs Playwright against http://localhost:3000. It reuses a running server, otherwise starts `npm run dev` (`npm run start` when `CI` is set). A global setup creates one shared test user and logs in once; specs reuse that session. Locally it drives the system Chrome (`PW_CHANNEL` to change); with `CI=true` it uses Playwright's chromium (`npx playwright install chromium`).
+- CI (`.github/workflows/ci.yml`) checks the theme registry is up to date, then typecheck, lint, int tests, migrates a fresh `ci.db`, builds and runs e2e.
 
-## More
+## Creating a new site from this boilerplate
+
+1. Copy `.env.example` to `.env`; set `SITE_NAME`, `SITE_TAGLINE`, `SITE_FOOTER_TEXT`, `SITE_LOCALE` before the first migrate, and generate `PAYLOAD_SECRET` and `PREVIEW_SECRET` (for example `openssl rand -hex 32`).
+2. `npm install`, `npm run migrate`, `npm run dev`; create the first user at `/admin` (it becomes the administrator).
+3. Delete the demo posts, categories and media in the admin, and remove or edit the seed in `src/seed.ts` so it is not recreated on a fresh DB.
+4. Pick a theme in Appearance > Themes and tune Appearance; edit menus and Site settings.
+5. Configure an email adapter in `src/payload.config.ts` (without one, mail is printed to the log): password resets and form notifications need it.
+6. Set `NEXT_PUBLIC_SERVER_URL` to the real site URL (preview, feeds and sitemap use it).
+7. Set up backups ([docs/operations.md](docs/operations.md)).
+
+## Docs
 
 - [docs/database.md](docs/database.md): migrations, baseline, backups
+- [docs/themes.md](docs/themes.md): theme system and writing a theme
+- [docs/seo.md](docs/seo.md): feeds, sitemap, robots, redirects
+- [docs/security.md](docs/security.md): hardening, rate limiting, proxy headers
+- [docs/operations.md](docs/operations.md): backups, restore, WAL, secrets, performance notes
 - [.claude/agents/README.md](.claude/agents/README.md): project subagents
-- [HANDOFF.md](HANDOFF.md): behaviors that are easy to break
+- [HANDOFF.md](HANDOFF.md): current state and gotchas
 
-## Roadmap
-
-Phase 0 foundations (migrations, boilerplate hygiene), then pages and blocks, themes, admin UX, QA, and plugin hardening. See the project plan for details.
+Deployment (hosting, containers, reverse proxy) is out of scope for now and has no guide yet.

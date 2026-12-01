@@ -25,6 +25,11 @@ jobs:
 
       - run: npm ci
 
+      - name: Theme registry is up to date
+        run: |
+          npm run themes:sync
+          git diff --exit-code -- src/themes/registry.generated.ts src/themes/registry.manifests.generated.ts src/themes/registry.styles.generated.ts
+
       - name: Typecheck
         run: npx tsc --noEmit
 
@@ -42,7 +47,8 @@ jobs:
           sed -i "s|^PAYLOAD_SECRET=.*|PAYLOAD_SECRET=$(openssl rand -hex 32)|" .env
           sed -i "s|^PREVIEW_SECRET=.*|PREVIEW_SECRET=$(openssl rand -hex 32)|" .env
 
-      - name: Migrate database
+      - name: Migrate database (fresh ci.db)
+        # e2e globalSetup reads DATABASE_URL from .env (dotenv) to create the shared test user and log in once.
         run: npm run migrate
 
       - name: Build
