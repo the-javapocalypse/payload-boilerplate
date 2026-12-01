@@ -6,9 +6,6 @@ const eslintConfig = [
   ...nextTypescript,
   {
     rules: {
-      // Two render helpers (ArticleBody drop cap, RenderLayout first text block) track
-      // "already seen" in a local variable during render. Deterministic, so warn until refactored.
-      'react-hooks/immutability': 'warn',
       '@typescript-eslint/ban-ts-comment': 'warn',
       '@typescript-eslint/no-empty-object-type': 'warn',
       '@typescript-eslint/no-explicit-any': 'warn',

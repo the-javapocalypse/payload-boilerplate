@@ -1,14 +1,13 @@
 import { draftMode } from 'next/headers'
-import { getPayload } from 'payload'
 import React from 'react'
 
-import config from '@/payload.config'
-import { siteConfig } from '@/site.config'
+import { PreviewTools } from '@/frontend/PreviewTools'
+import { loadChrome } from '@/frontend/data/chrome'
+import { findPageById } from '@/frontend/data/pages'
+import { loadPostsIndex } from '@/frontend/data/posts'
 import { pageIdOf } from '@/utilities/pages'
-
-import { findPageById } from './pageLookup'
-import { PageView } from './PageView'
-import { PostsIndex } from './PostsIndex'
+import { mediaImage } from '@/utilities/mediaSize'
+import { getActiveTheme, renderPageTemplate } from '@/themes/resolve'
 
 export default async function HomePage({
   searchParams,
@@ -17,28 +16,42 @@ export default async function HomePage({
 }) {
   const { isEnabled: isDraft } = await draftMode()
   const { category: categorySlug, tag: tagSlug } = await searchParams
-  const payload = await getPayload({ config: await config })
-  const settings = await payload.findGlobal({ slug: 'site-settings' })
-  const siteTitle =
-    typeof settings.siteTitle === 'string' && settings.siteTitle.trim()
-      ? settings.siteTitle
-      : siteConfig.name
+  const { chrome, payload, settings } = await loadChrome()
+  const theme = await getActiveTheme()
+  const { blocks } = theme
 
   if (settings.homepageDisplays === 'staticPage') {
     const homepageId = pageIdOf(settings.homepage)
     const page = homepageId === null ? undefined : await findPageById(homepageId, payload, isDraft)
     // A missing or unpublished homepage falls back to the post list instead of a 404.
-    if (page) return <PageView isDraft={isDraft} page={page} />
+    if (page) {
+      return (
+        <>
+          <PreviewTools isDraft={isDraft} visualEditing />
+          {renderPageTemplate(theme, page.template, {
+            blocks,
+            hero: mediaImage(page.hero),
+            isDraft,
+            page,
+          })}
+        </>
+      )
+    }
   }
 
+  const posts = await loadPostsIndex({ categorySlug, payload, settings, tagSlug })
+  const { home: Home } = theme.templates
+
   return (
-    <PostsIndex
-      categorySlug={categorySlug}
-      heading={{ href: '/', text: siteTitle }}
-      isDraft={isDraft}
-      payload={payload}
-      settings={settings}
-      tagSlug={tagSlug}
-    />
+    <>
+      <PreviewTools isDraft={isDraft} />
+      <Home
+        blocks={blocks}
+        heading={{ href: '/', text: chrome.siteTitle }}
+        isDraft={isDraft}
+        posts={posts}
+        settings={settings}
+      />
+    </>
   )
 }

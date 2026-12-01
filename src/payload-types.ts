@@ -109,10 +109,12 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'site-settings': SiteSetting;
+    themes: Theme;
     'appearance-settings': AppearanceSetting;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    themes: ThemesSelect<false> | ThemesSelect<true>;
     'appearance-settings': AppearanceSettingsSelect<false> | AppearanceSettingsSelect<true>;
   };
   locale: null;
@@ -1572,6 +1574,25 @@ export interface SiteSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "themes".
+ */
+export interface Theme {
+  id: number;
+  activeTheme: 'base' | 'twentyfive';
+  themeOptions?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "appearance-settings".
  */
 export interface AppearanceSetting {
@@ -1972,6 +1993,17 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   homepage?: T;
   postsPage?: T;
   postsPerPage?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "themes_select".
+ */
+export interface ThemesSelect<T extends boolean = true> {
+  activeTheme?: T;
+  themeOptions?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

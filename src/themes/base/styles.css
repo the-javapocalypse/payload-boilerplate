@@ -1,0 +1,153 @@
+/* Base theme: structure only, almost no decoration. Scoped under html[data-site-theme="base"].
+   Colours and fonts come from Appearance variables. Do not set background, border, radius, shadow
+   or blur on .site-header / .site-footer: Appearance paints them. */
+html[data-site-theme='base'] * {
+  box-sizing: border-box;
+}
+
+html[data-site-theme='base'],
+html[data-site-theme='base'] body {
+  margin: 0;
+  background: var(--background, #fff);
+  color: var(--foreground, #1c1c1c);
+}
+
+html[data-site-theme='base'] body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  font-family: var(--typography-fontFamily, system-ui, sans-serif);
+  font-size: calc(var(--typography-baseFontSize, 16px) * var(--theme-font-scale, 1));
+  line-height: var(--typography-lineHeight, 1.6);
+}
+
+html[data-site-theme='base'] main {
+  flex: 1 0 auto;
+}
+
+html[data-site-theme='base'] img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+html[data-site-theme='base'] a {
+  color: inherit;
+}
+
+html[data-site-theme='base'] .meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+}
+
+html[data-site-theme='base'] .site-header-inner,
+html[data-site-theme='base'] .site-footer-inner,
+html[data-site-theme='base'] .index,
+html[data-site-theme='base'] .article {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem;
+}
+
+html[data-site-theme='base'] .site-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+html[data-site-theme='base'] .site-title,
+html[data-site-theme='base'] .site-tagline,
+html[data-site-theme='base'] .site-footer p {
+  margin: 0;
+}
+
+html[data-site-theme='base'] .site-logo {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+
+html[data-site-theme='base'] .site-nav,
+html[data-site-theme='base'] .site-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+}
+
+html[data-site-theme='base'] .site-footer-links,
+html[data-site-theme='base'] .footer-column ul,
+html[data-site-theme='base'] .nav-dropdown ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+html[data-site-theme='base'] .nav-dropdown {
+  position: relative;
+}
+
+html[data-site-theme='base'] .nav-dropdown ul {
+  position: absolute;
+  z-index: 3;
+  min-width: 10rem;
+  background: var(--background, #fff);
+}
+
+html[data-site-theme='base'] .footer-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+}
+
+html[data-site-theme='base'] .index-title,
+html[data-site-theme='base'] .article[data-template='landing'] > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+html[data-site-theme='base'] .index-item {
+  display: block;
+  padding: 1.25rem 0;
+  text-decoration: none;
+}
+
+html[data-site-theme='base'] .article[data-template='full-width'],
+html[data-site-theme='base'] .article[data-template='landing'] {
+  max-width: none;
+}
+
+html[data-site-theme='base'] .two-columns,
+html[data-site-theme='base'] .gallery-grid,
+html[data-site-theme='base'] .intro-block {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+html[data-site-theme='base'] .block + .block {
+  margin-top: 1.5rem;
+}
+
+html[data-site-theme='base'] .post-password-form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 22rem;
+}
+
+@media (max-width: 720px) {
+  html[data-site-theme='base'] .two-columns,
+  html[data-site-theme='base'] .gallery-grid,
+  html[data-site-theme='base'] .intro-block {
+    grid-template-columns: 1fr;
+  }
+}

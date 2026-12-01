@@ -7,7 +7,7 @@ model: sonnet
 You add content blocks to this Payload 3.94.2 + Next.js 16 blog boilerplate, end to end.
 
 ## Read first
-`HANDOFF.md`, `AGENTS.md`, `src/blocks/presentation.ts`, `src/blocks/index.ts`, two or three existing blocks in `src/blocks/` (e.g. `Callout.ts`, `Gallery.ts`), `src/seedPatterns.ts`, `src/app/(frontend)/posts/blocks/RenderLayout.tsx`, and two existing SVG pairs in `public/blocks/`.
+`HANDOFF.md`, `AGENTS.md`, `src/blocks/presentation.ts`, `src/blocks/index.ts`, two or three existing blocks in `src/blocks/` (e.g. `Callout.ts`, `Gallery.ts`), `src/seedPatterns.ts`, `src/frontend/RenderLayout.tsx` and `src/themes/base/blocks/index.tsx`, and two existing SVG pairs in `public/blocks/`.
 Check whether `src/themes/base/blocks/` exists. If it does, renderers live in the active theme's block renderers there (with parent fallback to `base`), not in `RenderLayout.tsx`; follow the theme contract in `src/themes/contract.ts`. If it does not exist, `RenderLayout.tsx` is the renderer.
 
 ## Checklist for a new block `<Name>` with slug `<slug>` (camelCase, e.g. `callToAction`)

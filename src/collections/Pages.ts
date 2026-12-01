@@ -10,6 +10,8 @@ import {
   isLoggedIn,
   publishedOrLoggedIn,
 } from '../access'
+import { themes } from '../themes/registry.generated'
+import { pageTemplateOptions } from '../themes/resolveTheme'
 import { generatePagePreviewPath } from '../utilities/generatePreviewPath'
 import { fillSlugFromTitle, pagePathFromDoc, pageSlugProblem } from '../utilities/pages'
 
@@ -18,12 +20,9 @@ function previewPathFor(doc: { id?: unknown } | null | undefined): string {
   return generatePagePreviewPath(pagePathFromDoc(doc as Parameters<typeof pagePathFromDoc>[0]), id)
 }
 
-// TODO(roadmap section 3, Phase 2): source these options from the active theme's template list.
-export const pageTemplates = [
-  { label: 'Default', value: 'default' },
-  { label: 'Full width', value: 'full-width' },
-  { label: 'Landing (full width, no title)', value: 'landing' },
-] as const
+// Union of the page templates of every installed theme (generated registry). A page whose template
+// the active theme lacks renders with `default`.
+export const pageTemplates = pageTemplateOptions(themes)
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
@@ -71,7 +70,7 @@ export const Pages: CollectionConfig = {
       name: 'template',
       type: 'select',
       defaultValue: 'default',
-      options: [...pageTemplates],
+      options: pageTemplates,
       admin: {
         position: 'sidebar',
       },

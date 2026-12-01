@@ -5,8 +5,11 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "prebuild": "npm run themes:sync",
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
+    "predev": "npm run themes:sync",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
+    "predevsafe": "npm run themes:sync",
     "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
@@ -19,7 +22,8 @@
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "test": "npm run test:int && npm run test:e2e",
     "test:e2e": "cross-env NODE_OPTIONS=--no-deprecation playwright test --config=playwright.config.ts",
-    "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts"
+    "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
+    "themes:sync": "tsx scripts/themes-sync.ts"
   },
   "dependencies": {
     "@extantape/payload-plugin-menu": "^0.1.1",

@@ -14,10 +14,10 @@ Two layers like WordPress: Theme = code (templates, components, CSS) in `src/the
 Each theme exports a manifest from `src/themes/<slug>/theme.ts` via `defineTheme()` from `src/themes/contract.ts`:
 - `slug`, `name`, `version`, optional `parent` (child themes fall back to the parent per template and per block; `base` is the minimal parent of all), `screenshot` (`/themes/<slug>/screenshot.png`, file under `public/themes/<slug>/`).
 - `supports`: comments, sidebar, menus (`header`, `footer`).
-- `layout`: replaces the chrome in `(frontend)/layout.tsx`.
+- `Layout`: component that replaces the chrome in `(frontend)/layout.tsx` (property is capitalised in the implemented contract).
 - `templates`: `home`, `single`, `page`, `archive`, `search`, `notFound`, and `pageTemplates` (`default`, `fullWidth`, `landing`...). Missing templates fall back to the parent.
 - `blocks`: optional per-block renderer overrides keyed by block slug.
-- `styles`: `() => import('./styles.css')`.
+- Styles: no manifest field; a `src/themes/<slug>/styles.css` is picked up by `npm run themes:sync` into `registry.styles.generated.ts` (all themes' CSS is bundled, scoped by `html[data-site-theme]`).
 - `appearanceDefaults`: seeds Appearance on first activation only.
 - `options`: Payload `Field[]` for theme options (stored in JSON keyed by slug; no DB migration per theme).
 Route files under `src/app/(frontend)` are thin data loaders that call `theme.templates.X(data)`; data loading stays in core (`src/frontend/data/`), not in themes.

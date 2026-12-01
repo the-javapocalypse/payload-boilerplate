@@ -18,6 +18,7 @@ import { Posts } from './collections/Posts'
 import { Tags } from './collections/Tags'
 import { Users } from './collections/Users'
 import { SiteSettings } from './globals/SiteSettings'
+import { Themes } from './globals/Themes'
 import { menuRoutes } from './menus'
 import { seed } from './seed'
 import { siteConfig } from './site.config'
@@ -37,7 +38,7 @@ export default buildConfig({
     },
   },
   collections: [Posts, Pages, Categories, Tags, Media, Users],
-  globals: [SiteSettings],
+  globals: [SiteSettings, Themes],
   jobs: {
     // Runs scheduled publish/unpublish jobs. Not for serverless hosts: call the jobs run endpoint from a cron there.
     autoRun: [{ cron: '* * * * *', limit: 10, queue: 'default' }],
