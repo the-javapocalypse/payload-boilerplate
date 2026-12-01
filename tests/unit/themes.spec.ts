@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -160,6 +160,40 @@ describe('installed themes', () => {
   it('has base and twentyfive, with twentyfive a child of base', () => {
     expect(Object.keys(installed)).toEqual(expect.arrayContaining(['base', 'twentyfive']))
     expect(installed.twentyfive.parent).toBe('base')
+  })
+})
+
+describe('magazine theme', () => {
+  const magazine = resolveTheme('magazine', installed)
+  const base = resolveTheme('base', installed)
+
+  it('is a child of base that overrides layout, home, single and pullQuote', () => {
+    expect(installed.magazine.parent).toBe('base')
+    expect(magazine.Layout).not.toBe(base.Layout)
+    expect(magazine.templates.home).not.toBe(base.templates.home)
+    expect(magazine.templates.single).not.toBe(base.templates.single)
+    expect(magazine.blocks.pullQuote).not.toBe(base.blocks.pullQuote)
+  })
+
+  it('falls back to base for everything else', () => {
+    for (const key of ['archive', 'notFound', 'page', 'search'] as const) {
+      expect(magazine.templates[key], key).toBe(base.templates[key])
+    }
+    expect(magazine.blocks.callout).toBe(base.blocks.callout)
+    expect(magazine.blocks.text).toBe(base.blocks.text)
+  })
+
+  it('adds a wide page template on top of the base ones', () => {
+    expect(Object.keys(magazine.pageTemplates)).toEqual(
+      expect.arrayContaining(['default', 'full-width', 'landing', 'wide']),
+    )
+    expect(resolvePageTemplate(magazine, 'wide')).not.toBe(resolvePageTemplate(base, 'wide'))
+    expect(Object.keys(base.pageTemplates)).not.toContain('wide')
+  })
+
+  it('ships a screenshot and appearance defaults', () => {
+    expect(existsSync(path.resolve(__dirname, '../../public', installed.magazine.screenshot.slice(1)))).toBe(true)
+    expect(installed.magazine.appearanceDefaults).toBeTruthy()
   })
 })
 

@@ -57,3 +57,29 @@
 .pve-shell .pve-toolbar-items > button.btn {
   display: none;
 }
+
+/* Appearance > Themes view (src/admin/themes). */
+.themes-heading { margin: calc(var(--base) * 1) 0 calc(var(--base) * 0.5); }
+.themes-intro { color: var(--theme-elevation-600); margin-bottom: calc(var(--base) * 1.5); }
+.themes-grid {
+  display: grid;
+  gap: calc(var(--base) * 1.5);
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  padding-bottom: calc(var(--base) * 2);
+}
+.themes-card {
+  background: var(--theme-elevation-50);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  overflow: hidden;
+}
+.themes-card--active { border-color: var(--theme-success-500); box-shadow: 0 0 0 2px var(--theme-success-500); }
+.themes-card__shot { aspect-ratio: 4 / 3; background: var(--theme-elevation-100); display: block; object-fit: cover; object-position: top; width: 100%; }
+.themes-card__body { padding: calc(var(--base) * 0.8); }
+.themes-card__name { align-items: center; display: flex; font-size: 1.1rem; gap: 0.5rem; margin: 0; }
+.themes-card__badge { background: var(--theme-success-500); border-radius: 999px; color: #fff; font-size: 0.7rem; font-weight: 600; padding: 2px 8px; }
+.themes-card__meta { color: var(--theme-elevation-600); font-size: 0.85rem; margin: 0.25rem 0 0.5rem; }
+.themes-card__desc { margin: 0 0 0.75rem; }
+.themes-card__actions { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.themes-card__actions .btn { margin: 0; }
+.themes-nav { margin-top: calc(var(--base) * 0.5); }

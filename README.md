@@ -38,7 +38,8 @@ The first start seeds demo posts, categories, menus and site settings only where
 | Site > Menus | One Header and one Footer menu: links, dropdowns, headings |
 | Globals > Site settings > General | Title, tagline, logo, site icon (favicon), footer text, admin link, tagline in header, timezone, date format (long, medium, short, ISO) and language, which drive every date on the site |
 | Globals > Site settings > Reading | Homepage shows your latest posts, or a static page. With a static page you can also pick a Posts page, where the post list (and its `?category=` / `?tag=` filters) appears. Posts per page limits the list (pagination comes later) |
-| Globals > Appearance | Theme, colors, fonts, navbar and footer styles |
+| Globals > Appearance | Colors, fonts, navbar and footer styles |
+| Appearance > Themes | Pick, preview and activate a frontend theme (Twenty Twenty-Five, Magazine, Base). Write your own: [docs/themes.md](docs/themes.md) |
 
 ## Roles
 

@@ -20,6 +20,7 @@ import { Users } from './collections/Users'
 import { SiteSettings } from './globals/SiteSettings'
 import { Themes } from './globals/Themes'
 import { menuRoutes } from './menus'
+import { themeAdminEndpoints } from './themes/adminEndpoints'
 import { seed } from './seed'
 import { siteConfig } from './site.config'
 import { buildPagePath } from './utilities/pages'
@@ -36,7 +37,14 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    components: {
+      afterNavLinks: ['/admin/themes/NavThemesLink#NavThemesLink'],
+      views: {
+        themes: { Component: '/admin/themes/ThemesView#ThemesView', path: '/themes' },
+      },
+    },
   },
+  endpoints: themeAdminEndpoints,
   collections: [Posts, Pages, Categories, Tags, Media, Users],
   globals: [SiteSettings, Themes],
   jobs: {

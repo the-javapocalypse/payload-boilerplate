@@ -11,8 +11,8 @@ import 'dotenv/config'
  */
 export default defineConfig({
   testDir: './tests/e2e',
-  globalSetup: './tests/helpers/globalSweep.ts',
-  globalTeardown: './tests/helpers/globalSweep.ts',
+  globalSetup: './tests/helpers/globalSetup.ts',
+  globalTeardown: './tests/helpers/globalTeardown.ts',
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
@@ -32,10 +32,21 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: /themes-admin\.e2e\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         // Locally use the system Chrome (Playwright's own Chromium is not downloaded).
         // CI installs chromium and sets nothing, so the bundled build is used. Override with PW_CHANNEL.
+        channel: process.env.PW_CHANNEL ?? (process.env.CI ? undefined : 'chrome'),
+      },
+    },
+    {
+      // Switches the site's active theme, so it runs alone after every other spec has finished.
+      name: 'themes-admin',
+      testMatch: /themes-admin\.e2e\.spec\.ts/,
+      dependencies: ['chromium'],
+      use: {
+        ...devices['Desktop Chrome'],
         channel: process.env.PW_CHANNEL ?? (process.env.CI ? undefined : 'chrome'),
       },
     },

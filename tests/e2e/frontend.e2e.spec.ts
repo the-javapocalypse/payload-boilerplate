@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { siteConfig } from '../../src/site.config'
-import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
+import { testUser } from '../helpers/seedUser'
 
 const BASE = 'http://localhost:3000'
 
@@ -114,7 +114,6 @@ test.describe('Pages', () => {
   let cookie = ''
 
   test.beforeAll(async () => {
-    await seedTestUser()
     const res = await fetch(`${BASE}/api/users/login`, {
       body: JSON.stringify(testUser),
       headers: { 'Content-Type': 'application/json' },
@@ -126,14 +125,10 @@ test.describe('Pages', () => {
   })
 
   test.afterAll(async () => {
-    try {
-      // Children were created after their parent, so reverse order deletes children first.
-      for (const id of [...created].reverse()) {
-        const res = await fetch(`${BASE}/api/pages/${id}?trash=true`, { headers: { Cookie: cookie }, method: 'DELETE' })
-        if (!res.ok) console.warn(`cleanup: DELETE /api/pages/${id} -> ${res.status}`)
-      }
-    } finally {
-      await cleanupTestUser()
+    // Children were created after their parent, so reverse order deletes children first.
+    for (const id of [...created].reverse()) {
+      const res = await fetch(`${BASE}/api/pages/${id}?trash=true`, { headers: { Cookie: cookie }, method: 'DELETE' })
+      if (!res.ok) console.warn(`cleanup: DELETE /api/pages/${id} -> ${res.status}`)
     }
   })
 
@@ -181,7 +176,6 @@ test.describe('Post visibility', () => {
   let cookie = ''
 
   test.beforeAll(async () => {
-    await seedTestUser()
     const res = await fetch(`${BASE}/api/users/login`, {
       body: JSON.stringify(testUser),
       headers: { 'Content-Type': 'application/json' },
@@ -193,14 +187,10 @@ test.describe('Post visibility', () => {
   })
 
   test.afterAll(async () => {
-    try {
-      for (const id of [...created].reverse()) {
-        // Payload's delete is permanent; trash=true also matches already-trashed docs.
-        const res = await fetch(`${BASE}/api/posts/${id}?trash=true`, { headers: { Cookie: cookie }, method: 'DELETE' })
-        if (!res.ok) console.warn(`cleanup: DELETE /api/posts/${id} -> ${res.status}`)
-      }
-    } finally {
-      await cleanupTestUser()
+    for (const id of [...created].reverse()) {
+      // Payload's delete is permanent; trash=true also matches already-trashed docs.
+      const res = await fetch(`${BASE}/api/posts/${id}?trash=true`, { headers: { Cookie: cookie }, method: 'DELETE' })
+      if (!res.ok) console.warn(`cleanup: DELETE /api/posts/${id} -> ${res.status}`)
     }
   })
 

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 
 import { login } from '../helpers/login'
-import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
+import { testUser } from '../helpers/seedUser'
 
 const theme = (page: Page) => page.locator('html').getAttribute('data-site-theme')
 
@@ -37,14 +37,6 @@ test.describe('Themes', () => {
   })
 
   test.describe('logged in', () => {
-    test.beforeAll(async () => {
-      await seedTestUser()
-    })
-
-    test.afterAll(async () => {
-      await cleanupTestUser()
-    })
-
     test('preview with theme=base switches to base in draft mode only', async ({ browser }) => {
       const context = await browser.newContext()
       const page = await context.newPage()

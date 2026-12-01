@@ -13,13 +13,14 @@ export const DEFAULT_ACTIVE_THEME = 'twentyfive'
  */
 export const Themes: GlobalConfig = {
   slug: 'themes',
-  label: 'Themes',
+  label: 'Theme options',
   access: {
     read: () => true,
     update: isAdmin,
   },
   admin: {
     group: 'Appearance',
+    description: 'Pick and preview themes under Appearance > Themes (/admin/themes). This form is the plain fallback.',
   },
   fields: [
     {

@@ -122,7 +122,7 @@ export type ThemeSupports = {
 }
 
 export type ThemeDefinition = {
-  /** Seeds Appearance on first activation only. Shape follows the Appearance theme configuration. */
+  /** Recommended Appearance values, applied by the "Apply recommended appearance" button in Appearance › Themes. Only unset or still-default keys are written. */
   appearanceDefaults?: Record<string, unknown>
   blocks?: BlockRenderers
   description: string

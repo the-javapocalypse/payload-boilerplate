@@ -1,21 +1,15 @@
 import { test, expect, Page } from '@playwright/test'
 import { login } from '../helpers/login'
-import { seedTestUser, cleanupTestUser, deleteEmptyPost, testUser } from '../helpers/seedUser'
+import { deleteEmptyPost, testUser } from '../helpers/seedUser'
 
 test.describe('Admin Panel', () => {
   let page: Page
 
   test.beforeAll(async ({ browser }) => {
-    await seedTestUser()
-
     const context = await browser.newContext()
     page = await context.newPage()
 
     await login({ page, user: testUser })
-  })
-
-  test.afterAll(async () => {
-    await cleanupTestUser()
   })
 
   test('dashboard loads', async () => {

@@ -536,7 +536,7 @@ export interface Page {
           }
       )[]
     | null;
-  template?: ('default' | 'full-width' | 'landing') | null;
+  template?: ('default' | 'full-width' | 'landing' | 'wide') | null;
   /**
    * Lower numbers come first in page lists.
    */
@@ -1573,12 +1573,14 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
+ * Pick and preview themes under Appearance > Themes (/admin/themes). This form is the plain fallback.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "themes".
  */
 export interface Theme {
   id: number;
-  activeTheme: 'base' | 'twentyfive';
+  activeTheme: 'base' | 'magazine' | 'twentyfive';
   themeOptions?:
     | {
         [k: string]: unknown;
