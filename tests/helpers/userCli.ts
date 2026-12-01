@@ -30,7 +30,7 @@ async function main() {
     where: { email: { equals: testUser.email } },
   })
   if (action === 'create') {
-    await payload.create({ collection: 'users', data: testUser })
+    await payload.create({ collection: 'users', data: { ...testUser, role: 'administrator' } })
   }
   process.exit(0)
 }

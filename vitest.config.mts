@@ -8,6 +8,8 @@ export default defineConfig({
   plugins: [tsconfigPaths(), react()],
   test: {
     environment: 'jsdom',
+    // int specs share one SQLite file (and onInit seeds it), so run files one at a time.
+    fileParallelism: false,
     setupFiles: ['./vitest.setup.ts'],
     // The presets plugin does a bare `import ... from '../package.json'`, which Node ESM rejects.
     server: { deps: { inline: [/@focus-reactive\/payload-plugin-presets/] } },

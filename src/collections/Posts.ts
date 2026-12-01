@@ -1,7 +1,10 @@
-import type { Access, CollectionConfig, FieldHook, PayloadRequest, Where } from 'payload'
+import type { Access, CollectionBeforeChangeHook, CollectionConfig, FieldHook, PayloadRequest, Where } from 'payload'
+import { APIError } from 'payload'
 
 import { postBlocks } from '../blocks'
+import { canEditPost, canPublish, isAdminOrEditorField, isLoggedIn } from '../access'
 import { generatePreviewPath } from '../utilities/generatePreviewPath'
+import { slugify } from '../utilities/slugify'
 
 const publishedOrLoggedIn: Access = ({ req: { user } }) => {
   if (user) return true
@@ -11,15 +14,6 @@ const publishedOrLoggedIn: Access = ({ req: { user } }) => {
       equals: 'published',
     },
   }
-}
-
-export function slugify(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/\p{M}+/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
 }
 
 async function slugTaken(
@@ -76,6 +70,13 @@ function previewPathFor(doc: { id?: unknown; slug?: unknown } | null | undefined
   return generatePreviewPath(slug, id)
 }
 
+const enforceCanPublish: CollectionBeforeChangeHook = ({ data, req }) => {
+  if (req.user && data?._status === 'published' && !canPublish(req.user)) {
+    throw new APIError('Contributors can save drafts but cannot publish. Ask an author or editor to publish this post.', 403)
+  }
+  return data
+}
+
 export const Posts: CollectionConfig = {
   slug: 'posts',
   admin: {
@@ -89,6 +90,12 @@ export const Posts: CollectionConfig = {
   },
   access: {
     read: publishedOrLoggedIn,
+    create: isLoggedIn,
+    update: canEditPost,
+    delete: canEditPost,
+  },
+  hooks: {
+    beforeChange: [enforceCanPublish],
   },
   versions: {
     drafts: {
@@ -132,7 +139,12 @@ export const Posts: CollectionConfig = {
     },
     {
       name: 'author',
-      type: 'text',
+      type: 'relationship',
+      relationTo: 'users',
+      defaultValue: ({ user }: { user?: { id?: number | string } | null }) => user?.id,
+      access: {
+        update: isAdminOrEditorField,
+      },
       admin: {
         position: 'sidebar',
       },

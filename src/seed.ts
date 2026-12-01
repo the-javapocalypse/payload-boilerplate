@@ -10,7 +10,6 @@ type CategorySeed = {
 }
 
 type PostSeed = {
-  author: string
   category: string
   content: string
   draft?: boolean
@@ -30,7 +29,6 @@ const posts: PostSeed[] = [
   {
     title: 'The Monday that never started',
     slug: 'the-monday-that-never-started',
-    author: 'Mira Chen',
     category: 'field-notes',
     publishedAt: '2026-11-28T09:00:00.000Z',
     excerpt: 'A dummy note about closing the laptop, missing the standup, and calling that a workday.',
@@ -47,7 +45,6 @@ This is placeholder copy for the Out Of Office blog.`,
   {
     title: 'A desk with a view in Kyoto',
     slug: 'a-desk-with-a-view-in-kyoto',
-    author: 'Jonah Hale',
     category: 'desk-setup',
     publishedAt: '2026-11-18T09:00:00.000Z',
     excerpt: 'Sample desk notes: one window, one noisy kettle, and a chair that is almost good enough.',
@@ -64,7 +61,6 @@ Dummy post. Replace it whenever the real trip notes show up.`,
   {
     title: 'Three cafes that will let you stay',
     slug: 'three-cafes-that-will-let-you-stay',
-    author: 'Mira Chen',
     category: 'city-guides',
     publishedAt: '2026-11-09T09:00:00.000Z',
     excerpt: 'A made-up guide to three rooms that do not mind a laptop for one more hour.',
@@ -81,7 +77,6 @@ Order something. The password is on the receipt.`,
   {
     title: 'What to pack when the trip is the office',
     slug: 'what-to-pack-when-the-trip-is-the-office',
-    author: 'Jonah Hale',
     category: 'field-notes',
     publishedAt: '2026-10-22T09:00:00.000Z',
     excerpt: 'A short dummy packing list for working out of a bag.',
@@ -97,7 +92,6 @@ Out Of Office can edit this later.`,
   {
     title: 'The train from Porto',
     slug: 'the-train-from-porto',
-    author: 'Mira Chen',
     category: 'city-guides',
     publishedAt: '2026-11-30T09:00:00.000Z',
     draft: true,
@@ -131,6 +125,10 @@ export async function seed(payload: Payload): Promise<void> {
     categoryIds.set(category.slug, doc.id)
   }
 
+  // Seed never creates users. Attach the first existing user as author, if there is one.
+  const firstUser = await payload.find({ collection: 'users', depth: 0, limit: 1, sort: 'id' })
+  const authorId = firstUser.docs[0]?.id
+
   for (const post of posts) {
     const existing = await payload.find({
       collection: 'posts',
@@ -147,7 +145,7 @@ export async function seed(payload: Payload): Promise<void> {
 
     const content = convertMarkdownToLexical({ editorConfig, markdown: post.content })
     const data = {
-      author: post.author,
+      ...(authorId === undefined ? {} : { author: authorId }),
       category,
       content,
       excerpt: post.excerpt,

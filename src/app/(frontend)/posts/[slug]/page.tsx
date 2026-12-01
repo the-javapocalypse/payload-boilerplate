@@ -12,6 +12,7 @@ import { ArticleBody } from '../ArticleBody'
 import { RenderLayout } from '../blocks/RenderLayout'
 import { RefreshRouteOnSave } from '../RefreshRouteOnSave'
 import { siteConfig } from '@/site.config'
+import { authorName } from '@/utilities/authorName'
 
 function categoryName(category: Post['category']): string | null {
   if (!category || typeof category === 'number') return null
@@ -192,7 +193,7 @@ export default async function PostPage({ params, searchParams }: Args) {
       <p className="meta-line">
         {date ? <time dateTime={post.publishedAt ?? undefined}>{date}</time> : <span>Unpublished</span>}
         {category ? <span className="kicker">{category}</span> : null}
-        <span {...payloadEditable('author')}>{post.author || siteConfig.name}</span>
+        <span {...payloadEditable('author')}>{authorName(post.author) || siteConfig.name}</span>
         <span>{minutes || '1 min'}</span>
       </p>
       {post.excerpt ? (

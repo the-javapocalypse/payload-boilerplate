@@ -38,6 +38,19 @@ The first start seeds demo posts, categories, menus and site settings only where
 | Globals > Site settings | Title, tagline, logo, footer text, admin link, tagline in header |
 | Globals > Appearance | Theme, colors, fonts, navbar and footer styles |
 
+## Roles
+
+Users have a `role`, mapped to WordPress. Only administrators can change roles; the first user created on a fresh install is an administrator, later users default to contributor.
+
+| Role | Can do |
+| --- | --- |
+| Administrator | Everything: manage users and roles, edit and publish any post |
+| Editor | Edit, publish and reassign any post |
+| Author | Create, edit and publish their own posts only |
+| Contributor | Create and edit their own posts as drafts; cannot publish |
+
+Everyone can edit their own profile (display name, slug, bio, avatar) but not their role. Author profiles are publicly readable; email addresses are only visible to logged-in users. Access helpers live in `src/access/`.
+
 ## Layout
 
 - `src/payload.config.ts`: Payload config and plugins

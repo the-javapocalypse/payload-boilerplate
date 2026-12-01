@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest'
 
-import { slugify } from '@/collections/Posts'
+import { slugify } from '@/utilities/slugify'
 import { menuDocHref } from '@/menus'
 import { backgroundLuminance } from '@/utilities/color'
 import { generatePreviewPath } from '@/utilities/generatePreviewPath'
