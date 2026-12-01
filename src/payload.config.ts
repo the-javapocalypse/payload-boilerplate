@@ -46,6 +46,7 @@ export default buildConfig({
       url: process.env.DATABASE_URL || '',
     },
     push: false,
+    migrationDir: path.resolve(dirname, 'migrations'),
   }),
   sharp,
   plugins: [
