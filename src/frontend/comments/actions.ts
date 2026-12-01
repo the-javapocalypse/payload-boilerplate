@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { getPayload } from 'payload'
 
+import { clientIp } from '@/frontend/antispam'
 import config from '@/payload.config'
 import { postUnlockCookieName, verifyPostUnlock } from '@/utilities/postPassword'
 
@@ -14,12 +15,6 @@ export type CommentFormState = CommentResult | null
 const text = (data: FormData, key: string) => {
   const value = data.get(key)
   return typeof value === 'string' ? value : ''
-}
-
-/** Client IP from the proxy headers. Only meaningful behind a trusted proxy; hashed before storing. */
-function clientIp(h: Headers): string | null {
-  const forwarded = h.get('x-forwarded-for')?.split(',')[0]?.trim()
-  return forwarded || h.get('x-real-ip') || null
 }
 
 /** Server action behind the public comment form (works without JavaScript through `useActionState`). */

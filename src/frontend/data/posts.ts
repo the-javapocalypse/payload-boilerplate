@@ -1,6 +1,6 @@
 import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
 import { headers } from 'next/headers'
-import type { Payload } from 'payload'
+import type { Payload, Where } from 'payload'
 
 import type { Post, SiteSetting } from '@/payload-types'
 import { stickyFirst } from '@/utilities/stickySort'
@@ -12,59 +12,87 @@ export function postsPerPage(settings: Pick<SiteSetting, 'postsPerPage'>): numbe
   return Number.isFinite(value) && value >= 1 ? Math.floor(value) : DEFAULT_POSTS_PER_PAGE
 }
 
-/** True when the request carries a valid Payload login (any role). */
-export async function isLoggedIn(payload: Payload): Promise<boolean> {
+type Viewer = { id: number | string } | null | undefined
+
+/** The logged-in Payload user of this request (any role), or null. */
+export async function getViewer(payload: Payload): Promise<Viewer> {
   const { user } = await payload.auth({ headers: await headers() })
-  return Boolean(user)
+  return user ?? null
 }
 
-/** The latest posts, with the optional `?category=` / `?tag=` filters, sticky first. */
-export async function loadPostsIndex({
-  categorySlug,
+/** True when the request carries a valid Payload login (any role). */
+export async function isLoggedIn(payload: Payload): Promise<boolean> {
+  return Boolean(await getViewer(payload))
+}
+
+export type PostsPage = {
+  docs: Post[]
+  page: number
+  totalDocs: number
+  totalPages: number
+}
+
+/**
+ * The one place that lists posts for visitors: published only, trashed excluded (Payload default),
+ * private posts hidden unless a `user` is logged in, password posts included (templates label
+ * them "Protected: ..."). `where` adds filters (category, author, date range, search).
+ */
+export async function queryPosts({
+  limit = DEFAULT_POSTS_PER_PAGE,
+  page = 1,
   payload,
-  settings,
-  tagSlug,
+  sort = '-publishedAt',
+  user,
+  where,
 }: {
-  categorySlug?: string
+  limit?: number
+  page?: number
   payload: Payload
-  settings: SiteSetting
-  tagSlug?: string
-}): Promise<Post[]> {
-  const matchedCategory = categorySlug
-    ? (
-        await payload.find({
-          collection: 'categories',
-          limit: 1,
-          where: { slug: { equals: categorySlug } },
-        })
-      ).docs[0]
-    : null
-  const matchedTag = tagSlug
-    ? (
-        await payload.find({
-          collection: 'tags',
-          limit: 1,
-          where: { slug: { equals: tagSlug } },
-        })
-      ).docs[0]
-    : null
-  const loggedIn = await isLoggedIn(payload)
+  sort?: string | string[]
+  user?: Viewer
+  where?: Where
+}): Promise<PostsPage> {
   const found = await payload.find({
     collection: 'posts',
     depth: 1,
-    limit: postsPerPage(settings),
-    sort: ['-sticky', '-publishedAt'],
+    limit,
+    page,
+    sort,
     where: {
       and: [
         { _status: { equals: 'published' } },
-        ...(loggedIn ? [] : [{ visibility: { not_equals: 'private' as const } }]),
-        ...(matchedCategory ? [{ categories: { equals: matchedCategory.id } }] : []),
-        ...(matchedTag ? [{ tags: { equals: matchedTag.id } }] : []),
+        ...(user ? [] : [{ visibility: { not_equals: 'private' as const } }]),
+        ...(where ? [where] : []),
       ],
     },
   })
 
-  return stickyFirst(found.docs)
+  return {
+    docs: found.docs,
+    page: found.page ?? page,
+    totalDocs: found.totalDocs,
+    totalPages: found.totalPages,
+  }
+}
+
+/** The main blog index: sticky posts first (they fill the start of page 1), then newest first. */
+export async function loadPostsIndex({
+  page = 1,
+  payload,
+  settings,
+}: {
+  page?: number
+  payload: Payload
+  settings: SiteSetting
+}): Promise<PostsPage> {
+  const result = await queryPosts({
+    limit: postsPerPage(settings),
+    page,
+    payload,
+    sort: ['-sticky', '-publishedAt'],
+    user: await getViewer(payload),
+  })
+  return { ...result, docs: stickyFirst(result.docs) }
 }
 
 export function readingTime(post: Post): string | null {

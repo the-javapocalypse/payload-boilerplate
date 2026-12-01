@@ -1,6 +1,7 @@
 import { defineTheme, type BaseThemeDefinition } from '../contract'
 import { baseBlocks } from './blocks'
 import { Layout } from './Layout'
+import manifest from './manifest'
 import { Archive } from './templates/Archive'
 import { Comments } from './templates/Comments'
 import { Home } from './templates/Home'
@@ -9,15 +10,9 @@ import { DefaultPage, FullWidthPage, LandingPage } from './templates/Page'
 import { Search } from './templates/Search'
 import { Single } from './templates/Single'
 
-/** The minimal parent of every theme: complete markup, almost no styling. */
-const base = defineTheme({
+const base = defineTheme(manifest, {
   blocks: baseBlocks,
-  description: 'Minimal, unopinionated markup and styling. The parent every theme falls back to.',
   Layout,
-  name: 'Base',
-  screenshot: '/themes/base/screenshot.png',
-  slug: 'base',
-  supports: { comments: true, menus: ['header', 'footer'], sidebar: false },
   templates: {
     archive: Archive,
     comments: Comments,
@@ -25,14 +20,13 @@ const base = defineTheme({
     notFound: NotFound,
     page: DefaultPage,
     pageTemplates: {
-      default: { component: DefaultPage, label: 'Default' },
-      'full-width': { component: FullWidthPage, label: 'Full width' },
-      landing: { component: LandingPage, label: 'Landing (full width, no title)' },
+      default: DefaultPage,
+      'full-width': FullWidthPage,
+      landing: LandingPage,
     },
     search: Search,
     single: Single,
   },
-  version: '1.0.0',
-}) satisfies BaseThemeDefinition
+}) as BaseThemeDefinition
 
 export default base

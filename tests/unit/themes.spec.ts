@@ -4,11 +4,12 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { renderRegistry, renderStyles, scanThemes, sortEntries } from '../../scripts/themes-sync'
+import { renderManifests, renderRegistry, renderStyles, scanThemes, sortEntries } from '../../scripts/themes-sync'
 import type { ThemeDefinition } from '../../src/themes/contract'
+import { pageTemplateOptions } from '../../src/themes/manifests'
+import { manifests } from '../../src/themes/registry.manifests.generated'
 import { themes as installed } from '../../src/themes/registry.generated'
 import {
-  pageTemplateOptions,
   resolvePageTemplate,
   resolveTheme,
   themeChain,
@@ -131,7 +132,13 @@ describe('resolveTheme', () => {
 
 describe('pageTemplateOptions', () => {
   it('is the labelled union across installed themes', () => {
-    expect(pageTemplateOptions(fixtureRegistry())).toEqual([
+    const registry = Object.fromEntries(
+      Object.entries(fixtureRegistry()).map(([slug, t]) => [
+        slug,
+        { ...t, pageTemplates: Object.fromEntries(Object.entries(t.templates.pageTemplates ?? {}).map(([k, e]) => [k, { label: e.label }])) },
+      ]),
+    )
+    expect(pageTemplateOptions(registry)).toEqual([
       { label: 'Default', value: 'default' },
       { label: 'Full width', value: 'full-width' },
       { label: 'Magazine', value: 'magazine' },
@@ -176,7 +183,7 @@ describe('magazine theme', () => {
   })
 
   it('falls back to base for everything else', () => {
-    for (const key of ['archive', 'notFound', 'page', 'search'] as const) {
+    for (const key of ['comments', 'notFound', 'page'] as const) {
       expect(magazine.templates[key], key).toBe(base.templates[key])
     }
     expect(magazine.blocks.callout).toBe(base.blocks.callout)
@@ -233,9 +240,12 @@ describe('registry generation', () => {
     ]) {
       mkdirSync(path.join(dir, slug))
       writeFileSync(path.join(dir, slug, file), '')
+      writeFileSync(path.join(dir, slug, 'manifest.ts'), '')
     }
     writeFileSync(path.join(dir, 'one', 'styles.css'), '')
     mkdirSync(path.join(dir, 'not-a-theme'))
+    mkdirSync(path.join(dir, 'no-manifest'))
+    writeFileSync(path.join(dir, 'no-manifest', 'theme.ts'), '')
     writeFileSync(path.join(dir, 'README.md'), '')
     expect(scanThemes(dir)).toEqual([
       { hasStyles: false, manifest: 'theme.tsx', slug: 'base' },
@@ -243,9 +253,44 @@ describe('registry generation', () => {
     ])
   })
 
+  it('writes a manifests registry that imports only manifest files', () => {
+    const out = renderManifests(entries)
+    expect(out).toContain("import theme_base from './base/manifest'")
+    expect(out).toContain('"alpha-two": theme_alphaTwo,')
+    expect(out).not.toMatch(/\/theme['"]/)
+    expect(out).not.toContain('.css')
+  })
+
   it('keeps the committed generated files in sync with src/themes', () => {
     const scanned = scanThemes(themesDir)
+    expect(readFileSync(path.join(themesDir, 'registry.manifests.generated.ts'), 'utf8')).toBe(renderManifests(scanned))
     expect(readFileSync(path.join(themesDir, 'registry.generated.ts'), 'utf8')).toBe(renderRegistry(scanned))
     expect(readFileSync(path.join(themesDir, 'registry.styles.generated.ts'), 'utf8')).toBe(renderStyles(scanned))
+  })
+})
+
+describe('manifests registry (config-safe)', () => {
+  it('has a manifest for every installed theme, matching the full definition metadata', () => {
+    expect(Object.keys(manifests)).toEqual(Object.keys(installed))
+    for (const [slug, manifest] of Object.entries(manifests)) {
+      expect(manifest.slug).toBe(slug)
+      expect(installed[slug].name).toBe(manifest.name)
+      expect(Object.keys(installed[slug].templates.pageTemplates ?? {})).toEqual(Object.keys(manifest.pageTemplates ?? {}))
+    }
+  })
+
+  it('never imports theme components or React, so the Payload config cannot form a cycle', () => {
+    const text = readFileSync(path.join(themesDir, 'registry.manifests.generated.ts'), 'utf8')
+    expect(text).not.toMatch(/\/theme['"]/)
+    expect(text).not.toMatch(/from 'react'|\.tsx|\.css/)
+    for (const slug of Object.keys(manifests)) {
+      const source = readFileSync(path.join(themesDir, slug, 'manifest.ts'), 'utf8')
+      expect(source, `${slug}/manifest.ts`).not.toMatch(/from ['"](react|next|@\/payload\.config)|\.tsx?['"]|\/(theme|blocks|templates|Layout)['"]/)
+    }
+  })
+
+  it('lets config-side modules load without the component registry', async () => {
+    const { pageTemplates } = await import('../../src/collections/Pages')
+    expect(pageTemplates.map((o) => o.value)).toEqual(expect.arrayContaining(['default', 'full-width', 'landing', 'wide']))
   })
 })

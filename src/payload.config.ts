@@ -1,6 +1,7 @@
 import { menuPlugin } from '@extantape/payload-plugin-menu'
 import { presetsPlugin } from '@focus-reactive/payload-plugin-presets'
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
+import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
 import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -24,6 +25,7 @@ import { menuRoutes } from './menus'
 import { themeAdminEndpoints } from './themes/adminEndpoints'
 import { seed } from './seed'
 import { siteConfig } from './site.config'
+import { isAdmin, isAdminOrEditor } from './access'
 import { buildPagePath } from './utilities/pages'
 
 const filename = fileURLToPath(import.meta.url)
@@ -125,6 +127,43 @@ export default buildConfig({
       },
     }),
     presetsPlugin({ mediaCollection: 'media' }),
+    formBuilderPlugin({
+      fields: {
+        checkbox: true,
+        country: false,
+        email: true,
+        message: true,
+        number: true,
+        payment: false,
+        select: true,
+        state: false,
+        text: true,
+        textarea: true,
+        upload: false,
+      },
+      formOverrides: {
+        access: { create: isAdminOrEditor, delete: isAdminOrEditor, read: isAdminOrEditor, update: isAdminOrEditor },
+        admin: { group: 'Forms' },
+        labels: { plural: 'Forms', singular: 'Form' },
+      },
+      formSubmissionOverrides: {
+        // Public submissions only arrive through the server action in `src/frontend/forms`, which
+        // creates them with overrideAccess after validation and anti-spam checks. No direct API create.
+        access: { create: () => false, delete: isAdmin, read: isAdminOrEditor, update: () => false },
+        admin: { group: 'Forms' },
+        fields: ({ defaultFields }) => [
+          ...defaultFields,
+          {
+            name: 'ipHash',
+            type: 'text',
+            index: true,
+            access: { create: () => false, read: () => false, update: () => false },
+            admin: { hidden: true },
+          },
+        ],
+        labels: { plural: 'Submissions', singular: 'Submission' },
+      },
+    }),
     menuPlugin({
       routes: menuRoutes,
       linkCollections: ['posts', 'pages', 'categories', 'tags'],

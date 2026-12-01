@@ -24,6 +24,8 @@ export type ResolvedTheme = {
     blocks: ResolvedBlockRenderers
     /** Selectable page templates: the union across the chain, child entries winning. */
     pageTemplates: Record<string, PageTemplateEntry>
+    /** Resolved capability flags (first definition in the chain that sets them wins). */
+    supports: { search: boolean }
     templates: Omit<ThemeTemplates, 'pageTemplates'>
   }
 
@@ -88,6 +90,7 @@ export function resolveTheme(slug: string | null | undefined, registry: ThemeReg
     Layout: firstOf(chain, (theme) => theme.Layout) ?? root.Layout,
     pageTemplates,
     slug: chain[0].slug,
+    supports: { search: firstOf(chain, (theme) => theme.supports.search) ?? false },
     templates: templates as ResolvedTheme['templates'],
   }
 }
@@ -111,23 +114,4 @@ export function renderPageTemplate(
   props: PageTemplateProps,
 ): ReactElement {
   return createElement(resolvePageTemplate(theme, key), props)
-}
-
-/** Options for the Pages `template` select: the union of page templates across installed themes. */
-export function pageTemplateOptions(registry: ThemeRegistry): { label: string; value: string }[] {
-  const options = new Map<string, string>()
-  const themes = Object.values(registry)
-  // Base first so its labels win, then the rest in registry order.
-  const ordered = [...themes.filter((t) => t.slug === BASE_THEME_SLUG), ...themes.filter((t) => t.slug !== BASE_THEME_SLUG)]
-  for (const theme of ordered) {
-    for (const [value, entry] of Object.entries(theme.templates.pageTemplates ?? {})) {
-      if (!options.has(value)) options.set(value, entry.label)
-    }
-  }
-  if (!options.has('default')) options.set('default', 'Default')
-  return [...options].map(([value, label]) => ({ label, value }))
-}
-
-export function themeOptions(registry: ThemeRegistry): { label: string; value: string }[] {
-  return Object.values(registry).map((theme) => ({ label: theme.name, value: theme.slug }))
 }

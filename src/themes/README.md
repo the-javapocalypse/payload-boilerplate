@@ -4,17 +4,19 @@ A theme is code (templates, components, CSS) in `src/themes/<slug>/`. Colours, f
 
 ## Layout
 
-- `contract.ts`: `defineTheme()` and every prop type. Themes never load data; core hands each template typed props.
+- `contract.ts`: `defineThemeManifest()`, `defineTheme()` and every prop type. Themes never load data; core hands each template typed props.
 - `base/`: the minimal parent of every theme (layout, every template, block renderers, structural CSS).
 - `twentyfive/`: child of `base` with the Out Of Office look. It only adds `styles.css`; markup comes from `base`.
 - `magazine/`: second demo theme (child of `base`) with its own layout, home and single templates, a `pullQuote` block override and a `wide` page template. Copy it as a starting point.
 - `resolveTheme.ts`: pure resolution (child, parent, base per template, block and layout), page template and option helpers.
 - `resolve.ts`: `getActiveTheme()`, cached per request. Reads the `themes` global; in draft mode only, the `theme-preview` cookie (set by `/next/preview?...&theme=<slug>`) overrides it. Unknown slugs resolve to `base`.
-- `registry.generated.ts`, `registry.styles.generated.ts`: generated, committed, never hand-edited.
+- `manifests.ts`: option helpers over manifests only (no React).
+- `registry.manifests.generated.ts`: manifests only. The Payload config, collections, globals, endpoints and admin views import ONLY this (never the component registry: it would cycle through `@/payload.config`).
+- `registry.generated.ts` (components, frontend only), `registry.styles.generated.ts`: generated, committed, never hand-edited.
 
 ## Adding a theme
 
-1. Create `src/themes/<slug>/theme.ts` (or `.tsx`) with a default export from `defineTheme({ slug, name, parent: 'base', ... })`. Provide only what you override.
+1. Create `src/themes/<slug>/manifest.ts` (default export of `defineThemeManifest({ slug, name, parent: 'base', pageTemplates: { key: { label } }, ... })`; pure data, no React or component imports) and `src/themes/<slug>/theme.ts(x)` (default export of `defineTheme(manifest, { Layout, blocks, templates })`). Provide only what you override.
 2. Optional `styles.css`: scope every rule under `html[data-site-theme="<slug>"]` (the root layout sets that attribute). All installed themes' CSS is bundled, so scoping is what keeps them apart. `:where(html[data-site-theme="<slug>"]) .x` keeps the original specificity.
 3. Run `npm run themes:sync` (also runs in `predev` and `prebuild`) and commit the regenerated files.
 4. The theme then appears in Appearance > Themes and in the Pages `template` select (its `pageTemplates`).

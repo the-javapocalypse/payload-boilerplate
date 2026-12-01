@@ -228,6 +228,8 @@ export async function seed(payload: Payload): Promise<void> {
 type PageSeed = {
   content: string
   draft?: boolean
+  /** Adds the sample Contact form block (and creates the form if missing) when the page is created. */
+  withForm?: boolean
   slug: string
   title: string
 }
@@ -250,6 +252,7 @@ Edit or replace this page in the admin under Pages.`,
     title: 'Contact',
     slug: 'contact',
     draft: true,
+    withForm: true,
     content: `This contact page is a draft. Add your email address or a link to your preferred channel, then publish it.`,
   },
 ]
@@ -272,6 +275,8 @@ async function seedPages(
     })
     if (existing.docs[0]) continue
 
+    // The sample form is only created together with a brand-new sample page, never on its own.
+    const formId = page.withForm ? await ensureContactForm(payload, editorConfig) : undefined
     const data = {
       ...(authorId === undefined ? {} : { author: authorId }),
       layout: [
@@ -279,6 +284,7 @@ async function seedPages(
           blockType: 'text' as const,
           content: convertMarkdownToLexical({ editorConfig, markdown: page.content }),
         },
+        ...(formId === undefined ? [] : [{ blockType: 'formBlock' as const, form: formId }]),
       ],
       slug: page.slug,
       title: page.title,
@@ -291,6 +297,54 @@ async function seedPages(
   }
 
   return ids
+}
+
+type EditorConfig = Awaited<ReturnType<typeof editorConfigFactory.default>>
+
+/** The sample "Contact" form (name, email, message). Reuses an existing form with that title. Returns its id. */
+async function ensureContactForm(payload: Payload, editorConfig: EditorConfig): Promise<number> {
+  const existing = await payload.find({
+    collection: 'forms',
+    depth: 0,
+    limit: 1,
+    overrideAccess: true,
+    where: { title: { equals: 'Contact' } },
+  })
+  if (existing.docs[0]) return existing.docs[0].id
+
+  const form = await payload.create({
+    collection: 'forms',
+    data: {
+      confirmationMessage: convertMarkdownToLexical({
+        editorConfig,
+        markdown: 'Thanks for getting in touch. Your message has been sent.',
+      }),
+      confirmationType: 'message',
+      // Email sending needs an email adapter. Without one Payload only logs the message to the console.
+      // Change "To" to your own address before relying on it.
+      emails: [
+        {
+          emailFrom: '"Out Of Office" <noreply@example.test>',
+          emailTo: 'owner@example.test',
+          message: convertMarkdownToLexical({
+            editorConfig,
+            markdown: '{{name}} ({{email}}) wrote:\n\n{{message}}',
+          }),
+          replyTo: '{{email}}',
+          subject: 'New message from {{name}}',
+        },
+      ],
+      fields: [
+        { blockType: 'text', label: 'Name', name: 'name', required: true, width: 100 },
+        { blockType: 'email', label: 'Email', name: 'email', required: true, width: 100 },
+        { blockType: 'textarea', label: 'Message', name: 'message', required: true, width: 100 },
+      ],
+      submitButtonLabel: 'Send message',
+      title: 'Contact',
+    },
+    overrideAccess: true,
+  })
+  return form.id
 }
 
 async function seedChrome(

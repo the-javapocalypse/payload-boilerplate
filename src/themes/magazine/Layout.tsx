@@ -2,13 +2,14 @@ import Link from 'next/link'
 import React from 'react'
 
 import type { LayoutProps } from '../contract'
+import { SearchForm } from '../base/SearchForm'
 import { SiteNav } from '../base/SiteNav'
 
 /**
  * Masthead chrome: the title is centred above the navigation. `.site-header` / `.site-footer`
  * stay unpainted (Appearance owns their background, border, shadow and blur).
  */
-export function Layout({ adminPath, children, ...chrome }: LayoutProps) {
+export function Layout({ adminPath, children, showSearch, ...chrome }: LayoutProps) {
   return (
     <>
       <a className="skip-link" href="#content">
@@ -33,6 +34,7 @@ export function Layout({ adminPath, children, ...chrome }: LayoutProps) {
             topLevelIcons={chrome.headerMenu.topLevelIcons}
             variant="header"
           />
+          {showSearch ? <SearchForm /> : null}
         </div>
       </header>
       <main id="content">{children}</main>

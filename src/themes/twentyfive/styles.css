@@ -571,3 +571,55 @@ html:where([data-site-theme="twentyfive"]),
 :where(html[data-site-theme="twentyfive"]) .comment-error, :where(html[data-site-theme="twentyfive"]) .comment-field-error { margin: 0; font-size: 0.9em; color: var(--destructive, #b3261e); }
 :where(html[data-site-theme="twentyfive"]) .comment-notice { padding: 0.9rem 1rem; border: 1px solid var(--border, currentColor); border-radius: var(--radius, 4px); background: var(--muted, transparent); }
 :where(html[data-site-theme="twentyfive"]) .comments-empty, :where(html[data-site-theme="twentyfive"]) .comments-closed, :where(html[data-site-theme="twentyfive"]) .comment-as, :where(html[data-site-theme="twentyfive"]) .comment-replying { color: var(--muted-foreground, inherit); margin: 0.5rem 0; }
+
+/* Form block (form builder) */
+:where(html[data-site-theme="twentyfive"]) .form-block { margin: 1.5rem 0; }
+:where(html[data-site-theme="twentyfive"]) .form-block-intro { margin: 0 0 1rem; }
+:where(html[data-site-theme="twentyfive"]) .form-block--empty { padding: 1rem; border: 1px dashed var(--border, currentColor); color: var(--muted-foreground, inherit); }
+:where(html[data-site-theme="twentyfive"]) .form-block-form { display: grid; gap: 1rem; max-width: 100%; }
+:where(html[data-site-theme="twentyfive"]) .form-block-field { display: grid; gap: 0.3rem; }
+:where(html[data-site-theme="twentyfive"]) .form-block-field label { font-size: 0.9em; font-weight: 600; }
+:where(html[data-site-theme="twentyfive"]) .form-block-required { font-weight: 400; color: var(--muted-foreground, inherit); }
+:where(html[data-site-theme="twentyfive"]) .form-block-field input:not([type='checkbox']), :where(html[data-site-theme="twentyfive"]) .form-block-field textarea, :where(html[data-site-theme="twentyfive"]) .form-block-field select {
+  width: 100%; font: inherit; color: var(--foreground, inherit); background: var(--background, #fff);
+  border: 1px solid var(--border, color-mix(in srgb, var(--foreground, #1c1c1c) 30%, transparent));
+  border-radius: var(--radius, 4px); padding: 0.55rem 0.7rem;
+}
+:where(html[data-site-theme="twentyfive"]) .form-block-field input:focus-visible, :where(html[data-site-theme="twentyfive"]) .form-block-field textarea:focus-visible, :where(html[data-site-theme="twentyfive"]) .form-block-field select:focus-visible, :where(html[data-site-theme="twentyfive"]) .form-block-submit:focus-visible { outline: 2px solid var(--ring, var(--primary, currentColor)); outline-offset: 2px; }
+:where(html[data-site-theme="twentyfive"]) .form-block-submit { justify-self: start; font: inherit; font-weight: 600; cursor: pointer; padding: 0.6rem 1.2rem; border: 0; border-radius: var(--radius, 4px); background: var(--primary, var(--foreground, #1c1c1c)); color: var(--primary-foreground, var(--background, #fff)); }
+:where(html[data-site-theme="twentyfive"]) .form-block-submit[disabled] { opacity: 0.6; cursor: wait; }
+:where(html[data-site-theme="twentyfive"]) .form-block-error, :where(html[data-site-theme="twentyfive"]) .form-block-field-error { margin: 0; font-size: 0.9em; color: var(--destructive, #b3261e); }
+:where(html[data-site-theme="twentyfive"]) .form-block-success { padding: 0.9rem 1rem; border: 1px solid var(--border, currentColor); border-radius: var(--radius, 4px); background: var(--muted, transparent); }
+
+/* Archives, search and pagination (3c) */
+:where(html[data-site-theme="twentyfive"]) .screen-reader-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+:where(html[data-site-theme="twentyfive"]) .archive-header { margin: 0 0 1.5rem; }
+:where(html[data-site-theme="twentyfive"]) .archive-label,
+:where(html[data-site-theme="twentyfive"]) .mag-archive-header .mag-kicker { margin: 0 0 0.4rem; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.65; }
+:where(html[data-site-theme="twentyfive"]) .archive-title { margin: 0; font-family: var(--typography-headingFamily, var(--typography-fontFamily, Georgia, serif)); font-size: clamp(1.9rem, 4.5vw, 2.6rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
+:where(html[data-site-theme="twentyfive"]) .archive-description { margin: 0.8rem 0 0; }
+:where(html[data-site-theme="twentyfive"]) .archive-avatar,
+:where(html[data-site-theme="twentyfive"]) .mag-avatar { width: 4rem; height: 4rem; margin: 0.4rem 0 0.8rem; border-radius: 50%; object-fit: cover; }
+:where(html[data-site-theme="twentyfive"]) .archive-empty { margin: 1.5rem 0; }
+:where(html[data-site-theme="twentyfive"]) .search-form { display: flex; gap: 0.5rem; align-items: center; }
+:where(html[data-site-theme="twentyfive"]) .search-form input[type='search'] { min-width: 0; padding: 0.4rem 0.6rem; border: 1px solid color-mix(in srgb, var(--foreground, #1c1c1c) 28%, transparent); border-radius: var(--radius, 4px); background: transparent; color: inherit; font: inherit; }
+:where(html[data-site-theme="twentyfive"]) .search-form button { padding: 0.4rem 0.8rem; border: 1px solid color-mix(in srgb, var(--foreground, #1c1c1c) 28%, transparent); border-radius: var(--radius, 4px); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+:where(html[data-site-theme="twentyfive"]) .search-form-page { margin: 0 0 1.5rem; }
+:where(html[data-site-theme="twentyfive"]) .search-form-page input[type='search'] { flex: 1 1 auto; }
+:where(html[data-site-theme="twentyfive"]) .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin: 2rem 0 0; font-size: 0.95rem; }
+:where(html[data-site-theme="twentyfive"]) .pagination-pages { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; margin: 0; padding: 0; list-style: none; }
+:where(html[data-site-theme="twentyfive"]) .pagination a { text-decoration: none; }
+:where(html[data-site-theme="twentyfive"]) .pagination a:hover { text-decoration: underline; }
+:where(html[data-site-theme="twentyfive"]) .pagination-current { font-weight: 700; text-decoration: underline; text-underline-offset: 0.25em; }
+:where(html[data-site-theme="twentyfive"]) .archive-header { margin-bottom: 0; padding-bottom: 0.4rem; }
+:where(html[data-site-theme="twentyfive"]) .site-header-inner .search-form { margin-left: auto; }

@@ -1,6 +1,7 @@
 import { payloadEditable } from '@payload-inline-visual-editor/react'
 import React from 'react'
 
+import { FormBlockServer } from '@/frontend/forms/FormBlockServer'
 import { mediaImage } from '@/utilities/mediaSize'
 
 import type { BlockComponent, ResolvedBlockRenderers } from '../../contract'
@@ -201,10 +202,15 @@ const CallToActionBlock: BlockComponent<'callToAction'> = ({ block, path }) => (
   </section>
 )
 
+const FormBlock: BlockComponent<'formBlock'> = ({ block, path }) => (
+  <FormBlockServer form={block.form} intro={block.intro} path={path} />
+)
+
 export const baseBlocks: ResolvedBlockRenderers = {
   callToAction: CallToActionBlock,
   callout: CalloutBlock,
   coverBanner: CoverBannerBlock,
+  formBlock: FormBlock,
   gallery: GalleryBlock,
   image: ImageBlock,
   intro: IntroBlock,

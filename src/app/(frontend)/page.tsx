@@ -1,10 +1,12 @@
 import { draftMode } from 'next/headers'
+import { permanentRedirect } from 'next/navigation'
 import React from 'react'
 
 import { PreviewTools } from '@/frontend/PreviewTools'
 import { loadChrome } from '@/frontend/data/chrome'
 import { findPageById } from '@/frontend/data/pages'
 import { loadPostsIndex } from '@/frontend/data/posts'
+import { buildPagination, legacyFilterRedirect, pageHref } from '@/utilities/archives'
 import { pageIdOf } from '@/utilities/pages'
 import { mediaImage } from '@/utilities/mediaSize'
 import { getActiveTheme, renderPageTemplate } from '@/themes/resolve'
@@ -15,7 +17,10 @@ export default async function HomePage({
   searchParams: Promise<{ category?: string; tag?: string }>
 }) {
   const { isEnabled: isDraft } = await draftMode()
-  const { category: categorySlug, tag: tagSlug } = await searchParams
+  const { category, tag } = await searchParams
+  // Old filter URLs (`/?category=x`) moved to the archive routes.
+  const redirectTo = legacyFilterRedirect({ category, tag })
+  if (redirectTo) permanentRedirect(redirectTo)
   const { chrome, payload, settings } = await loadChrome()
   const theme = await getActiveTheme()
   const { blocks } = theme
@@ -39,7 +44,8 @@ export default async function HomePage({
     }
   }
 
-  const posts = await loadPostsIndex({ categorySlug, payload, settings, tagSlug })
+  const posts = await loadPostsIndex({ payload, settings })
+  const pagination = buildPagination(posts.page, posts.totalPages, (n) => pageHref('/', n))
   const { home: Home } = theme.templates
 
   return (
@@ -49,7 +55,8 @@ export default async function HomePage({
         blocks={blocks}
         heading={{ href: '/', text: chrome.siteTitle }}
         isDraft={isDraft}
-        posts={posts}
+        pagination={pagination.totalPages > 1 ? pagination : null}
+        posts={posts.docs}
         settings={settings}
       />
     </>

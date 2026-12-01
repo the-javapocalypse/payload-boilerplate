@@ -12,6 +12,7 @@ export const RESERVED_PAGE_SLUGS = [
   'tag',
   'author',
   'search',
+  'page',
   'feed.xml',
   'sitemap.xml',
   'robots.txt',

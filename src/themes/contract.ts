@@ -6,7 +6,12 @@ import type { CommentFormState } from '@/frontend/comments/actions'
 import type { CommentResult } from '@/frontend/comments/submit'
 import type { CommentThread } from '@/frontend/data/comments'
 import type { Page, Post, SiteSetting } from '@/payload-types'
+import type { PublicAuthor, SearchResult } from '@/frontend/data/archives'
+import type { Pagination } from '@/utilities/archives'
 import type { ResolvedImage } from '@/utilities/mediaSize'
+
+export type { Pagination, PaginationItem } from '@/utilities/archives'
+export type { PublicAuthor, SearchResult } from '@/frontend/data/archives'
 
 /**
  * Theme contract. A theme is code only (templates, components, CSS); colours, fonts, navbar and
@@ -49,28 +54,51 @@ export type ChromeProps = {
   tagline: string
 }
 
-export type LayoutProps = ChromeProps & { children: ReactNode }
+export type LayoutProps = ChromeProps & {
+  children: ReactNode
+  /** True when the active theme `supports.search`: render the header search form (`base/SearchForm`). */
+  showSearch?: boolean
+}
 
 type TemplateBase = {
   blocks: ResolvedBlockRenderers
   isDraft: boolean
 }
 
-/** The posts list (homepage, with the optional `?category=` / `?tag=` filters). */
+/** The posts list (the blog index, also the posts page when Reading uses a static homepage). */
 export type HomeTemplateProps = TemplateBase & {
   heading: { href: string; text: string }
+  /** Null when everything fits on one page. Render with `base/Pagination`. */
+  pagination: Pagination | null
   /** Already sorted, sticky first. */
   posts: Post[]
   settings: SiteSetting
 }
 
-/** Same data as the home list. Used for taxonomy/author/date archives (Phase 3). */
-export type ArchiveTemplateProps = HomeTemplateProps & { description?: string }
+export type ArchiveKind = 'author' | 'category' | 'date' | 'tag'
 
-export type SearchTemplateProps = TemplateBase & {
+/** Category, tag, author and date archives. `title` is the visible h1 (the term name). */
+export type ArchiveTemplateProps = TemplateBase & {
+  /** Set for `kind: 'author'`: public fields only. */
+  author?: PublicAuthor
+  /** Category description or author bio. */
+  description?: string
+  kind: ArchiveKind
+  /** "Category", "Tag", "Author" or "Month": shown above the title. */
+  label: string
+  pagination: Pagination | null
   posts: Post[]
-  query: string
   settings: SiteSetting
+  title: string
+}
+
+/** Search results: published posts and pages. An empty `query` means "show the search form". */
+export type SearchTemplateProps = TemplateBase & {
+  pagination: Pagination | null
+  query: string
+  results: SearchResult[]
+  settings: SiteSetting
+  totalResults: number
 }
 
 export type PostLocked = {
@@ -155,29 +183,52 @@ export type ThemeTemplates = {
 export type ThemeSupports = {
   comments: boolean
   menus: MenuLocation[]
+  /** Show the search form in the header. Defaults to false (inherited from the parent when unset). */
+  search?: boolean
   sidebar: boolean
 }
 
-export type ThemeDefinition = {
+/**
+ * Pure metadata of a theme (`<slug>/manifest.ts`). The Payload config (collections, globals,
+ * endpoints) and the admin may only depend on this, never on React components: importing a
+ * theme's components from the config creates an import cycle (components -> payload.config).
+ */
+export type ThemeManifest = {
   /** Recommended Appearance values, applied by the "Apply recommended appearance" button in Appearance › Themes. Only unset or still-default keys are written. */
   appearanceDefaults?: Record<string, unknown>
-  blocks?: BlockRenderers
   description: string
-  /** Replaces the chrome (header, `<main>`, footer). Receives the page as `children`. */
-  Layout?: ComponentType<LayoutProps>
   name: string
   /** Theme options (stored as JSON keyed by slug in the `themes` global). */
   options?: Field[]
   /** Slug of the parent theme. Anything this theme omits falls back to it (child, parent, base). */
   parent?: string
+  /** Page templates this theme adds (stored value -> label), shown in the Pages `template` select. */
+  pageTemplates?: Record<string, { label: string }>
   /** Public path, e.g. `/themes/<slug>/screenshot.png` (file under `public/themes/<slug>/`). */
   screenshot: string
   slug: string
   supports: ThemeSupports
+  version: string
+}
+
+/** The components of a theme (`<slug>/theme.tsx`), paired with its manifest by `defineTheme`. */
+export type ThemeComponents<M extends ThemeManifest = ThemeManifest> = {
+  blocks?: BlockRenderers
+  /** Replaces the chrome (header, `<main>`, footer). Receives the page as `children`. */
+  Layout?: ComponentType<LayoutProps>
+  templates: Partial<Omit<ThemeTemplates, 'pageTemplates'>> & {
+    /** One component per key declared in `manifest.pageTemplates`. */
+    pageTemplates?: { [K in keyof NonNullable<M['pageTemplates']>]: ComponentType<PageTemplateProps> }
+  }
+}
+
+/** Manifest plus components, with page template labels merged in. */
+export type ThemeDefinition = ThemeManifest & {
+  blocks?: BlockRenderers
+  Layout?: ComponentType<LayoutProps>
   templates: Partial<Omit<ThemeTemplates, 'pageTemplates'>> & {
     pageTemplates?: Record<string, PageTemplateEntry>
   }
-  version: string
 }
 
 /** The shape of the root theme: nothing optional, so every fallback chain ends somewhere. */
@@ -187,6 +238,22 @@ export type BaseThemeDefinition = ThemeDefinition & {
   templates: ThemeTemplates
 }
 
-export function defineTheme<T extends ThemeDefinition>(theme: T): T {
-  return theme
+export function defineThemeManifest<const T extends ThemeManifest>(manifest: T): T {
+  return manifest
+}
+
+export function defineTheme<const M extends ThemeManifest>(manifest: M, components: ThemeComponents<M>): ThemeDefinition {
+  const pageTemplates: Record<string, PageTemplateEntry> = {}
+  for (const [key, component] of Object.entries(components.templates.pageTemplates ?? {})) {
+    pageTemplates[key] = {
+      component: component as ComponentType<PageTemplateProps>,
+      label: manifest.pageTemplates?.[key]?.label ?? key,
+    }
+  }
+  return {
+    ...manifest,
+    blocks: components.blocks,
+    Layout: components.Layout,
+    templates: { ...components.templates, pageTemplates },
+  }
 }

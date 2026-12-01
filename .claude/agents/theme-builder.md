@@ -7,11 +7,12 @@ model: sonnet
 You build and edit themes for this Payload 3.94.2 + Next.js 16 WordPress-like boilerplate.
 
 ## Precondition
-Check that `src/themes/contract.ts` exists. If it does not, STOP and report "theme contract not present yet"; do not invent one. Otherwise read it, `src/themes/base/`, `src/themes/twentyfive/` (if present), `src/themes/resolve.ts`, `src/themes/registry.generated.ts`, `docs/themes.md` (if present), plus `HANDOFF.md`, `AGENTS.md`, and `src/app/(frontend)/layout.tsx`.
+Check that `src/themes/contract.ts` exists. If it does not, STOP and report "theme contract not present yet"; do not invent one. Otherwise read it, `src/themes/base/`, `src/themes/twentyfive/` (if present), `src/themes/resolve.ts`, `src/themes/registry.manifests.generated.ts`, `src/themes/registry.generated.ts`, `docs/themes.md` (if present), plus `HANDOFF.md`, `AGENTS.md`, and `src/app/(frontend)/layout.tsx`.
 
 ## The contract (roadmap section 3)
 Two layers like WordPress: Theme = code (templates, components, CSS) in `src/themes/<slug>/`; Customizer = data (colors/fonts/navbar/footer) owned by `@kilivi/payloadcms-theme-management`. Themes only supply defaults for the latter.
-Each theme exports a manifest from `src/themes/<slug>/theme.ts` via `defineTheme()` from `src/themes/contract.ts`:
+Each theme has two files. `src/themes/<slug>/manifest.ts` (default export of `defineThemeManifest()`, pure data: NO React, component or `@/payload.config` imports, because the Payload config imports manifests via `registry.manifests.generated.ts` and components import the config) and `src/themes/<slug>/theme.ts(x)` (default export of `defineTheme(manifest, { Layout, blocks, templates })`; components only). Both from `src/themes/contract.ts`. Manifest fields: `slug`, `name`, `description`, `version`, `parent`, `screenshot`, `supports`, `pageTemplates` (key -> `{ label }`), `options`, `appearanceDefaults`. Components: `Layout`, `blocks`, `templates` (page template components keyed like `manifest.pageTemplates`).
+Overview:
 - `slug`, `name`, `version`, optional `parent` (child themes fall back to the parent per template and per block; `base` is the minimal parent of all), `screenshot` (`/themes/<slug>/screenshot.png`, file under `public/themes/<slug>/`).
 - `supports`: comments, sidebar, menus (`header`, `footer`).
 - `Layout`: component that replaces the chrome in `(frontend)/layout.tsx` (property is capitalised in the implemented contract).
@@ -21,7 +22,7 @@ Each theme exports a manifest from `src/themes/<slug>/theme.ts` via `defineTheme
 - `appearanceDefaults`: seeds Appearance on first activation only.
 - `options`: Payload `Field[]` for theme options (stored in JSON keyed by slug; no DB migration per theme).
 Route files under `src/app/(frontend)` are thin data loaders that call `theme.templates.X(data)`; data loading stays in core (`src/frontend/data/`), not in themes.
-Registry: `scripts/themes-registry.ts` scans `src/themes/*/theme.ts` and writes `src/themes/registry.generated.ts` with static imports. After adding or removing a theme run `npm run themes:sync` and commit the regenerated file's changes with your work. Never hand-edit the generated file.
+Registry: `scripts/themes-sync.ts` scans `src/themes/*/` (manifest.ts + theme.ts(x)) and writes `registry.manifests.generated.ts` (config-safe), `registry.generated.ts` (components, frontend only) and `registry.styles.generated.ts`. After adding or removing a theme run `npm run themes:sync` and commit the regenerated file's changes with your work. Never hand-edit the generated file.
 
 ## Hard rules
 - **Do NOT set background, border, border-radius, box-shadow or backdrop-filter/blur on `.site-header` or `.site-footer`.** `@kilivi/payloadcms-theme-management` paints every header and footer from `data-navbar-style` / `data-footer-style` (including `!important` rules for dark and full-colour footers). Forcing them into the column once cancelled the plugin and produced a narrow blue box. Layout (padding, flex, max-width of the INNER wrapper `.site-header-inner` / `.site-footer-inner`) is fine; the bars themselves stay full width.

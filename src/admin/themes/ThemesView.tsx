@@ -5,7 +5,7 @@ import React from 'react'
 
 import { isAdminUser } from '../../access'
 import { DEFAULT_ACTIVE_THEME } from '../../globals/Themes'
-import { themes } from '../../themes/registry.generated'
+import { manifests as themes } from '../../themes/registry.manifests.generated'
 import { ThemeActions } from './ThemeActions'
 
 export async function ThemesView({ initPageResult, params, searchParams }: AdminViewServerProps) {

@@ -2,7 +2,7 @@ import type { Endpoint, PayloadRequest } from 'payload'
 
 import { isAdminUser } from '../access'
 import { collectFieldDefaults, deepMerge, mergeAppearanceDefaults } from './appearanceMerge'
-import { themes } from './registry.generated'
+import { manifests } from './registry.manifests.generated'
 
 const APPEARANCE = 'appearance-settings'
 
@@ -15,7 +15,7 @@ function guard(req: PayloadRequest): Response | null {
 async function slugFromBody(req: PayloadRequest): Promise<string | null> {
   try {
     const body = (await req.json?.()) as { theme?: unknown } | undefined
-    return typeof body?.theme === 'string' && Object.hasOwn(themes, body.theme) ? body.theme : null
+    return typeof body?.theme === 'string' && Object.hasOwn(manifests, body.theme) ? body.theme : null
   } catch {
     return null
   }
@@ -49,7 +49,7 @@ export const themeAdminEndpoints: Endpoint[] = [
       const denied = guard(req)
       if (denied) return denied
       const slug = new URL(req.url ?? '', 'http://localhost').searchParams.get('theme')
-      if (!slug || !Object.hasOwn(themes, slug)) return json({ error: 'Unknown theme.' }, 400)
+      if (!slug || !Object.hasOwn(manifests, slug)) return json({ error: 'Unknown theme.' }, 400)
       const params = new URLSearchParams({
         path: '/',
         previewSecret: process.env.PREVIEW_SECRET || '',
@@ -69,7 +69,7 @@ export const themeAdminEndpoints: Endpoint[] = [
       if (denied) return denied
       const slug = await slugFromBody(req)
       if (!slug) return json({ error: 'Unknown theme.' }, 400)
-      const recommended = themes[slug].appearanceDefaults
+      const recommended = manifests[slug].appearanceDefaults
       if (!recommended) return json({ applied: [] })
 
       const { payload } = req

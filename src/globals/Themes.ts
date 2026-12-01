@@ -1,8 +1,8 @@
 import type { GlobalConfig } from 'payload'
 
 import { isAdmin, isAdminField } from '../access'
-import { themes } from '../themes/registry.generated'
-import { themeOptions } from '../themes/resolveTheme'
+import { manifests } from '../themes/registry.manifests.generated'
+import { themeOptions } from '../themes/manifests'
 
 export const DEFAULT_ACTIVE_THEME = 'twentyfive'
 
@@ -28,7 +28,7 @@ export const Themes: GlobalConfig = {
       label: 'Active theme',
       type: 'select',
       defaultValue: DEFAULT_ACTIVE_THEME,
-      options: themeOptions(themes),
+      options: themeOptions(manifests),
       required: true,
     },
     {

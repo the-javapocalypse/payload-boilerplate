@@ -10,8 +10,8 @@ import {
   isLoggedIn,
   publishedOrLoggedIn,
 } from '../access'
-import { themes } from '../themes/registry.generated'
-import { pageTemplateOptions } from '../themes/resolveTheme'
+import { manifests } from '../themes/registry.manifests.generated'
+import { pageTemplateOptions } from '../themes/manifests'
 import { generatePagePreviewPath } from '../utilities/generatePreviewPath'
 import { fillSlugFromTitle, pagePathFromDoc, pageSlugProblem } from '../utilities/pages'
 
@@ -22,7 +22,7 @@ function previewPathFor(doc: { id?: unknown } | null | undefined): string {
 
 // Union of the page templates of every installed theme (generated registry). A page whose template
 // the active theme lacks renders with `default`.
-export const pageTemplates = pageTemplateOptions(themes)
+export const pageTemplates = pageTemplateOptions(manifests)
 
 export const Pages: CollectionConfig = {
   slug: 'pages',

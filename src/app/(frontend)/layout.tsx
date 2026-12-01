@@ -47,7 +47,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         {lightPaletteIsDark ? (
           <style>{`html[data-theme-mode="light"]{--background:#fff;--foreground:#1c1c1c;--card:#fff;--muted:#f4f4f5;--border:#e4e4e7;color-scheme:light}`}</style>
         ) : null}
-        <Layout {...chrome}>{children}</Layout>
+        <Layout {...chrome} showSearch={theme.supports.search}>{children}</Layout>
       </body>
     </html>
   )

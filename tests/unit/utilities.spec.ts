@@ -55,7 +55,7 @@ describe('generatePreviewPath', () => {
 describe('menuDocHref', () => {
   it('maps posts and categories', () => {
     expect(menuDocHref({ slug: 'a' }, 'posts')).toBe('/posts/a')
-    expect(menuDocHref({ slug: 'field-notes' }, 'categories')).toBe('/?category=field-notes')
+    expect(menuDocHref({ slug: 'field-notes' }, 'categories')).toBe('/category/field-notes')
   })
   it('returns null without a slug or for unknown collections', () => {
     expect(menuDocHref({}, 'posts')).toBeNull()

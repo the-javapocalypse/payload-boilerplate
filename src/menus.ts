@@ -9,7 +9,7 @@ export function menuDocHref(doc: Record<string, unknown>, collection: string): s
   if (!slug) return null
   if (collection === 'pages') return pagePathFromDoc(doc as Parameters<typeof pagePathFromDoc>[0])
   if (collection === 'posts') return `/posts/${slug}`
-  if (collection === 'categories') return `/?category=${slug}`
-  if (collection === 'tags') return `/?tag=${slug}`
+  if (collection === 'categories') return `/category/${encodeURIComponent(slug)}`
+  if (collection === 'tags') return `/tag/${encodeURIComponent(slug)}`
   return null
 }

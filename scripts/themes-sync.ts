@@ -1,6 +1,10 @@
 /**
- * Scans src/themes/<slug>/theme.ts(x) and writes the generated registry files:
- *   src/themes/registry.generated.ts         static theme imports + slug -> theme map
+ * Scans src/themes/<slug>/ (manifest.ts + theme.ts(x)) and writes the generated registry files:
+ *   src/themes/registry.manifests.generated.ts  manifests only (pure metadata, no React): the ONLY
+ *                                            registry the Payload config, collections, globals and
+ *                                            endpoints may import
+ *   src/themes/registry.generated.ts         static theme (component) imports + slug -> theme map,
+ *                                            frontend only
  *   src/themes/registry.styles.generated.ts  side-effect imports of every theme's styles.css
  * The CSS lives in its own file so Payload's config (CLI, migrations, tests) can import the
  * registry without ever touching a stylesheet. Only the frontend root layout imports the styles.
@@ -14,7 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 export type ThemeEntry = {
   /** Directory name, which is the theme slug. */
   slug: string
-  /** Manifest file name inside the directory (`theme.ts` or `theme.tsx`). */
+  /** Components file name inside the directory (`theme.ts` or `theme.tsx`). */
   manifest: string
   hasStyles: boolean
 }
@@ -41,7 +45,7 @@ export function scanThemes(themesDir: string): ThemeEntry[] {
     if (!dirent.isDirectory()) continue
     const dir = path.join(themesDir, dirent.name)
     const manifest = ['theme.ts', 'theme.tsx'].find((file) => existsSync(path.join(dir, file)))
-    if (!manifest) continue
+    if (!manifest || !existsSync(path.join(dir, 'manifest.ts'))) continue
     entries.push({
       hasStyles: existsSync(path.join(dir, 'styles.css')),
       manifest,
@@ -68,6 +72,20 @@ export const themeSlugs: string[] = Object.keys(themes)
 `
 }
 
+export function renderManifests(entries: ThemeEntry[]): string {
+  const sorted = sortEntries(entries)
+  const imports = sorted.map((entry) => `import ${identifier(entry.slug)} from './${entry.slug}/manifest'`)
+  const map = sorted.map((entry) => `  ${JSON.stringify(entry.slug)}: ${identifier(entry.slug)},`)
+  return `${HEADER}// Metadata only. Never import a theme's components here (they import the Payload config).
+import type { ThemeManifest } from './contract'
+${imports.join('\n')}
+
+export const manifests: Record<string, ThemeManifest> = {
+${map.join('\n')}
+}
+`
+}
+
 export function renderStyles(entries: ThemeEntry[]): string {
   const imports = sortEntries(entries)
     .filter((entry) => entry.hasStyles)
@@ -77,6 +95,7 @@ export function renderStyles(entries: ThemeEntry[]): string {
 
 export function syncThemes(themesDir: string): ThemeEntry[] {
   const entries = scanThemes(themesDir)
+  writeFileSync(path.join(themesDir, 'registry.manifests.generated.ts'), renderManifests(entries))
   writeFileSync(path.join(themesDir, 'registry.generated.ts'), renderRegistry(entries))
   writeFileSync(path.join(themesDir, 'registry.styles.generated.ts'), renderStyles(entries))
   return entries

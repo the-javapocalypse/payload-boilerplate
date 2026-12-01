@@ -2,13 +2,14 @@ import Link from 'next/link'
 import React from 'react'
 
 import type { LayoutProps } from '../contract'
+import { SearchForm } from './SearchForm'
 import { SiteNav } from './SiteNav'
 
 /**
  * Site chrome. The `.site-header` / `.site-footer` bars must stay free of background, border,
  * radius, shadow and blur: Appearance paints them from `data-navbar-style` / `data-footer-style`.
  */
-export function Layout({ adminPath, children, ...chrome }: LayoutProps) {
+export function Layout({ adminPath, children, showSearch, ...chrome }: LayoutProps) {
   return (
     <>
       <header className="site-header">
@@ -30,6 +31,7 @@ export function Layout({ adminPath, children, ...chrome }: LayoutProps) {
             topLevelIcons={chrome.headerMenu.topLevelIcons}
             variant="header"
           />
+          {showSearch ? <SearchForm /> : null}
         </div>
       </header>
       <main>{children}</main>

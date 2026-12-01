@@ -3,32 +3,46 @@ import React from 'react'
 import { formatDate } from '@/utilities/formatDate'
 
 import type { SearchTemplateProps } from '../../contract'
+import { Pagination } from '../Pagination'
+import { SearchForm } from '../SearchForm'
 
-/** Search results. The search route itself arrives in Phase 3; this template is ready for it. */
-export function Search({ posts, query, settings }: SearchTemplateProps) {
+/** Search results (posts and pages). With an empty query it shows just the form. */
+export function Search({ pagination, query, results, settings, totalResults }: SearchTemplateProps) {
   return (
-    <div className="index">
-      <h1 className="index-title">Search results for “{query}”</h1>
-      <section className="index-list">
-        {posts.length ? (
-          posts.map((post) => {
-            const date = formatDate(post.publishedAt, settings)
-            return (
-              <a className="index-item" href={`/posts/${post.slug}`} key={post.id}>
-                <h2>{post.title}</h2>
-                {date ? (
+    <div className="index archive archive-search">
+      <div className="archive-header">
+        <h1 className="archive-title">{query ? `Search results for “${query}”` : 'Search'}</h1>
+        {query ? (
+          <p className="dek archive-description">
+            {totalResults === 1 ? '1 result' : `${totalResults} results`}
+          </p>
+        ) : null}
+      </div>
+      <SearchForm className="search-form search-form-page" id="search-page-input" query={query} />
+      {query ? (
+        <section className="index-list">
+          {results.length ? (
+            results.map((result) => {
+              const date = formatDate(result.date, settings)
+              return (
+                <a className="index-item" href={result.href} key={result.id}>
+                  <h2>{result.protected ? `Protected: ${result.title}` : result.title}</h2>
                   <p className="index-byline">
-                    <time dateTime={post.publishedAt ?? undefined}>{date}</time>
+                    {result.type === 'page' ? <span className="kicker">Page</span> : null}
+                    {result.type === 'post' && date ? (
+                      <time dateTime={result.date ?? undefined}>{date}</time>
+                    ) : null}
                   </p>
-                ) : null}
-                {post.excerpt ? <p>{post.excerpt}</p> : null}
-              </a>
-            )
-          })
-        ) : (
-          <p className="dek">Nothing matched your search.</p>
-        )}
-      </section>
+                  {result.excerpt ? <p>{result.excerpt}</p> : null}
+                </a>
+              )
+            })
+          ) : (
+            <p className="dek">Nothing matched your search. Try different words.</p>
+          )}
+        </section>
+      ) : null}
+      <Pagination pagination={pagination} />
     </div>
   )
 }
