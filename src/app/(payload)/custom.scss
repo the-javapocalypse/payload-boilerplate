@@ -83,3 +83,21 @@
 .themes-card__actions { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .themes-card__actions .btn { margin: 0; }
 .themes-nav { margin-top: calc(var(--base) * 0.5); }
+
+/* Dashboard (src/admin/dashboard). */
+.ooo-dash__title { margin: calc(var(--base) * 1) 0 calc(var(--base) * 0.75); }
+.ooo-dash__notice { background: var(--theme-success-100, var(--theme-elevation-100)); border: 1px solid var(--theme-success-500); border-radius: var(--style-radius-m); margin: 0 0 var(--base); padding: calc(var(--base) * 0.5) calc(var(--base) * 0.75); }
+.ooo-dash__notice--warn { background: var(--theme-warning-100, var(--theme-elevation-100)); border-color: var(--theme-warning-500); }
+.ooo-dash__grid { display: grid; gap: calc(var(--base) * 1); grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); padding-bottom: calc(var(--base) * 2); }
+.ooo-dash__card { background: var(--theme-elevation-50); border: 1px solid var(--theme-elevation-150); border-radius: var(--style-radius-m); padding: calc(var(--base) * 0.9); }
+.ooo-dash__card h2 { font-size: 1.1rem; margin: 0 0 calc(var(--base) * 0.6); }
+.ooo-dash__card h3 { color: var(--theme-elevation-600); font-size: 0.8rem; letter-spacing: 0.04em; margin: calc(var(--base) * 0.6) 0 0.25rem; text-transform: uppercase; }
+.ooo-dash__glance { display: grid; gap: 0.4rem 1rem; grid-template-columns: 1fr 1fr; list-style: none; margin: 0; padding: 0; }
+.ooo-dash__glance strong { font-size: 1.15rem; }
+.ooo-dash__list { list-style: none; margin: 0; padding: 0; }
+.ooo-dash__list li { align-items: baseline; border-top: 1px solid var(--theme-elevation-100); display: flex; gap: 0.75rem; justify-content: space-between; padding: 0.4rem 0; }
+.ooo-dash__list li:first-child { border-top: 0; }
+.ooo-dash__list span, .ooo-dash__empty { color: var(--theme-elevation-600); font-size: 0.85rem; margin: 0; white-space: nowrap; }
+.ooo-dash__form { display: flex; flex-direction: column; gap: 0.4rem; }
+.ooo-dash__form input, .ooo-dash__form textarea { background: var(--theme-input-bg); border: 1px solid var(--theme-elevation-150); border-radius: var(--style-radius-s); color: var(--theme-text); font: inherit; padding: 0.5rem 0.6rem; width: 100%; }
+.ooo-dash__form button { align-self: flex-start; margin: 0.4rem 0 0; }

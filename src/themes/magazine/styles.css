@@ -522,3 +522,13 @@ html:where([data-site-theme="magazine"]),
 :where(html[data-site-theme="magazine"]) .mag-archive-header { margin-bottom: 2rem; padding-bottom: 1.2rem; border-bottom: 1px solid color-mix(in srgb, var(--foreground, #1c1c1c) 16%, transparent); }
 :where(html[data-site-theme="magazine"]) .mag-archive .search-form-page { max-width: 560px; }
 :where(html[data-site-theme="magazine"]) .site-header-inner .search-form { justify-content: center; margin-top: 0.8rem; }
+
+/* Embed, custom HTML and synced pattern blocks */
+:where(html[data-site-theme="magazine"]) .block-embed { margin: 2.2rem 0; }
+:where(html[data-site-theme="magazine"]) .embed-frame { width: 100%; background: color-mix(in srgb, var(--foreground, #1c1c1c) 10%, var(--background, #fff)); }
+:where(html[data-site-theme="magazine"]) .embed-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+:where(html[data-site-theme="magazine"]) .embed-card { display: block; padding: 1.1rem 1.25rem; border-top: 3px solid var(--primary, var(--foreground, #1c1c1c)); background: color-mix(in srgb, var(--foreground, #1c1c1c) 5%, var(--background, #fff)); color: inherit; text-decoration: none; }
+:where(html[data-site-theme="magazine"]) .embed-card-title { display: block; font-weight: 700; }
+:where(html[data-site-theme="magazine"]) .embed-card-url { display: block; margin-top: 0.2rem; font-size: 0.82em; opacity: 0.7; overflow-wrap: anywhere; }
+:where(html[data-site-theme="magazine"]) .block-embed figcaption { margin-top: 0.6rem; font-size: 0.82em; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.75; }
+:where(html[data-site-theme="magazine"]) .reusable-missing { font-style: italic; opacity: 0.7; }

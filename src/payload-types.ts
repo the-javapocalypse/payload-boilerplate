@@ -68,17 +68,18 @@ export interface Config {
   blocks: {};
   collections: {
     posts: Post;
-    pages: Page;
     categories: Category;
     tags: Tag;
-    comments: Comment;
-    media: Media;
-    users: User;
+    'reusable-blocks': ReusableBlock;
     presets: Preset;
+    media: Media;
+    pages: Page;
+    comments: Comment;
     forms: Form;
     'form-submissions': FormSubmission;
-    redirects: Redirect;
     menus: Menu;
+    users: User;
+    redirects: Redirect;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-folders': FolderInterface;
@@ -93,17 +94,18 @@ export interface Config {
   };
   collectionsSelect: {
     posts: PostsSelect<false> | PostsSelect<true>;
-    pages: PagesSelect<false> | PagesSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
-    comments: CommentsSelect<false> | CommentsSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
-    users: UsersSelect<false> | UsersSelect<true>;
+    'reusable-blocks': ReusableBlocksSelect<false> | ReusableBlocksSelect<true>;
     presets: PresetsSelect<false> | PresetsSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
+    comments: CommentsSelect<false> | CommentsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
-    redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     menus: MenusSelect<false> | MenusSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
+    redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-folders': PayloadFoldersSelect<false> | PayloadFoldersSelect<true>;
@@ -116,14 +118,14 @@ export interface Config {
   };
   fallbackLocale: null;
   globals: {
-    'site-settings': SiteSetting;
     themes: Theme;
     'appearance-settings': AppearanceSetting;
+    'site-settings': SiteSetting;
   };
   globalsSelect: {
-    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     themes: ThemesSelect<false> | ThemesSelect<true>;
     'appearance-settings': AppearanceSettingsSelect<false> | AppearanceSettingsSelect<true>;
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -160,6 +162,8 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * Write and manage the posts on your site. Drafts stay private until published.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "posts".
  */
@@ -273,6 +277,35 @@ export interface Post {
             blockName?: string | null;
             blockType: 'formBlock';
           }
+        | {
+            /**
+             * Paste a YouTube, Vimeo, Spotify, SoundCloud or CodePen link. Anything else (and X/Twitter) is shown as a plain link.
+             */
+            url?: string | null;
+            caption?: string | null;
+            aspect?: ('16:9' | '4:3' | '1:1' | 'auto') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'embed';
+          }
+        | {
+            /**
+             * Warning: this HTML is output unfiltered on the public site, scripts included. Only administrators can edit it. Never paste code you do not trust.
+             */
+            code?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'html';
+          }
+        | {
+            /**
+             * Pick a synced pattern. Manage them under Posts > Synced patterns.
+             */
+            pattern?: (number | null) | ReusableBlock;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'reusableBlock';
+          }
       )[]
     | null;
   content?: {
@@ -323,6 +356,8 @@ export interface Post {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Images and files you can use in posts and pages.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -551,66 +586,12 @@ export interface Form {
   createdAt: string;
 }
 /**
+ * Blocks you design once and insert into many posts and pages. Editing one updates them all.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
+ * via the `definition` "reusable-blocks".
  */
-export interface User {
-  id: number;
-  role: 'administrator' | 'editor' | 'author' | 'contributor';
-  displayName?: string | null;
-  slug?: string | null;
-  bio?: string | null;
-  avatar?: (number | null) | Media;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories".
- */
-export interface Category {
-  id: number;
-  name: string;
-  slug: string;
-  parent?: (number | null) | Category;
-  description?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "tags".
- */
-export interface Tag {
-  id: number;
-  name: string;
-  slug: string;
-  description?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages".
- */
-export interface Page {
+export interface ReusableBlock {
   id: number;
   title: string;
   layout?:
@@ -719,68 +700,91 @@ export interface Page {
             blockName?: string | null;
             blockType: 'formBlock';
           }
+        | {
+            /**
+             * Paste a YouTube, Vimeo, Spotify, SoundCloud or CodePen link. Anything else (and X/Twitter) is shown as a plain link.
+             */
+            url?: string | null;
+            caption?: string | null;
+            aspect?: ('16:9' | '4:3' | '1:1' | 'auto') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'embed';
+          }
+        | {
+            /**
+             * Warning: this HTML is output unfiltered on the public site, scripts included. Only administrators can edit it. Never paste code you do not trust.
+             */
+            code?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'html';
+          }
       )[]
     | null;
-  template?: ('default' | 'full-width' | 'landing' | 'wide') | null;
-  /**
-   * Lower numbers come first in page lists.
-   */
-  menuOrder?: number | null;
-  hero?: (number | null) | Media;
-  author?: (number | null) | User;
-  slug: string;
-  parent?: (number | null) | Page;
-  breadcrumbs?:
-    | {
-        doc?: (number | null) | Page;
-        url?: string | null;
-        label?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  meta?: {
-    title?: string | null;
-    description?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-  };
   updatedAt: string;
   createdAt: string;
-  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Pending: waiting for a moderator, hidden from the site. Approved: visible on the post. Spam: hidden, kept for reference. Trash: hidden, ready to delete. Filter the list by status and use bulk edit to approve or mark several at once.
+ * People who can sign in. Their role decides what they can write, publish and moderate.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "comments".
+ * via the `definition` "users".
  */
-export interface Comment {
+export interface User {
   id: number;
-  post: number | Post;
-  /**
-   * The comment this one replies to.
-   */
-  parent?: (number | null) | Comment;
-  authorName: string;
-  /**
-   * Never shown publicly.
-   */
-  authorEmail?: string | null;
-  authorUrl?: string | null;
-  body: string;
-  status: 'pending' | 'approved' | 'spam' | 'trash';
-  /**
-   * Set when a logged-in user commented.
-   */
-  user?: (number | null) | User;
-  /**
-   * Salted SHA-256. The address itself is never stored.
-   */
-  ipHash?: string | null;
-  userAgent?: string | null;
+  role: 'administrator' | 'editor' | 'author' | 'contributor';
+  displayName?: string | null;
+  slug?: string | null;
+  bio?: string | null;
+  avatar?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
+}
+/**
+ * Group posts by topic. Categories can be nested.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  parent?: (number | null) | Category;
+  description?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Short labels for finer-grained topics than categories.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tags".
+ */
+export interface Tag {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -902,7 +906,245 @@ export interface Preset {
         blockName?: string | null;
         blockType: 'formBlock';
       }
+    | {
+        /**
+         * Paste a YouTube, Vimeo, Spotify, SoundCloud or CodePen link. Anything else (and X/Twitter) is shown as a plain link.
+         */
+        url?: string | null;
+        caption?: string | null;
+        aspect?: ('16:9' | '4:3' | '1:1' | 'auto') | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'embed';
+      }
+    | {
+        /**
+         * Warning: this HTML is output unfiltered on the public site, scripts included. Only administrators can edit it. Never paste code you do not trust.
+         */
+        code?: string | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'html';
+      }
+    | {
+        /**
+         * Pick a synced pattern. Manage them under Posts > Synced patterns.
+         */
+        pattern?: (number | null) | ReusableBlock;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'reusableBlock';
+      }
   )[];
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Static pages such as About or Contact. Nest a page under a parent to build its URL path.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  title: string;
+  layout?:
+    | (
+        | {
+            content?: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            } | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'text';
+          }
+        | {
+            image?: (number | null) | Media;
+            caption?: string | null;
+            width?: ('content' | 'wide' | 'full') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'image';
+          }
+        | {
+            quote?: string | null;
+            attribution?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'pullQuote';
+          }
+        | {
+            title?: string | null;
+            text?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'callout';
+          }
+        | {
+            left?: string | null;
+            right?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'twoColumns';
+          }
+        | {
+            heading?: string | null;
+            paragraph?: string | null;
+            buttonText?: string | null;
+            buttonUrl?: string | null;
+            images?:
+              | {
+                  image?: (number | null) | Media;
+                  caption?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'gallery';
+          }
+        | {
+            heading?: string | null;
+            standfirst?: string | null;
+            image?: (number | null) | Media;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'intro';
+          }
+        | {
+            image?: (number | null) | Media;
+            heading?: string | null;
+            buttonText?: string | null;
+            buttonUrl?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'coverBanner';
+          }
+        | {
+            heading?: string | null;
+            paragraph?: string | null;
+            buttonText?: string | null;
+            buttonUrl?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'callToAction';
+          }
+        | {
+            /**
+             * Pick a form. Build forms under Forms in the admin.
+             */
+            form?: (number | null) | Form;
+            /**
+             * Optional text shown above the form.
+             */
+            intro?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'formBlock';
+          }
+        | {
+            /**
+             * Paste a YouTube, Vimeo, Spotify, SoundCloud or CodePen link. Anything else (and X/Twitter) is shown as a plain link.
+             */
+            url?: string | null;
+            caption?: string | null;
+            aspect?: ('16:9' | '4:3' | '1:1' | 'auto') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'embed';
+          }
+        | {
+            /**
+             * Warning: this HTML is output unfiltered on the public site, scripts included. Only administrators can edit it. Never paste code you do not trust.
+             */
+            code?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'html';
+          }
+        | {
+            /**
+             * Pick a synced pattern. Manage them under Posts > Synced patterns.
+             */
+            pattern?: (number | null) | ReusableBlock;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'reusableBlock';
+          }
+      )[]
+    | null;
+  template?: ('default' | 'full-width' | 'landing' | 'wide') | null;
+  /**
+   * Lower numbers come first in page lists.
+   */
+  menuOrder?: number | null;
+  hero?: (number | null) | Media;
+  author?: (number | null) | User;
+  slug: string;
+  parent?: (number | null) | Page;
+  breadcrumbs?:
+    | {
+        doc?: (number | null) | Page;
+        url?: string | null;
+        label?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Pending: waiting for a moderator, hidden from the site. Approved: visible on the post. Spam: hidden, kept for reference. Trash: hidden, ready to delete. Filter the list by status and use bulk edit to approve or mark several at once.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comments".
+ */
+export interface Comment {
+  id: number;
+  post: number | Post;
+  /**
+   * The comment this one replies to.
+   */
+  parent?: (number | null) | Comment;
+  authorName: string;
+  /**
+   * Never shown publicly.
+   */
+  authorEmail?: string | null;
+  authorUrl?: string | null;
+  body: string;
+  status: 'pending' | 'approved' | 'spam' | 'trash';
+  /**
+   * Set when a logged-in user commented.
+   */
+  user?: (number | null) | User;
+  /**
+   * Salted SHA-256. The address itself is never stored.
+   */
+  ipHash?: string | null;
+  userAgent?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -921,30 +1163,6 @@ export interface FormSubmission {
       }[]
     | null;
   ipHash?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "redirects".
- */
-export interface Redirect {
-  id: number;
-  from: string;
-  to?: {
-    type?: ('reference' | 'custom') | null;
-    reference?:
-      | ({
-          relationTo: 'posts';
-          value: number | Post;
-        } | null)
-      | ({
-          relationTo: 'pages';
-          value: number | Page;
-        } | null);
-    url?: string | null;
-  };
-  type: '301' | '302';
   updatedAt: string;
   createdAt: string;
 }
@@ -1036,6 +1254,30 @@ export interface Menu {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects".
+ */
+export interface Redirect {
+  id: number;
+  from: string;
+  to?: {
+    type?: ('reference' | 'custom') | null;
+    reference?:
+      | ({
+          relationTo: 'posts';
+          value: number | Post;
+        } | null)
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null);
+    url?: string | null;
+  };
+  type: '301' | '302';
   updatedAt: string;
   createdAt: string;
 }
@@ -1160,10 +1402,6 @@ export interface PayloadLockedDocument {
         value: number | Post;
       } | null)
     | ({
-        relationTo: 'pages';
-        value: number | Page;
-      } | null)
-    | ({
         relationTo: 'categories';
         value: number | Category;
       } | null)
@@ -1172,20 +1410,24 @@ export interface PayloadLockedDocument {
         value: number | Tag;
       } | null)
     | ({
-        relationTo: 'comments';
-        value: number | Comment;
+        relationTo: 'reusable-blocks';
+        value: number | ReusableBlock;
+      } | null)
+    | ({
+        relationTo: 'presets';
+        value: number | Preset;
       } | null)
     | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
     | ({
-        relationTo: 'users';
-        value: number | User;
+        relationTo: 'pages';
+        value: number | Page;
       } | null)
     | ({
-        relationTo: 'presets';
-        value: number | Preset;
+        relationTo: 'comments';
+        value: number | Comment;
       } | null)
     | ({
         relationTo: 'forms';
@@ -1196,12 +1438,16 @@ export interface PayloadLockedDocument {
         value: number | FormSubmission;
       } | null)
     | ({
-        relationTo: 'redirects';
-        value: number | Redirect;
-      } | null)
-    | ({
         relationTo: 'menus';
         value: number | Menu;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null)
+    | ({
+        relationTo: 'redirects';
+        value: number | Redirect;
       } | null)
     | ({
         relationTo: 'payload-folders';
@@ -1353,6 +1599,29 @@ export interface PostsSelect<T extends boolean = true> {
               id?: T;
               blockName?: T;
             };
+        embed?:
+          | T
+          | {
+              url?: T;
+              caption?: T;
+              aspect?: T;
+              id?: T;
+              blockName?: T;
+            };
+        html?:
+          | T
+          | {
+              code?: T;
+              id?: T;
+              blockName?: T;
+            };
+        reusableBlock?:
+          | T
+          | {
+              pattern?: T;
+              id?: T;
+              blockName?: T;
+            };
       };
   content?: T;
   hero?: T;
@@ -1379,9 +1648,32 @@ export interface PostsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages_select".
+ * via the `definition` "categories_select".
  */
-export interface PagesSelect<T extends boolean = true> {
+export interface CategoriesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  parent?: T;
+  description?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tags_select".
+ */
+export interface TagsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  description?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reusable-blocks_select".
+ */
+export interface ReusableBlocksSelect<T extends boolean = true> {
   title?: T;
   layout?:
     | T
@@ -1480,165 +1772,26 @@ export interface PagesSelect<T extends boolean = true> {
               id?: T;
               blockName?: T;
             };
-      };
-  template?: T;
-  menuOrder?: T;
-  hero?: T;
-  author?: T;
-  slug?: T;
-  parent?: T;
-  breadcrumbs?:
-    | T
-    | {
-        doc?: T;
-        url?: T;
-        label?: T;
-        id?: T;
-      };
-  meta?:
-    | T
-    | {
-        title?: T;
-        description?: T;
-        image?: T;
+        embed?:
+          | T
+          | {
+              url?: T;
+              caption?: T;
+              aspect?: T;
+              id?: T;
+              blockName?: T;
+            };
+        html?:
+          | T
+          | {
+              code?: T;
+              id?: T;
+              blockName?: T;
+            };
       };
   updatedAt?: T;
   createdAt?: T;
-  deletedAt?: T;
   _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories_select".
- */
-export interface CategoriesSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  parent?: T;
-  description?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "tags_select".
- */
-export interface TagsSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  description?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "comments_select".
- */
-export interface CommentsSelect<T extends boolean = true> {
-  post?: T;
-  parent?: T;
-  authorName?: T;
-  authorEmail?: T;
-  authorUrl?: T;
-  body?: T;
-  status?: T;
-  user?: T;
-  ipHash?: T;
-  userAgent?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
- */
-export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
-  caption?: T;
-  folder?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
-  sizes?:
-    | T
-    | {
-        thumbnail?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-        medium?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-        large?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-        og?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-      };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
- */
-export interface UsersSelect<T extends boolean = true> {
-  role?: T;
-  displayName?: T;
-  slug?: T;
-  bio?: T;
-  avatar?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1744,7 +1897,265 @@ export interface PresetsSelect<T extends boolean = true> {
               id?: T;
               blockName?: T;
             };
+        embed?:
+          | T
+          | {
+              url?: T;
+              caption?: T;
+              aspect?: T;
+              id?: T;
+              blockName?: T;
+            };
+        html?:
+          | T
+          | {
+              code?: T;
+              id?: T;
+              blockName?: T;
+            };
+        reusableBlock?:
+          | T
+          | {
+              pattern?: T;
+              id?: T;
+              blockName?: T;
+            };
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  alt?: T;
+  caption?: T;
+  folder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+  sizes?:
+    | T
+    | {
+        thumbnail?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        medium?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        large?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        og?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  layout?:
+    | T
+    | {
+        text?:
+          | T
+          | {
+              content?: T;
+              id?: T;
+              blockName?: T;
+            };
+        image?:
+          | T
+          | {
+              image?: T;
+              caption?: T;
+              width?: T;
+              id?: T;
+              blockName?: T;
+            };
+        pullQuote?:
+          | T
+          | {
+              quote?: T;
+              attribution?: T;
+              id?: T;
+              blockName?: T;
+            };
+        callout?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              id?: T;
+              blockName?: T;
+            };
+        twoColumns?:
+          | T
+          | {
+              left?: T;
+              right?: T;
+              id?: T;
+              blockName?: T;
+            };
+        gallery?:
+          | T
+          | {
+              heading?: T;
+              paragraph?: T;
+              buttonText?: T;
+              buttonUrl?: T;
+              images?:
+                | T
+                | {
+                    image?: T;
+                    caption?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        intro?:
+          | T
+          | {
+              heading?: T;
+              standfirst?: T;
+              image?: T;
+              id?: T;
+              blockName?: T;
+            };
+        coverBanner?:
+          | T
+          | {
+              image?: T;
+              heading?: T;
+              buttonText?: T;
+              buttonUrl?: T;
+              id?: T;
+              blockName?: T;
+            };
+        callToAction?:
+          | T
+          | {
+              heading?: T;
+              paragraph?: T;
+              buttonText?: T;
+              buttonUrl?: T;
+              id?: T;
+              blockName?: T;
+            };
+        formBlock?:
+          | T
+          | {
+              form?: T;
+              intro?: T;
+              id?: T;
+              blockName?: T;
+            };
+        embed?:
+          | T
+          | {
+              url?: T;
+              caption?: T;
+              aspect?: T;
+              id?: T;
+              blockName?: T;
+            };
+        html?:
+          | T
+          | {
+              code?: T;
+              id?: T;
+              blockName?: T;
+            };
+        reusableBlock?:
+          | T
+          | {
+              pattern?: T;
+              id?: T;
+              blockName?: T;
+            };
+      };
+  template?: T;
+  menuOrder?: T;
+  hero?: T;
+  author?: T;
+  slug?: T;
+  parent?: T;
+  breadcrumbs?:
+    | T
+    | {
+        doc?: T;
+        url?: T;
+        label?: T;
+        id?: T;
+      };
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comments_select".
+ */
+export interface CommentsSelect<T extends boolean = true> {
+  post?: T;
+  parent?: T;
+  authorName?: T;
+  authorEmail?: T;
+  authorUrl?: T;
+  body?: T;
+  status?: T;
+  user?: T;
+  ipHash?: T;
+  userAgent?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1880,23 +2291,6 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "redirects_select".
- */
-export interface RedirectsSelect<T extends boolean = true> {
-  from?: T;
-  to?:
-    | T
-    | {
-        type?: T;
-        reference?: T;
-        url?: T;
-      };
-  type?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "menus_select".
  */
 export interface MenusSelect<T extends boolean = true> {
@@ -1933,6 +2327,51 @@ export interface MenusSelect<T extends boolean = true> {
         audience?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users_select".
+ */
+export interface UsersSelect<T extends boolean = true> {
+  role?: T;
+  displayName?: T;
+  slug?: T;
+  bio?: T;
+  avatar?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects_select".
+ */
+export interface RedirectsSelect<T extends boolean = true> {
+  from?: T;
+  to?:
+    | T
+    | {
+        type?: T;
+        reference?: T;
+        url?: T;
+      };
+  type?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2020,68 +2459,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "site-settings".
- */
-export interface SiteSetting {
-  id: number;
-  siteTitle: string;
-  tagline?: string | null;
-  logo?: (number | null) | Media;
-  footerText?: string | null;
-  showAdminLink?: boolean | null;
-  showTaglineInHeader?: boolean | null;
-  siteIcon?: (number | null) | Media;
-  /**
-   * IANA name, e.g. UTC, Europe/London, Asia/Tokyo. Used to display dates.
-   */
-  timezone?: string | null;
-  dateFormat?: ('long' | 'medium' | 'short' | 'iso') | null;
-  /**
-   * BCP 47 tag, e.g. en-GB or fr-FR. Used for date formatting and the html lang attribute.
-   */
-  language?: string | null;
-  homepageDisplays?: ('latestPosts' | 'staticPage') | null;
-  homepage?: (number | null) | Page;
-  /**
-   * The list of posts is shown at this page's address.
-   */
-  postsPage?: (number | null) | Page;
-  postsPerPage?: number | null;
-  /**
-   * Adds noindex to every page and makes robots.txt disallow everything. It is up to search engines to honour this.
-   */
-  discourageSearchEngines?: boolean | null;
-  /**
-   * Master switch. Turning it off hides the comment form and list everywhere.
-   */
-  commentsEnabled?: boolean | null;
-  /**
-   * On: new comments wait as Pending. Off: they appear at once unless a keyword rule flags them.
-   */
-  commentsRequireApproval?: boolean | null;
-  commentsRequireNameEmail?: boolean | null;
-  /**
-   * 0 keeps comments open forever. Counted from the post publish date.
-   */
-  commentsCloseAfterDays?: number | null;
-  /**
-   * How many levels of replies are allowed (1 = no replies).
-   */
-  commentsThreadDepth?: number | null;
-  /**
-   * One per line. A comment containing any of these (in text, name, email or website) is held as Pending.
-   */
-  commentModerationKeywords?: string | null;
-  /**
-   * One per line. A comment containing any of these is marked as Spam.
-   */
-  commentBlocklistKeywords?: string | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * Pick and preview themes under Appearance > Themes (/admin/themes). This form is the plain fallback.
+ * Pick and preview themes under Appearance > Themes (/admin/themes).
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "themes".
@@ -2486,34 +2864,64 @@ export interface AppearanceSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "site-settings_select".
+ * via the `definition` "site-settings".
  */
-export interface SiteSettingsSelect<T extends boolean = true> {
-  siteTitle?: T;
-  tagline?: T;
-  logo?: T;
-  footerText?: T;
-  showAdminLink?: T;
-  showTaglineInHeader?: T;
-  siteIcon?: T;
-  timezone?: T;
-  dateFormat?: T;
-  language?: T;
-  homepageDisplays?: T;
-  homepage?: T;
-  postsPage?: T;
-  postsPerPage?: T;
-  discourageSearchEngines?: T;
-  commentsEnabled?: T;
-  commentsRequireApproval?: T;
-  commentsRequireNameEmail?: T;
-  commentsCloseAfterDays?: T;
-  commentsThreadDepth?: T;
-  commentModerationKeywords?: T;
-  commentBlocklistKeywords?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
+export interface SiteSetting {
+  id: number;
+  siteTitle: string;
+  tagline?: string | null;
+  logo?: (number | null) | Media;
+  footerText?: string | null;
+  showAdminLink?: boolean | null;
+  showTaglineInHeader?: boolean | null;
+  siteIcon?: (number | null) | Media;
+  /**
+   * IANA name, e.g. UTC, Europe/London, Asia/Tokyo. Used to display dates.
+   */
+  timezone?: string | null;
+  dateFormat?: ('long' | 'medium' | 'short' | 'iso') | null;
+  /**
+   * BCP 47 tag, e.g. en-GB or fr-FR. Used for date formatting and the html lang attribute.
+   */
+  language?: string | null;
+  homepageDisplays?: ('latestPosts' | 'staticPage') | null;
+  homepage?: (number | null) | Page;
+  /**
+   * The list of posts is shown at this page's address.
+   */
+  postsPage?: (number | null) | Page;
+  postsPerPage?: number | null;
+  /**
+   * Adds noindex to every page and makes robots.txt disallow everything. It is up to search engines to honour this.
+   */
+  discourageSearchEngines?: boolean | null;
+  /**
+   * Master switch. Turning it off hides the comment form and list everywhere.
+   */
+  commentsEnabled?: boolean | null;
+  /**
+   * On: new comments wait as Pending. Off: they appear at once unless a keyword rule flags them.
+   */
+  commentsRequireApproval?: boolean | null;
+  commentsRequireNameEmail?: boolean | null;
+  /**
+   * 0 keeps comments open forever. Counted from the post publish date.
+   */
+  commentsCloseAfterDays?: number | null;
+  /**
+   * How many levels of replies are allowed (1 = no replies).
+   */
+  commentsThreadDepth?: number | null;
+  /**
+   * One per line. A comment containing any of these (in text, name, email or website) is held as Pending.
+   */
+  commentModerationKeywords?: string | null;
+  /**
+   * One per line. A comment containing any of these is marked as Spam.
+   */
+  commentBlocklistKeywords?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2632,6 +3040,37 @@ export interface AppearanceSettingsSelect<T extends boolean = true> {
         customCSS?: T;
         customThemePresets?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  siteTitle?: T;
+  tagline?: T;
+  logo?: T;
+  footerText?: T;
+  showAdminLink?: T;
+  showTaglineInHeader?: T;
+  siteIcon?: T;
+  timezone?: T;
+  dateFormat?: T;
+  language?: T;
+  homepageDisplays?: T;
+  homepage?: T;
+  postsPage?: T;
+  postsPerPage?: T;
+  discourageSearchEngines?: T;
+  commentsEnabled?: T;
+  commentsRequireApproval?: T;
+  commentsRequireNameEmail?: T;
+  commentsCloseAfterDays?: T;
+  commentsThreadDepth?: T;
+  commentModerationKeywords?: T;
+  commentBlocklistKeywords?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

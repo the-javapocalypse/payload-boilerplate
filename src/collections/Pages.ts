@@ -28,10 +28,13 @@ export const pageTemplates = pageTemplateOptions(manifests)
 export const Pages: CollectionConfig = {
   slug: 'pages',
   trash: true,
+  labels: { plural: 'All Pages', singular: 'Page' },
   admin: {
     group: 'Pages',
+    description: 'Static pages such as About or Contact. Nest a page under a parent to build its URL path.',
+    listSearchableFields: ['title', 'slug'],
     useAsTitle: 'title',
-    defaultColumns: ['title', 'slug', 'parent', 'author', '_status', 'updatedAt'],
+    defaultColumns: ['title', 'author', 'slug', 'parent', '_status', 'updatedAt'],
     livePreview: {
       url: ({ data }) => previewPathFor(data),
       openByDefault: true,

@@ -7,6 +7,7 @@ import * as migration_20261201_092127_themes_global from './20261201_092127_them
 import * as migration_20261201_093709_comments from './20261201_093709_comments';
 import * as migration_20261201_094559_forms from './20261201_094559_forms';
 import * as migration_20261201_095915_seo_redirects from './20261201_095915_seo_redirects';
+import * as migration_20261201_100731_blocks_extras from './20261201_100731_blocks_extras';
 
 export const migrations = [
   {
@@ -52,6 +53,11 @@ export const migrations = [
   {
     up: migration_20261201_095915_seo_redirects.up,
     down: migration_20261201_095915_seo_redirects.down,
-    name: '20261201_095915_seo_redirects'
+    name: '20261201_095915_seo_redirects',
+  },
+  {
+    up: migration_20261201_100731_blocks_extras.up,
+    down: migration_20261201_100731_blocks_extras.down,
+    name: '20261201_100731_blocks_extras'
   },
 ];

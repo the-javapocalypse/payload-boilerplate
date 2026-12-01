@@ -185,3 +185,34 @@ export async function seedPatterns(payload: Payload): Promise<void> {
     })
   }
 }
+
+const SYNCED_PATTERN_TITLE = 'Newsletter sign-up CTA'
+
+/** One demo synced pattern, created only when no pattern with this title exists. */
+export async function seedSyncedPatterns(payload: Payload): Promise<void> {
+  const existing = await payload.find({
+    collection: 'reusable-blocks',
+    depth: 0,
+    draft: true,
+    limit: 1,
+    where: { title: { equals: SYNCED_PATTERN_TITLE } },
+  })
+  if (existing.docs[0]) return
+
+  await payload.create({
+    collection: 'reusable-blocks',
+    data: {
+      _status: 'published',
+      layout: [
+        {
+          blockType: 'callToAction',
+          buttonText: 'Subscribe',
+          buttonUrl: '/contact',
+          heading: 'Get the next note in your inbox',
+          paragraph: 'One short email when a new post goes up. No spam, unsubscribe any time.',
+        },
+      ],
+      title: SYNCED_PATTERN_TITLE,
+    },
+  })
+}

@@ -7,6 +7,7 @@ export const Categories: CollectionConfig = {
   slug: 'categories',
   admin: {
     group: 'Posts',
+    description: 'Group posts by topic. Categories can be nested.',
     useAsTitle: 'name',
     defaultColumns: ['name', 'slug', 'parent', 'updatedAt'],
   },

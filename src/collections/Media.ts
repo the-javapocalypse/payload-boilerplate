@@ -3,6 +3,12 @@ import type { CollectionConfig } from 'payload'
 export const Media: CollectionConfig = {
   slug: 'media',
   folders: true,
+  admin: {
+    description: 'Images and files you can use in posts and pages.',
+    defaultColumns: ['filename', 'alt', 'mimeType', 'createdAt'],
+    listSearchableFields: ['filename', 'alt', 'caption'],
+    useAsTitle: 'filename',
+  },
   access: {
     read: () => true,
   },

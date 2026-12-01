@@ -28,6 +28,10 @@ export type BlockProps<T extends BlockType = BlockType> = {
   /** True for the first text block of a body (it gets the drop cap). */
   dropCap: boolean
   index: number
+  /** Resolved renderers of the active theme (set by `RenderLayout`; used by blocks that render a layout themselves). */
+  blocks?: ResolvedBlockRenderers
+  /** How many synced patterns deep this block is rendered. Absent at the top level. */
+  depth?: number
   /** Inline-editor path of this block, e.g. `layout.2`. Pass sub-paths to `payloadEditable()`. */
   path: string
 }

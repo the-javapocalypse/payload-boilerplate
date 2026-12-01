@@ -57,6 +57,7 @@ export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
     group: 'Users',
+    description: 'People who can sign in. Their role decides what they can write, publish and moderate.',
     useAsTitle: 'displayName',
     defaultColumns: ['displayName', 'email', 'role'],
   },

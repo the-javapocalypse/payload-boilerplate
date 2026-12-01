@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
 import React from 'react'
 
+import { AdminBar, getAdminBarUser } from '@/frontend/AdminBar'
 import { loadChrome, logoFrom } from '@/frontend/data/chrome'
 import { loadThemeTokens } from '@/frontend/data/themeTokens'
 import { RefreshRouteOnSave } from '@/frontend/RefreshRouteOnSave'
@@ -34,6 +35,8 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   const { chrome, payload } = await loadChrome()
   const { appearance, htmlAttributes, lightPaletteIsDark } = await loadThemeTokens(payload)
   const theme = await getActiveTheme()
+  // Signed-in users get the admin bar; anonymous visitors (no auth cookie) skip this entirely. Never in draft/preview mode.
+  const adminBarUser = isDraft ? null : await getAdminBarUser(payload)
   const { Layout } = theme
 
   return (
@@ -41,7 +44,8 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
       <head>
         <ServerThemeInjector themeConfiguration={appearance.themeConfiguration} />
       </head>
-      <body>
+      <body className={adminBarUser ? 'has-admin-bar' : undefined}>
+        {adminBarUser ? <AdminBar adminPath={chrome.adminPath} siteTitle={chrome.siteTitle} user={adminBarUser} /> : null}
         {isDraft ? <RefreshRouteOnSave /> : null}
         {isDraft ? (
           <ThemeLivePreviewSync

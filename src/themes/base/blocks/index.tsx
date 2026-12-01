@@ -6,6 +6,9 @@ import { mediaImage } from '@/utilities/mediaSize'
 
 import type { BlockComponent, ResolvedBlockRenderers } from '../../contract'
 import { ArticleBody } from '../ArticleBody'
+import { EmbedBlock } from './Embed'
+import { HtmlBlock } from './Html'
+import { ReusableBlockRenderer } from './ReusableBlock'
 
 function BlockButton({
   path,
@@ -210,11 +213,14 @@ export const baseBlocks: ResolvedBlockRenderers = {
   callToAction: CallToActionBlock,
   callout: CalloutBlock,
   coverBanner: CoverBannerBlock,
+  embed: EmbedBlock,
   formBlock: FormBlock,
   gallery: GalleryBlock,
+  html: HtmlBlock,
   image: ImageBlock,
   intro: IntroBlock,
   pullQuote: PullQuoteBlock,
+  reusableBlock: ReusableBlockRenderer,
   text: TextBlock,
   twoColumns: TwoColumnsBlock,
 }

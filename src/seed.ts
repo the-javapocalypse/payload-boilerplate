@@ -1,7 +1,7 @@
 import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
 import type { Payload } from 'payload'
 
-import { seedPatterns } from './seedPatterns'
+import { seedPatterns, seedSyncedPatterns } from './seedPatterns'
 import { siteConfig } from './site.config'
 
 type CategorySeed = {
@@ -220,6 +220,7 @@ export async function seed(payload: Payload): Promise<void> {
   const pageIds = await seedPages(payload, editorConfig, authorId)
 
   await seedPatterns(payload)
+  await seedSyncedPatterns(payload)
   await seedChrome(payload, categoryIds, pageIds)
 
   payload.logger.info('Dummy posts are ready')

@@ -18,10 +18,12 @@ import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
+import { ReusableBlocks } from './collections/ReusableBlocks'
 import { Tags } from './collections/Tags'
 import { Users } from './collections/Users'
 import { SiteSettings } from './globals/SiteSettings'
 import { Themes } from './globals/Themes'
+import { wordpressNavigation } from './admin/navigation'
 import { menuRoutes } from './menus'
 import { themeAdminEndpoints } from './themes/adminEndpoints'
 import { seed } from './seed'
@@ -43,14 +45,14 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
     components: {
-      afterNavLinks: ['/admin/themes/NavThemesLink#NavThemesLink'],
       views: {
+        dashboard: { Component: '/admin/dashboard/Dashboard#Dashboard' },
         themes: { Component: '/admin/themes/ThemesView#ThemesView', path: '/themes' },
       },
     },
   },
   endpoints: themeAdminEndpoints,
-  collections: [Posts, Pages, Categories, Tags, Comments, Media, Users],
+  collections: [Posts, Pages, Categories, Tags, ReusableBlocks, Comments, Media, Users],
   globals: [SiteSettings, Themes],
   jobs: {
     // Runs scheduled publish/unpublish jobs. Not for serverless hosts: call the jobs run endpoint from a cron there.
@@ -84,7 +86,7 @@ export default buildConfig({
     themeManagementPlugin({
       useStandaloneCollection: true,
       standaloneCollectionSlug: 'appearance-settings',
-      standaloneCollectionLabel: 'Appearance',
+      standaloneCollectionLabel: 'Customize',
       defaultTheme: 'cool',
       livePreview: {
         enabled: true,
@@ -174,14 +176,16 @@ export default buildConfig({
       redirectTypeFieldOverride: { defaultValue: '301', label: 'Redirect type' },
       overrides: {
         access: { create: isAdminOrEditor, delete: isAdminOrEditor, read: isAdminOrEditor, update: isAdminOrEditor },
-        admin: { group: 'Site' },
+        admin: { group: 'Settings' },
         hooks: { afterChange: [revalidateRedirectsAfterChange], afterDelete: [revalidateRedirectsAfterDelete] },
       },
     }),
     menuPlugin({
       routes: menuRoutes,
       linkCollections: ['posts', 'pages', 'categories', 'tags'],
-      group: 'Site',
+      group: 'Appearance',
     }),
+    // Must stay last: regroups and reorders every collection/global (including plugin ones) into the WordPress-style sidebar.
+    wordpressNavigation,
   ],
 })

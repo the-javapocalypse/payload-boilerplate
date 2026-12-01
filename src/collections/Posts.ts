@@ -72,10 +72,13 @@ function previewPathFor(doc: { id?: unknown; slug?: unknown } | null | undefined
 export const Posts: CollectionConfig = {
   slug: 'posts',
   trash: true,
+  labels: { plural: 'All Posts', singular: 'Post' },
   admin: {
     group: 'Posts',
+    description: 'Write and manage the posts on your site. Drafts stay private until published.',
+    listSearchableFields: ['title', 'slug', 'excerpt'],
     useAsTitle: 'title',
-    defaultColumns: ['title', 'categories', 'author', '_status', 'publishedAt'],
+    defaultColumns: ['title', 'author', 'categories', 'tags', '_status', 'publishedAt'],
     livePreview: {
       url: ({ data }) => previewPathFor(data),
       openByDefault: true,

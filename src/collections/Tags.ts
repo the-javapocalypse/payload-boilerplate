@@ -7,6 +7,7 @@ export const Tags: CollectionConfig = {
   slug: 'tags',
   admin: {
     group: 'Posts',
+    description: 'Short labels for finer-grained topics than categories.',
     useAsTitle: 'name',
     defaultColumns: ['name', 'slug', 'updatedAt'],
   },
