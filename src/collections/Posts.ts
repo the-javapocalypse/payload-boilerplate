@@ -1,26 +1,18 @@
-import type { Access, CollectionConfig, FieldHook, PayloadRequest, Where } from 'payload'
+import type { CollectionConfig, FieldHook, PayloadRequest, Where } from 'payload'
 
 import { postBlocks } from '../blocks'
+import {
+  canEditPost,
+  enforceCanPublish,
+  isAdminOrEditorField,
+  isLoggedIn,
+  hideFromAnonymousWhenPasswordProtected,
+  postPasswordRead,
+  postsReadAccess,
+} from '../access'
 import { generatePreviewPath } from '../utilities/generatePreviewPath'
-
-const publishedOrLoggedIn: Access = ({ req: { user } }) => {
-  if (user) return true
-
-  return {
-    _status: {
-      equals: 'published',
-    },
-  }
-}
-
-function slugify(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/\p{M}+/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-}
+import { slugify } from '../utilities/slugify'
+import { redirectOnPathChange } from '../utilities/slugRedirects'
 
 async function slugTaken(
   req: PayloadRequest,
@@ -38,6 +30,8 @@ async function slugTaken(
     depth: 0,
     limit: 1,
     overrideAccess: true,
+    // A trashed post still holds its slug (unique index), as in WordPress.
+    trash: true,
     where,
   }
   const [published, drafts] = await Promise.all([
@@ -78,9 +72,14 @@ function previewPathFor(doc: { id?: unknown; slug?: unknown } | null | undefined
 
 export const Posts: CollectionConfig = {
   slug: 'posts',
+  trash: true,
+  labels: { plural: 'All Posts', singular: 'Post' },
   admin: {
+    group: 'Posts',
+    description: 'Write and manage the posts on your site. Drafts stay private until published.',
+    listSearchableFields: ['title', 'slug', 'excerpt'],
     useAsTitle: 'title',
-    defaultColumns: ['title', 'category', 'author', '_status', 'publishedAt'],
+    defaultColumns: ['title', 'author', 'categories', 'tags', '_status', 'publishedAt'],
     livePreview: {
       url: ({ data }) => previewPathFor(data),
       openByDefault: true,
@@ -88,13 +87,32 @@ export const Posts: CollectionConfig = {
     preview: (data) => previewPathFor(data),
   },
   access: {
-    read: publishedOrLoggedIn,
+    read: postsReadAccess,
+    create: isLoggedIn,
+    update: canEditPost,
+    delete: canEditPost,
+  },
+  hooks: {
+    afterChange: [redirectOnPathChange('posts')],
+    beforeChange: [enforceCanPublish('post')],
+    // Permanently deleting a post removes its comments first (comments.post is NOT NULL); trashing keeps them.
+    beforeDelete: [
+      async ({ id, req }) => {
+        await req.payload.delete({
+          collection: 'comments',
+          overrideAccess: true,
+          req,
+          where: { post: { equals: id } },
+        })
+      },
+    ],
   },
   versions: {
     drafts: {
       autosave: {
         interval: 100,
       },
+      schedulePublish: true,
     },
   },
   fields: [
@@ -113,10 +131,12 @@ export const Posts: CollectionConfig = {
       label: 'Body',
       type: 'blocks',
       blocks: postBlocks,
+      access: { read: hideFromAnonymousWhenPasswordProtected },
     },
     {
       name: 'content',
       type: 'richText',
+      access: { read: hideFromAnonymousWhenPasswordProtected },
       admin: {
         hidden: true,
       },
@@ -132,13 +152,65 @@ export const Posts: CollectionConfig = {
     },
     {
       name: 'author',
-      type: 'text',
+      type: 'relationship',
+      relationTo: 'users',
+      defaultValue: ({ user }: { user?: { id?: number | string } | null }) => user?.id,
+      access: {
+        update: isAdminOrEditorField,
+      },
       admin: {
         position: 'sidebar',
       },
     },
     {
+      name: 'sticky',
+      index: true,
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+        description: 'Stick to the top of the blog',
+      },
+    },
+    {
+      name: 'allowComments',
+      label: 'Allow comments',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: {
+        position: 'sidebar',
+        description: 'Visitors can comment (also requires comments enabled in Site settings > Discussion).',
+      },
+    },
+    {
+      name: 'visibility',
+      index: true,
+      type: 'select',
+      defaultValue: 'public',
+      options: [
+        { label: 'Public', value: 'public' },
+        { label: 'Private (logged-in users only)', value: 'private' },
+        { label: 'Password protected', value: 'password' },
+      ],
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'password',
+      type: 'text',
+      access: {
+        read: postPasswordRead,
+      },
+      admin: {
+        position: 'sidebar',
+        condition: (data) => data?.visibility === 'password',
+        description: 'Visitors must enter this to read the post.',
+      },
+    },
+    {
       name: 'publishedAt',
+      index: true,
       type: 'date',
       admin: {
         position: 'sidebar',
@@ -148,9 +220,19 @@ export const Posts: CollectionConfig = {
       },
     },
     {
-      name: 'category',
+      name: 'categories',
       type: 'relationship',
       relationTo: 'categories',
+      hasMany: true,
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'tags',
+      type: 'relationship',
+      relationTo: 'tags',
+      hasMany: true,
       admin: {
         position: 'sidebar',
       },

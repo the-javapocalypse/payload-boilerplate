@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # package.json engines: ^22.23.5 || ^24.22.3 || >=26.13.1. Latest 22.x satisfies it.
+          node-version: 22.x
+          cache: npm
+
+      - run: npm ci
+
+      - name: Theme registry is up to date
+        run: |
+          npm run themes:sync
+          git diff --exit-code -- src/themes/registry.generated.ts src/themes/registry.manifests.generated.ts src/themes/registry.styles.generated.ts
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit and integration tests
+        # Uses a throwaway SQLite file under the OS temp dir (see vitest.config.mts).
+        run: npm run test:int
+
+      - name: Create .env for the app
+        run: |
+          cp .env.example .env
+          sed -i "s|^DATABASE_URL=.*|DATABASE_URL=file:./ci.db|" .env
+          sed -i "s|^PAYLOAD_SECRET=.*|PAYLOAD_SECRET=$(openssl rand -hex 32)|" .env
+          sed -i "s|^PREVIEW_SECRET=.*|PREVIEW_SECRET=$(openssl rand -hex 32)|" .env
+
+      - name: Migrate database (fresh ci.db)
+        # e2e globalSetup reads DATABASE_URL from .env (dotenv) to create the shared test user and log in once.
+        run: npm run migrate
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E tests
+        # playwright.config.ts starts `npm run start` when CI is set, and uses the bundled chromium.
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

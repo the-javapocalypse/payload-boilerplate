@@ -1,0 +1,8 @@
+# SEO: feeds, sitemap, robots, redirects
+
+- `/feed.xml` and `/category/<slug>/feed.xml`: RSS 2.0 route handlers (`src/frontend/data/seo.ts`). Latest N published, non-private posts (N = Reading "Posts per page", else 20). Password posts show the title only.
+- `src/app/sitemap.ts`, `src/app/robots.ts`: dynamic (`force-dynamic`). Sitemap: home, public posts, published pages (nested paths), archives that have posts. Site settings > Reading > "Discourage search engines" makes robots disallow `/` and adds `noindex` in the root layout.
+- Redirects: `@payloadcms/plugin-redirects` pinned to 3.94.2 (peer: payload 3.94.2 only), configured in `src/payload.config.ts` (posts + pages, types 301/302, admin group Site, admin/editor access only). `src/proxy.ts` (Next 16 name for middleware, Node runtime) fetches `/next/redirects` (JSON map, `unstable_cache` with tag `redirects`, 60s safety TTL, cleared by the redirects collection hooks) and keeps it 5s in memory. It skips `/admin`, `/api`, `/_next`, `/next/` and any path containing a dot. Fails open.
+- Auto redirects: `redirectOnPathChange` (`src/utilities/slugRedirects.ts`) on posts and pages creates a reference redirect from the old URL when a published doc's URL changes, retargets custom redirects that pointed at the old URL, and deletes redirects whose source is now live (no loops).
+
+Upgrade risks: the plugin's `redirects` field names (`from`, `to.type/url/reference`, `type`) are read directly in `src/utilities/redirects.ts`; proxy-based redirects depend on the Next 16 `proxy.ts` convention; edits made outside the Next server (scripts, direct DB) reach the proxy only after the 60s cache expiry.

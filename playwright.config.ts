@@ -11,6 +11,8 @@ import 'dotenv/config'
  */
 export default defineConfig({
   testDir: './tests/e2e',
+  globalSetup: './tests/helpers/globalSetup.ts',
+  globalTeardown: './tests/helpers/globalTeardown.ts',
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
@@ -18,11 +20,11 @@ export default defineConfig({
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
-    // baseURL: 'http://localhost:3000',
+    baseURL: 'http://localhost:3000',
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
@@ -30,12 +32,30 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], channel: 'chromium' },
+      testIgnore: /(themes-admin|cache)\.e2e\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        // Locally use the system Chrome (Playwright's own Chromium is not downloaded).
+        // CI installs chromium and sets nothing, so the bundled build is used. Override with PW_CHANNEL.
+        channel: process.env.PW_CHANNEL ?? (process.env.CI ? undefined : 'chrome'),
+      },
+    },
+    {
+      // Switches the site's active theme and edits the site title, so these run alone after every other spec has finished.
+      name: 'themes-admin',
+      testMatch: /(themes-admin|cache)\.e2e\.spec\.ts/,
+      dependencies: ['chromium'],
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: process.env.PW_CHANNEL ?? (process.env.CI ? undefined : 'chrome'),
+      },
     },
   ],
   webServer: {
-    command: 'pnpm dev',
+    // Reuses a server already on :3000 (local dev). CI builds first, so it runs the production server.
+    command: process.env.CI ? 'npm run start' : 'npm run dev',
     reuseExistingServer: true,
     url: 'http://localhost:3000',
+    timeout: 120_000,
   },
 })

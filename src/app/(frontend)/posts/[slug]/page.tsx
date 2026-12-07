@@ -1,60 +1,26 @@
-import { convertLexicalToPlaintext } from '@payloadcms/richtext-lexical/plaintext'
-import { payloadEditable, VisualEditing } from '@payload-inline-visual-editor/react'
 import type { Metadata } from 'next'
-import { draftMode } from 'next/headers'
+import { cookies, draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
-import { getPayload, type Payload } from 'payload'
+import { getPayload } from 'payload'
 import React from 'react'
 
+import { submitCommentAction } from '@/frontend/comments/actions'
+import { loadChrome } from '@/frontend/data/chrome'
+import { loadComments, type CommentThread } from '@/frontend/data/comments'
+import { getCurrentUser } from '@/frontend/data/currentUser'
+import { firstSearchParam } from '@/frontend/data/pages'
+import { isLoggedIn, readingTime, resolvePost } from '@/frontend/data/posts'
+import { PreviewTools } from '@/frontend/PreviewTools'
 import config from '@/payload.config'
-import type { Media, Post } from '@/payload-types'
-import { ArticleBody } from '../ArticleBody'
-import { RenderLayout } from '../blocks/RenderLayout'
-import { RefreshRouteOnSave } from '../RefreshRouteOnSave'
+import { siteConfig } from '@/site.config'
+import { getActiveTheme } from '@/themes/resolve'
+import { authorName } from '@/utilities/authorName'
+import { formatDate } from '@/utilities/formatDate'
+import { mediaImage } from '@/utilities/mediaSize'
+import { postUnlockCookieName, verifyPostUnlock } from '@/utilities/postPassword'
+import { termNames } from '@/utilities/taxonomy'
 
-function categoryName(category: Post['category']): string | null {
-  if (!category || typeof category === 'number') return null
-  return category.name
-}
-
-function mediaImage(media: number | Media | null | undefined): { alt: string; url: string } | null {
-  if (!media || typeof media === 'number' || !media.url) return null
-  return { alt: media.alt, url: media.url }
-}
-
-function formatDate(value: string | null | undefined): string | null {
-  if (!value) return null
-
-  return new Date(value).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
-function readingTime(post: Post): string | null {
-  const parts: string[] = []
-  const layout = post.layout ?? []
-
-  if (layout.length) {
-    for (const block of layout) {
-      if (block.blockType === 'text' && block.content) {
-        parts.push(convertLexicalToPlaintext({ data: block.content }))
-      }
-    }
-  } else if (post.content) {
-    parts.push(convertLexicalToPlaintext({ data: post.content }))
-  }
-
-  const words = parts.join(' ').trim().split(/\s+/).filter(Boolean).length
-  if (!words) return null
-
-  return `${Math.max(1, Math.round(words / 200))} min`
-}
-
-function serverURL(): string {
-  return process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'
-}
+import { unlockPost } from './actions'
 
 type Args = {
   params: Promise<{
@@ -62,71 +28,18 @@ type Args = {
   }>
   searchParams: Promise<{
     id?: string | string[]
+    locked?: string | string[]
+    replyTo?: string | string[]
   }>
 }
 
-function firstSearchParam(value: string | string[] | undefined): string | null {
-  const raw = Array.isArray(value) ? value[0] : value
-  if (!raw || !/^\d+$/.test(raw)) return null
-  return raw
-}
-
-async function findPost(slug: string, payload: Payload, isDraft: boolean): Promise<Post | undefined> {
-  const posts = await payload.find({
-    collection: 'posts',
-    depth: 1,
-    draft: isDraft,
-    limit: 1,
-    where: isDraft
-      ? {
-          slug: {
-            equals: slug,
-          },
-        }
-      : {
-          and: [
-            {
-              slug: {
-                equals: slug,
-              },
-            },
-            {
-              _status: {
-                equals: 'published',
-              },
-            },
-          ],
-        },
-  })
-
-  return posts.docs[0]
-}
-
-async function findDraftById(id: string, payload: Payload): Promise<Post | undefined> {
-  const posts = await payload.find({
-    collection: 'posts',
-    depth: 1,
-    draft: true,
-    limit: 1,
-    where: {
-      id: {
-        equals: Number(id),
-      },
-    },
-  })
-
-  return posts.docs[0]
-}
-
-async function resolvePost(
-  slug: string,
-  id: string | null,
-  payload: Payload,
-  isDraft: boolean,
-): Promise<Post | undefined> {
-  const bySlug = await findPost(slug, payload, isDraft)
-  if (bySlug || !isDraft || !id) return bySlug
-  return findDraftById(id, payload)
+function findThread(threads: CommentThread[], id: number): CommentThread | null {
+  for (const thread of threads) {
+    if (thread.id === id) return thread
+    const nested = findThread(thread.children, id)
+    if (nested) return nested
+  }
+  return null
 }
 
 export async function generateMetadata({ params, searchParams }: Args): Promise<Metadata> {
@@ -135,15 +48,17 @@ export async function generateMetadata({ params, searchParams }: Args): Promise<
   const { isEnabled: isDraft } = await draftMode()
   const payloadConfig = await config
   const payload = await getPayload({ config: payloadConfig })
-  const post = await resolvePost(slug, firstSearchParam(id), payload, isDraft)
+  const loggedIn = await isLoggedIn()
+  const post = await resolvePost(slug, firstSearchParam(id), payload, isDraft, loggedIn)
 
   if (!post) {
-    return { title: 'Out Of Office' }
+    return { title: siteConfig.name }
   }
 
   const title = post.meta?.title || post.title
-  const description = post.meta?.description || post.excerpt || undefined
-  const image = mediaImage(post.meta?.image)
+  const gated = post.visibility === 'password' && !isDraft && !loggedIn
+  const description = gated ? undefined : post.meta?.description || post.excerpt || undefined
+  const image = mediaImage(post.meta?.image, 'og')
 
   return {
     title,
@@ -151,76 +66,106 @@ export async function generateMetadata({ params, searchParams }: Args): Promise<
     openGraph: {
       title,
       description,
-      images: image ? [{ url: image.url, alt: image.alt }] : undefined,
+      images: image && !gated ? [{ url: image.url, alt: image.alt }] : undefined,
     },
   }
 }
 
 export default async function PostPage({ params, searchParams }: Args) {
   const { slug } = await params
-  const { id } = await searchParams
+  const { id, locked, replyTo } = await searchParams
   const { isEnabled: isDraft } = await draftMode()
   const payloadConfig = await config
   const payload = await getPayload({ config: payloadConfig })
-  const post = await resolvePost(slug, firstSearchParam(id), payload, isDraft)
+  const loggedIn = await isLoggedIn()
+  const post = await resolvePost(slug, firstSearchParam(id), payload, isDraft, loggedIn)
+  const theme = await getActiveTheme()
+  const { blocks } = theme
+  const { single: Single } = theme.templates
+  const { settings } = await loadChrome()
+
+  const empty = {
+    author: '',
+    blocks,
+    categories: '',
+    date: null,
+    hero: null,
+    isDraft,
+    readingTime: null,
+    settings,
+  }
 
   if (!post) {
     if (!isDraft) notFound()
 
     return (
-      <article className="article">
-        <RefreshRouteOnSave />
-        <VisualEditing draft={isDraft} serverURL={serverURL()} />
-        <h1>Draft preview</h1>
-        <p className="dek">Start typing a title to see your post here.</p>
-      </article>
+      <>
+        <PreviewTools isDraft visualEditing />
+        <Single {...empty} post={null} />
+      </>
     )
   }
 
-  const date = formatDate(post.publishedAt)
-  const minutes = readingTime(post)
-  const category = categoryName(post.category)
-  const hero = mediaImage(post.hero)
-  const layout = post.layout ?? []
+  if (post.visibility === 'password' && !isDraft && !loggedIn) {
+    const cookie = (await cookies()).get(postUnlockCookieName(post.id))?.value
+    if (!verifyPostUnlock(post.id, post.password ?? '', cookie)) {
+      return (
+        <Single
+          {...empty}
+          locked={{ action: unlockPost.bind(null, post.id, post.slug), failed: Boolean(locked) }}
+          post={post}
+        />
+      )
+    }
+  }
+
+  let commentsSlot: React.ReactNode = null
+  if (!isDraft && theme.definition.supports.comments) {
+    const data = await loadComments({ payload, post, settings })
+    if (data && (data.open || data.count > 0)) {
+      const { comments: Comments } = theme.templates
+      const user = await getCurrentUser()
+      const parent = findThread(data.threads, Number(firstSearchParam(replyTo)))
+      const postPath = `/posts/${encodeURIComponent(post.slug)}`
+      commentsSlot = (
+        <Comments
+          closedMessage={data.closedMessage}
+          count={data.count}
+          form={{
+            action: submitCommentAction,
+            loggedInAs: user ? user.displayName || user.email.split('@')[0] : null,
+            parentId: parent?.id ?? null,
+            parentName: parent?.authorName ?? null,
+            postId: post.id,
+            requireNameEmail: data.settings.requireNameEmail,
+            token: data.token,
+          }}
+          formatDate={(iso) => formatDate(iso, settings) ?? ''}
+          open={data.open}
+          postPath={postPath}
+          postTitle={post.title}
+          settings={data.settings}
+          threads={data.threads}
+        />
+      )
+    }
+  }
 
   return (
-    <article className="article" {...payloadEditable.scope({ collection: 'posts', id: post.id })}>
-      {isDraft ? <RefreshRouteOnSave /> : null}
-      <VisualEditing draft={isDraft} serverURL={serverURL()} />
-      <h1 {...payloadEditable('title')}>{post.title}</h1>
-      <p className="meta-line">
-        {date ? <time dateTime={post.publishedAt ?? undefined}>{date}</time> : <span>Unpublished</span>}
-        {category ? <span className="kicker">{category}</span> : null}
-        <span {...payloadEditable('author')}>{post.author || 'Out Of Office'}</span>
-        <span>{minutes || '1 min'}</span>
-      </p>
-      {post.excerpt ? (
-        <p className="dek" {...payloadEditable('excerpt')}>
-          {post.excerpt}
-        </p>
-      ) : isDraft ? (
-        <p className="dek" {...payloadEditable('excerpt')}>
-          Standfirst
-        </p>
-      ) : null}
-      {layout.length ? (
-        <RenderLayout layout={layout} />
-      ) : post.content ? (
-        <div {...payloadEditable('content')}>
-          <ArticleBody data={post.content} />
-        </div>
-      ) : isDraft ? (
-        <div {...payloadEditable.container('layout')}>
-          <p className="dek">Body</p>
-        </div>
-      ) : null}
-      {hero ? (
-        <img alt={hero.alt} className="hero" src={hero.url} {...payloadEditable('hero')} />
-      ) : isDraft ? (
-        <p className="hero-empty" {...payloadEditable('hero')}>
-          Hero image
-        </p>
-      ) : null}
-    </article>
+    <>
+      <PreviewTools isDraft={isDraft} visualEditing />
+      <Single
+        commentsSlot={commentsSlot}
+        author={authorName(post.author) || siteConfig.name}
+        blocks={blocks}
+        categories={termNames(post.categories)}
+        date={formatDate(post.publishedAt, settings)}
+        hero={mediaImage(post.hero, 'large')}
+        isDraft={isDraft}
+        post={post}
+        readingTime={readingTime(post)}
+        settings={settings}
+      />
+    </>
   )
 }

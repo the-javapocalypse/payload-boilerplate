@@ -1,6 +1,9 @@
+/**
+ * Preview URLs carry only the target path. `/next/preview` authenticates the logged-in user itself
+ * (see that route), so no secret is placed in iframe or address-bar URLs.
+ */
 type PreviewSearchParams = {
   path: string
-  previewSecret: string
 }
 
 function previewDocumentPath(slug: string | null | undefined, id?: number | string | null): string {
@@ -16,7 +19,6 @@ export function generatePreviewPath(
 ): string {
   const params = new URLSearchParams({
     path: previewDocumentPath(slug, id),
-    previewSecret: process.env.PREVIEW_SECRET || '',
   } satisfies PreviewSearchParams)
 
   return `/next/preview?${params.toString()}`
@@ -25,7 +27,22 @@ export function generatePreviewPath(
 export function generateHomePreviewPath(): string {
   const params = new URLSearchParams({
     path: '/',
-    previewSecret: process.env.PREVIEW_SECRET || '',
+  } satisfies PreviewSearchParams)
+
+  return `/next/preview?${params.toString()}`
+}
+
+/** Preview URL for a page. An empty path uses `/untitled`; a known id is appended as `?id=` for the draft fallback. */
+export function generatePagePreviewPath(
+  path: string | null | undefined,
+  id?: number | string | null,
+): string {
+  const trimmed = typeof path === 'string' ? path.trim() : ''
+  const base = trimmed && trimmed !== '/' ? (trimmed.startsWith('/') ? trimmed : `/${trimmed}`) : '/untitled'
+  const withId =
+    id === null || id === undefined || id === '' ? base : `${base}?id=${encodeURIComponent(String(id))}`
+  const params = new URLSearchParams({
+    path: withId,
   } satisfies PreviewSearchParams)
 
   return `/next/preview?${params.toString()}`

@@ -31,7 +31,11 @@ import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 }
 import { VisualEditorController as VisualEditorController_3a8e3d5bdeeaec64e402b668680114ed } from 'payload-inline-visual-editor/client'
 import { PresetAdminComponentPreview as PresetAdminComponentPreview_f0a4a6f21f15d606fa328a5e35f17d11 } from '@focus-reactive/payload-plugin-presets/client'
 import { PresetAdminComponentCellWrapper as PresetAdminComponentCellWrapper_f0a4a6f21f15d606fa328a5e35f17d11 } from '@focus-reactive/payload-plugin-presets/client'
+import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { MenuRowLabel as MenuRowLabel_babf681b5e842d0292c15c3b8621b615 } from '@extantape/payload-plugin-menu/client'
+import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { ThemesRedirect as ThemesRedirect_a5d34594a3da9594e5bcbcb531e9d543 } from '../../../admin/themes/ThemesRedirect'
 import { default as default_ec977e983c757d6185686bf30205fce9 } from '@kilivi/payloadcms-theme-management/fields/AppearancePreviewField'
 import { default as default_8f2883114fa2e4186f7d5253bf815ddc } from '@kilivi/payloadcms-theme-management/fields/ThemePreviewField'
 import { default as default_48001663b65131ccddf4637eb5f6fccf } from '@kilivi/payloadcms-theme-management/fields/ThemeColorPickerField'
@@ -40,6 +44,8 @@ import { default as default_4a31d3b5968252752c28cf837f7ce198 } from '@kilivi/pay
 import { default as default_72023a29db4abb7a4753cdfae25e3ec4 } from '@kilivi/payloadcms-theme-management/fields/FontSelectField'
 import { default as default_e2abde10c4de2c0fa041710fd8f00c3b } from '@kilivi/payloadcms-theme-management/fields/StylePresetField'
 import { default as default_c0e58144b6360d2782757f2b62063fc5 } from '@kilivi/payloadcms-theme-management/fields/ThemePresetImportField'
+import { Dashboard as Dashboard_f4c94eb62e7d955ed6fcc34236a39620 } from '../../../admin/dashboard/Dashboard'
+import { ThemesView as ThemesView_229b7e18f26ed90d270dd77f50b04da8 } from '../../../admin/themes/ThemesView'
 import { VisualEditorView as VisualEditorView_0dcc31907b7bffb0624a38194b3c7196 } from 'payload-inline-visual-editor/rsc'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -78,7 +84,11 @@ export const importMap = {
   "payload-inline-visual-editor/client#VisualEditorController": VisualEditorController_3a8e3d5bdeeaec64e402b668680114ed,
   "@focus-reactive/payload-plugin-presets/client#PresetAdminComponentPreview": PresetAdminComponentPreview_f0a4a6f21f15d606fa328a5e35f17d11,
   "@focus-reactive/payload-plugin-presets/client#PresetAdminComponentCellWrapper": PresetAdminComponentCellWrapper_f0a4a6f21f15d606fa328a5e35f17d11,
+  "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@extantape/payload-plugin-menu/client#MenuRowLabel": MenuRowLabel_babf681b5e842d0292c15c3b8621b615,
+  "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
+  "/admin/themes/ThemesRedirect#ThemesRedirect": ThemesRedirect_a5d34594a3da9594e5bcbcb531e9d543,
   "@kilivi/payloadcms-theme-management/fields/AppearancePreviewField#default": default_ec977e983c757d6185686bf30205fce9,
   "@kilivi/payloadcms-theme-management/fields/ThemePreviewField#default": default_8f2883114fa2e4186f7d5253bf815ddc,
   "@kilivi/payloadcms-theme-management/fields/ThemeColorPickerField#default": default_48001663b65131ccddf4637eb5f6fccf,
@@ -87,6 +97,8 @@ export const importMap = {
   "@kilivi/payloadcms-theme-management/fields/FontSelectField#default": default_72023a29db4abb7a4753cdfae25e3ec4,
   "@kilivi/payloadcms-theme-management/fields/StylePresetField#default": default_e2abde10c4de2c0fa041710fd8f00c3b,
   "@kilivi/payloadcms-theme-management/fields/ThemePresetImportField#default": default_c0e58144b6360d2782757f2b62063fc5,
+  "/admin/dashboard/Dashboard#Dashboard": Dashboard_f4c94eb62e7d955ed6fcc34236a39620,
+  "/admin/themes/ThemesView#ThemesView": ThemesView_229b7e18f26ed90d270dd77f50b04da8,
   "payload-inline-visual-editor/rsc#VisualEditorView": VisualEditorView_0dcc31907b7bffb0624a38194b3c7196,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

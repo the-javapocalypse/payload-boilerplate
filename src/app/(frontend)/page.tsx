@@ -1,106 +1,64 @@
 import { draftMode } from 'next/headers'
-import { getPayload } from 'payload'
+import { permanentRedirect } from 'next/navigation'
 import React from 'react'
 
-import config from '@/payload.config'
-import type { Post } from '@/payload-types'
-import { RefreshRouteOnSave } from './posts/RefreshRouteOnSave'
-
-function categoryName(category: Post['category']): string | null {
-  if (!category || typeof category === 'number') return null
-  return category.name
-}
-
-function formatDate(value: string | null | undefined): string | null {
-  if (!value) return null
-
-  return new Date(value).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
+import { PreviewTools } from '@/frontend/PreviewTools'
+import { loadChrome } from '@/frontend/data/chrome'
+import { findPageById } from '@/frontend/data/pages'
+import { loadPostsIndex } from '@/frontend/data/posts'
+import { buildPagination, legacyFilterRedirect, pageHref } from '@/utilities/archives'
+import { pageIdOf } from '@/utilities/pages'
+import { mediaImage } from '@/utilities/mediaSize'
+import { getActiveTheme, renderPageTemplate } from '@/themes/resolve'
 
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string }>
+  searchParams: Promise<{ category?: string; tag?: string }>
 }) {
   const { isEnabled: isDraft } = await draftMode()
-  const { category: categorySlug } = await searchParams
-  const payloadConfig = await config
-  const payload = await getPayload({ config: payloadConfig })
-  const matchedCategory = categorySlug
-    ? (
-        await payload.find({
-          collection: 'categories',
-          limit: 1,
-          where: {
-            slug: {
-              equals: categorySlug,
-            },
-          },
-        })
-      ).docs[0]
-    : null
-  const settings = await payload.findGlobal({
-    slug: 'site-settings',
-  })
-  const siteTitle =
-    typeof settings.siteTitle === 'string' && settings.siteTitle.trim()
-      ? settings.siteTitle
-      : 'Out Of Office'
-  const posts = await payload.find({
-    collection: 'posts',
-    depth: 1,
-    limit: 20,
-    sort: '-publishedAt',
-    where: matchedCategory
-      ? {
-          and: [
-            {
-              _status: {
-                equals: 'published',
-              },
-            },
-            {
-              category: {
-                equals: matchedCategory.id,
-              },
-            },
-          ],
-        }
-      : {
-          _status: {
-            equals: 'published',
-          },
-        },
-  })
+  const { category, tag } = await searchParams
+  // Old filter URLs (`/?category=x`) moved to the archive routes.
+  const redirectTo = legacyFilterRedirect({ category, tag })
+  if (redirectTo) permanentRedirect(redirectTo)
+  const { chrome, payload, settings } = await loadChrome()
+  const theme = await getActiveTheme()
+  const { blocks } = theme
+
+  if (settings.homepageDisplays === 'staticPage') {
+    const homepageId = pageIdOf(settings.homepage)
+    const page = homepageId === null ? undefined : await findPageById(homepageId, payload, isDraft)
+    // A missing or unpublished homepage falls back to the post list instead of a 404.
+    if (page) {
+      return (
+        <>
+          <PreviewTools isDraft={isDraft} visualEditing />
+          {renderPageTemplate(theme, page.template, {
+            blocks,
+            hero: mediaImage(page.hero),
+            isDraft,
+            page,
+          })}
+        </>
+      )
+    }
+  }
+
+  const posts = await loadPostsIndex({ payload, settings })
+  const pagination = buildPagination(posts.page, posts.totalPages, (n) => pageHref('/', n))
+  const { home: Home } = theme.templates
 
   return (
-    <div className="index">
-      {isDraft ? <RefreshRouteOnSave /> : null}
-      <h1 className="index-title">
-        <a href="/">{siteTitle}</a>
-      </h1>
-      <section className="index-list">
-        {posts.docs.map((post) => {
-          const date = formatDate(post.publishedAt)
-          const category = categoryName(post.category)
-
-          return (
-            <a className="index-item" href={`/posts/${post.slug}`} key={post.id}>
-              <h2>{post.title}</h2>
-              <p className="index-byline">
-                {date ? <time dateTime={post.publishedAt ?? undefined}>{date}</time> : null}
-                {date && category ? <span aria-hidden="true"> · </span> : null}
-                {category ? <span className="kicker">{category}</span> : null}
-              </p>
-              {post.excerpt ? <p>{post.excerpt}</p> : null}
-            </a>
-          )
-        })}
-      </section>
-    </div>
+    <>
+      <PreviewTools isDraft={isDraft} />
+      <Home
+        blocks={blocks}
+        heading={{ href: '/', text: chrome.siteTitle }}
+        isDraft={isDraft}
+        pagination={pagination.totalPages > 1 ? pagination : null}
+        posts={posts.docs}
+        settings={settings}
+      />
+    </>
   )
 }

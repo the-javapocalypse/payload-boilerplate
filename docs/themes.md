@@ -1,0 +1,213 @@
+# Writing a theme
+
+Themes work like WordPress themes. Two layers:
+
+- **Theme = code.** Templates, components and CSS in `src/themes/<slug>/`. Switching theme swaps the markup and layout of the public site.
+- **Appearance = data.** Colours, fonts, navbar and footer style, edited in the admin (Appearance, powered by `@kilivi/payloadcms-theme-management`). A theme never owns these; it can only suggest defaults.
+
+Themes never load data and never change the database schema. Core loads posts, pages and chrome and hands every template typed props. Route files under `src/app/(frontend)` are thin loaders that call the resolved theme's templates.
+
+## Folder layout
+
+```
+src/themes/
+  contract.ts                 defineTheme() and every prop type
+  resolveTheme.ts             pure child -> parent -> base resolution
+  resolve.ts                  getActiveTheme() (cached per request)
+  manifests.ts                pageTemplateOptions() / themeOptions() over manifests (no React)
+  registry.manifests.generated.ts GENERATED: slug -> manifest (metadata only; Payload config safe)
+  registry.generated.ts       GENERATED: slug -> full theme (manifest + components; frontend only)
+  registry.styles.generated.ts GENERATED: imports every styles.css
+  base/                       minimal parent of every theme
+  twentyfive/                 645px reading column, only adds styles.css
+  magazine/                   editorial demo theme (layout, home, single, block, page template)
+    manifest.ts               pure metadata (defineThemeManifest): NO React/component imports
+    theme.tsx                 components (default export of defineTheme(manifest, {...}))
+    Layout.tsx  blocks.tsx  templates/*.tsx  styles.css
+public/themes/<slug>/screenshot.png   800x600 card image
+```
+
+The folder name is the slug. A theme has two files: `manifest.ts` (pure data) and `theme.ts` or `theme.tsx` (components, imports its manifest).
+
+**Why two files:** components import `@/payload.config` (e.g. the form block), and the config imports collections and globals that need theme metadata (page template options, the theme select, admin endpoints). If those read the component registry, the import cycle breaks at load time. So the Payload config, collections, globals, endpoints and admin views may only import `registry.manifests.generated.ts` / `manifests.ts`; only the frontend imports `registry.generated.ts`. A unit test guards this: `manifest.ts` must not import React, components or the config.
+
+## Contract reference
+
+`defineThemeManifest({...})` takes a `ThemeManifest` and `defineTheme(manifest, { Layout, blocks, templates })` takes the components (`src/themes/contract.ts`). Manifest fields:
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `slug` | `string` | Must equal the folder name. |
+| `name`, `description`, `version` | `string` | Shown in Appearance > Themes. |
+| `parent` | `string?` | Parent slug. Anything you omit falls back to it, then to `base`. |
+| `screenshot` | `string` | Public path, `/themes/<slug>/screenshot.png`. |
+| `supports` | `{ comments: boolean; sidebar: boolean; menus: ('header' \| 'footer')[]; search?: boolean }` | Declares capabilities. `search` shows the header search form (`<SearchForm>` from `base/SearchForm`); default false, inherited from the parent when unset. |
+| `Layout` | `ComponentType<LayoutProps>?` | Replaces the chrome (header, `<main>`, footer). |
+| `templates` | see below | Per-template overrides. |
+| `blocks` | `{ [blockType]?: BlockComponent }` | Per-block renderer overrides. |
+| `appearanceDefaults` | `Record<string, unknown>?` | Recommended Appearance values, applied with the "Apply recommended appearance" button. |
+| `options` | `Field[]?` | Payload fields for theme options, stored in JSON keyed by slug (no migration). |
+
+`templates`:
+
+| Key | Props | Used for |
+| --- | --- | --- |
+| `home` | `HomeTemplateProps` | Blog index: `/`, `/page/<n>`, and the posts page (plus `/page/<n>`) when Reading uses a static homepage. |
+| `archive` | `ArchiveTemplateProps` | `/category/<slug>`, `/tag/<slug>`, `/author/<slug>`, `/<yyyy>/<mm>`, each with `/page/<n>`. |
+| `search` | `SearchTemplateProps` | `/search?q=` (posts and pages, `&page=<n>`). |
+| `single` | `SingleTemplateProps` | One post. |
+| `comments` | `CommentsTemplateProps` | The comments section under a post (threaded list + form). Rendered by core into `single`'s `commentsSlot` when the active theme `supports.comments`. |
+| `page` | `PageTemplateProps` | Fallback for a page whose template key is unknown. |
+| `pageTemplates` | `Record<string, { label, component }>` | Selectable page templates (stored key -> entry). |
+| `notFound` | `NotFoundTemplateProps` | 404. |
+
+### Props
+
+- `LayoutProps`: `children` plus `ChromeProps`: `siteTitle`, `tagline`, `logo ({ url, alt } | null)`, `headerMenu`, `footerMenu` (resolved menus, render with `base/SiteNav`), `footerText`, `showAdminLink`, `adminPath`, `showTaglineInHeader`, `language`.
+- Every template gets `blocks` (the resolved renderers, pass to `RenderLayout`) and `isDraft`.
+- `HomeTemplateProps`: `heading { href, text }`, `posts` (sorted, sticky first), `pagination` (`Pagination | null`), `settings`.
+- `ArchiveTemplateProps`: `kind` (`category | tag | author | date`), `label` ("Category", "Tag", "Author", "Month"), `title` (term name: render it as the visible `h1`), `description?` (category description or author bio), `author?` (`{ name, bio, avatar, slug }`, public fields only), `posts`, `pagination`, `settings`. Visibility is already applied: private posts are hidden from anonymous visitors, password posts arrive with `visibility: 'password'` (label them "Protected: ..." and skip the excerpt), trashed posts never appear.
+- `SearchTemplateProps`: `query` (empty means show only the form), `results` (`SearchResult[]`: `{ id, type: 'post' | 'page', title, href, excerpt, date, protected }`), `totalResults`, `pagination`, `settings`. Render `<SearchForm query={query} />` from `base/SearchForm`.
+- `Pagination`: `{ page, totalPages, prev, next, pages }` where `prev`/`next` are hrefs or null and `pages` is a list of `{ kind: 'page', n, href, current }` and `{ kind: 'gap' }`. Hrefs are canonical (page 1 has no `/page/1`). `base/Pagination` renders `<nav aria-label="Pagination">`; reuse it (it is unstyled, so add `.pagination` CSS) or write your own. `base/PostList` renders the standard `.index-list`.
+- `LayoutProps.showSearch`: true when the resolved theme `supports.search`; render `<SearchForm />` in the header when set.
+- `SingleTemplateProps`: `post | null` (null for an unsaved draft), `author`, `categories`, `date` (formatted or null), `hero` (`ResolvedImage | null`), `readingTime`, `locked?` (password form action; render the form or delegate to `base`).
+- `SingleTemplateProps` also has `commentsSlot?: ReactNode`: the already-rendered `comments` template (null when comments are off for the post, the site, or the theme). Render `{commentsSlot}` after the `<article>`.
+- `CommentsTemplateProps`: `threads` (approved top-level comments, each with nested `children`, oldest first; each has `id`, `authorName`, `authorUrl`, `body`, `createdAt`, never an email), `count`, `open` (false when closed by age) with `closedMessage`, `settings { requireNameEmail, threadDepth }`, `postPath`, `postTitle`, `formatDate(iso)`, and `form`: the props for core's `CommentForm` client component (`<CommentForm {...form} />` from `@/frontend/comments/CommentForm`). Reply links use `ReplyLink` from `@/frontend/comments/ReplyLink` with href `${postPath}?replyTo=<id>#respond` (works without JavaScript). Keep the form's `id="respond"`, the honeypot, and the `name`s; they drive the anti-spam checks. Wrap in a `<section id="comments">` and never use `<header>`/`<footer>` inside (Appearance paints them). `base` ships the markup; a child inherits it and only needs CSS (`.comments`, `.comment-list`, `.comment-children`, `.comment`, `.comment-form`, `.comment-field`, `.comment-submit`).
+- `PageTemplateProps`: `page | null`, `hero`.
+- `BlockProps`: `block`, `dropCap`, `index`, `path` (inline-editor path, e.g. `layout.2`).
+- Images: `mediaImage(media, 'thumbnail' | 'medium' | 'large' | 'og')` from `@/utilities/mediaSize` returns `{ url, alt, width, height }` and falls back to the original file when the size was not generated.
+
+## Parent and child fallback
+
+`resolveTheme` walks child, parent, ..., `base` independently for the layout, each template, each block and the page templates. A child lists only what it changes. Page templates are the union across the chain (child wins on key clashes); an unknown key renders `default`. An unknown active slug renders `base`.
+
+## Block overrides
+
+```tsx
+const PullQuote: BlockComponent<'pullQuote'> = ({ block, path }) => (
+  <blockquote>
+    <p {...payloadEditable(`${path}.quote`)}>{block.quote}</p>
+  </blockquote>
+)
+export default defineTheme({ ..., blocks: { pullQuote: PullQuote } })
+```
+
+Keep the `payloadEditable(path)` attributes: they drive the inline visual editor. Core wraps each block in the editor row markers (`RenderLayout`), so an override cannot break it.
+
+## Page templates
+
+Add entries under `templates.pageTemplates`, e.g. `wide: { label: 'Wide (magazine feature)', component: WidePage }`. The Pages `template` select lists the union across installed themes; a page using a template the active theme lacks renders `default`. Put `data-template="<key>"` on the root for CSS hooks. Base ships `default`, `full-width` and `landing`.
+
+## CSS rules
+
+1. Create `styles.css` in the theme folder. `npm run themes:sync` bundles every theme's CSS, so **every rule must be scoped** under `html[data-site-theme="<slug>"]`. Prefer `:where(html[data-site-theme="<slug>"]) .x` (zero added specificity), as twentyfive and magazine do.
+2. **Never paint `.site-header` or `.site-footer`**: no background, border, border-radius, box-shadow, backdrop-filter. Appearance paints them from `data-navbar-style` / `data-footer-style` (including `!important` rules for dark and full-colour footers). Style `.site-header-inner` / `.site-footer-inner` (padding, flex, max-width) instead. Appearance also paints any bare `header` or `footer` element, so use a `div` for in-article headings blocks.
+3. **Colours and fonts come from variables**, never hardcoded: `--background`, `--foreground`, `--primary`, `--primary-foreground`, `--muted`, `--muted-foreground`, `--card`, `--border`, `--ring`, `--radius`, `--typography-fontFamily`, `--typography-headingFamily`, `--typography-baseFontSize`, `--typography-lineHeight`, `--typography-headingWeight`, `--typography-letterSpacing-*`, `--theme-font-scale`. Fallback values in `var(--x, fallback)` are fine. Derive tints with `color-mix(in srgb, var(--foreground) 16%, transparent)`.
+4. Keep `body` a column flex with `min-height: 100vh` and `main { flex: 1 0 auto }` so the footer sits at the bottom of short pages.
+5. Do not duplicate the light-mode-on-dark-preset fix; core layout handles it.
+
+## Accessibility
+
+Exactly one `h1` per page. On the posts list keep a visually hidden `h1.index-title` whose text is the site title (e2e checks it). Archives and search use a visible `h1.archive-title` with the term name (do not give it the `index-title` class, which themes hide). Keep visible focus styles, provide a skip link when you replace the Layout, and keep link text meaningful.
+
+## appearanceDefaults and options
+
+`appearanceDefaults` mirrors the Appearance document and is applied when an admin clicks "Apply recommended appearance" on the theme card. Only keys that are unset or still at the plugin default are written, so editor choices are never overwritten:
+
+```ts
+appearanceDefaults: {
+  themeConfiguration: {
+    typography: { bodyFont: 'Inter', headingFont: 'Playfair Display', headingWeight: '700', letterSpacing: 'tight' },
+    componentStyles: { navbarStyle: 'minimal', footerStyle: 'standard' },
+  },
+}
+```
+
+`navbarStyle`: solid, transparent, blur, floating, minimal. `footerStyle`: standard, minimal, dark, gradient-top, full-color. Font names come from the plugin's font catalogue.
+
+`options` is a `Field[]` array; values are stored in the `themes` global's JSON field keyed by your slug.
+
+## Registry
+
+After adding, renaming or removing a theme folder run:
+
+```bash
+npm run themes:sync
+```
+
+It rewrites `registry.manifests.generated.ts`, `registry.generated.ts` and `registry.styles.generated.ts` (also runs in `predev` and `prebuild`). Commit them; never hand-edit. If a new slug appears in the `activeTheme` select, run `npm run generate:types` so `payload-types.ts` stays in sync.
+
+## Previewing and activating
+
+Open Appearance > Themes in the admin. Preview opens the site in draft mode with `?theme=<slug>` (only honoured in draft mode, via the `theme-preview` cookie), without changing the live theme. Activate saves `themes.activeTheme`. Activating does not change Appearance; use "Apply recommended appearance" for that.
+
+## Testing checklist
+
+1. `npm run themes:sync && npx tsc --noEmit -p tsconfig.json && npm run lint && npm run test:int`.
+2. With the dev server running and your theme active (or previewed), curl `/`, a post, `/category/<slug>`, `/tag/<slug>`, `/author/<slug>`, `/<yyyy>/<mm>`, `/search?q=x`, a page (all 200) and a missing path (404). `/?category=<slug>` and `/?tag=<slug>` answer 308 to the archive URL.
+3. Screenshots at 1280px and 390px: `npx tsx scripts/screenshots.ts /tmp/shots-mytheme`. Check no horizontal scroll, header/footer full width, one h1, footer at the viewport bottom on a short page.
+4. Regression: switch back to `twentyfive`, shoot to another folder and run `npx tsx scripts/compare-screenshots.ts <before> <after>`; it must report no differences.
+5. Save an 800x600 `public/themes/<slug>/screenshot.png`.
+6. Open a post in the admin inline visual editor and confirm title, hero and blocks are clickable.
+
+## Create a child theme in 5 minutes
+
+1. `mkdir src/themes/mine public/themes/mine`
+2. `src/themes/mine/theme.ts`:
+   ```ts
+   ```ts
+   // manifest.ts
+   import { defineThemeManifest } from '../contract'
+   export default defineThemeManifest({
+     description: 'Twenty Twenty-Five with my tweaks.',
+     name: 'Mine',
+     parent: 'twentyfive',
+     screenshot: '/themes/mine/screenshot.png',
+     slug: 'mine',
+     supports: { comments: false, menus: ['header', 'footer'], sidebar: false },
+     version: '1.0.0',
+   })
+   ```
+   `src/themes/mine/theme.ts`:
+   ```ts
+   import { defineTheme } from '../contract'
+   import manifest from './manifest'
+   export default defineTheme(manifest, { templates: {} })
+   ```
+3. `src/themes/mine/styles.css`:
+   ```css
+   :where(html[data-site-theme="mine"]) .article h1 { letter-spacing: -0.04em; }
+   ```
+4. `npm run themes:sync` (and `npm run generate:types`).
+5. Appearance > Themes > Preview Mine, then Activate.
+
+To change markup, override one template (copy the matching file from `base/templates/`) and list it under `templates`; everything else keeps falling back. See `src/themes/magazine/` for a complete example.
+
+## Forms (form builder)
+
+`@payloadcms/plugin-form-builder` (pinned 3.94.2) provides the Forms and Submissions collections (admin group "Forms"). The `formBlock` body block renders through `FormBlockServer` in `src/frontend/forms/`; base ships the renderer, so every theme inherits it and only needs CSS: `.form-block`, `.form-block-intro`, `.form-block-form`, `.form-block-field`, `.form-block-required`, `.form-block-field-error`, `.form-block-error`, `.form-block-submit`, `.form-block-success`. Keep the hidden `__formId`/`__token` inputs and the `website_url_confirm` honeypot if you ever replace the markup. The server action validates against the form's own field definitions, then applies the honeypot, signed time token (`src/frontend/antispam.ts`, shared with comments) and a DB-backed rate limit (5 per 10 minutes per IP hash). Submissions have no public create access. Upgrade risk: the plugin's field/collection shapes (`forms_blocks_*` tables) change with plugin versions; always pin it to the Payload version and generate a migration.
+
+Email: no email adapter is configured, so Payload logs "No email adapter provided" and the plugin's notification emails are only written to the console. Configure an adapter (`email` in `payload.config.ts`) to actually send them.
+
+## Archive, search and pagination routes (core)
+
+Core owns routing; themes only render. All lists use `queryPosts` in `src/frontend/data/posts.ts` (published only, trashed excluded, private hidden from anonymous visitors, password posts listed, `limit` = Reading "posts per page").
+
+| URL | Notes |
+| --- | --- |
+| `/page/<n>` | Blog index page n (404 with a static homepage; the posts page uses `<path>/page/<n>`). Sticky posts come first, filling the start of page 1. |
+| `/category/<slug>` | Includes posts of child categories (like WordPress). Unknown slug: 404. |
+| `/tag/<slug>` | Unknown slug: 404. |
+| `/author/<slug>` | Uses the user `slug`; public fields only. An author with no visible posts is 404 (like WordPress). |
+| `/<yyyy>/<mm>` | Date archive by `publishedAt`, UTC months. A month with no posts is 404. Month must be two digits. |
+| `/search?q=` | Posts and pages, title/excerpt (pages: SEO description), every term must match, case-insensitive. Body text is not searched. `noindex`. |
+
+Each (except search) accepts `/page/<n>`; search uses `&page=<n>`. `/page/1` and `&page=1` redirect (308) to the canonical URL; an out-of-range page is 404; pages above 1 are `noindex`. `/?category=<slug>` and `/?tag=<slug>` redirect (308) to the archive URLs. Taxonomy menu items link to `/category/<slug>` and `/tag/<slug>`.
+
+Precedence with pages (the `[...slug]` catch-all serves nested pages): the static prefixes `category`, `tag`, `author`, `search`, `page`, `posts` are reserved page slugs at the top level. For `/<yyyy>/<mm>` a published page at exactly that path wins over the date archive; otherwise a valid year/month is the archive, and anything else (e.g. `/about/team`) goes to the page catch-all. `<posts page>/page/<n>` only applies when no real page lives at that full path.
+
+## Embed, Custom HTML and synced pattern blocks
+
+- **Embed (`embed`)**: URL, caption, aspect (16:9, 4:3, 1:1, auto). `src/utilities/embed.ts` allowlists YouTube, Vimeo, Spotify, SoundCloud and CodePen and asks their public oEmbed endpoints (no keys; cached for a day with `unstable_cache`, see `src/frontend/embed.ts`). Provider HTML is never injected: only the `src` of exactly one `<iframe>` is extracted, checked against the provider's iframe host and path (YouTube is rewritten to `youtube-nocookie.com`), and the renderer rebuilds a lazy, titled, `sandbox`ed iframe itself. Any other URL, X/Twitter (its oEmbed is a script, not an iframe) or a failed lookup renders a plain link card (`.embed-card`). Themes style `.block-embed`, `.embed-frame`, `.embed-card`.
+- **Custom HTML (`html`)**: the code is output unfiltered, scripts included, like WordPress' Custom HTML under `unfiltered_html`. **Risk:** anything in it runs on every visitor's page. It is gated by field-level access: only administrators can create or change `code`; editors see it read-only, and an editor's attempt to set or change it is discarded. Editors can still delete the block or reorder it. Treat administrator accounts accordingly and never paste code you do not trust. Presets (Posts > presets) reuse the same block definition, so the same field access applies.
+- **Synced patterns (`reusable-blocks`, admin Posts > Synced patterns)**: a title and a body made of every block except `reusableBlock`, so patterns cannot nest. Administrators and editors manage them; any logged-in user can insert one with the Synced pattern block. The block renders the referenced pattern through `RenderLayout` with the active theme's renderers (`BlockProps.blocks` / `depth`). Anonymous visitors only get published patterns; draft mode shows the latest draft. A deleted or unpublished pattern renders nothing (a short hint in draft mode). Depth is capped at 2 (`MAX_REUSABLE_DEPTH`) as a second guard. Inline-editor click targets are not emitted inside a pattern (their paths would point at the host document). Themes style `.reusable-block`, `.reusable-missing`.
