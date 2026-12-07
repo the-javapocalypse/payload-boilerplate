@@ -15,6 +15,8 @@ type PostSeed = {
   content: string
   draft?: boolean
   excerpt: string
+  /** Public image to store as the hero when the post is first created. */
+  hero?: { alt: string; url: string }
   publishedAt: string
   slug: string
   title: string
@@ -112,7 +114,116 @@ Out Of Office can edit this later.`,
 
 The train left on time. The notes stop here.`,
   },
+  {
+    title: 'Out of Office',
+    slug: 'out-of-office',
+    tags: ['travel'],
+    category: 'field-notes',
+    publishedAt: '2026-12-01T08:00:00.000Z',
+    excerpt:
+      'A luxury travel journal from the UAE, written for people who would rather find the place than follow the crowd.',
+    hero: {
+      alt: 'Overwater villas along a pale beach and turquoise lagoon',
+      url: 'https://www.itp.com/wp-content/uploads/2025/10/OOO_RED_SEA_IC_RESORT_05_020-1536x1024.jpg',
+    },
+    content: `Out of Office is a travel journal for the curious. It is edited in the UAE and it looks for the stay, the table and the detour that have not already been worn smooth.
+
+The brief is simple. Go where the picture is quieter than the brochure, then write it so a reader can decide whether the journey is worth taking.
+
+## What it covers
+
+- Far-flung stays and the design of the room itself
+- Kitchens, chefs and the meal that is the reason for the trip
+- Wellness that is part of the place, not a menu item
+- The philanthropic work that some of these houses now treat as part of the welcome
+
+It is a magazine, a social desk and a set of films. The same eye runs through all of them.`,
+  },
+  {
+    title: 'Travel as an art form',
+    slug: 'travel-as-an-art-form',
+    tags: ['travel'],
+    category: 'city-guides',
+    publishedAt: '2026-11-30T18:00:00.000Z',
+    excerpt:
+      'Print, a forthcoming site, Instagram, short films and private gatherings: five ways the journal tells the same story.',
+    hero: {
+      alt: 'A round skylight above a dim interior',
+      url: 'https://www.itp.com/wp-content/uploads/2025/10/000_ERTH_01_165-1024x683.jpg',
+    },
+    content: `The journal treats travel as something you look at as carefully as you plan. Five desks carry that.
+
+## Five desks
+
+- **Digital.** A site, still being built, that will suggest trips from what a reader already likes, and keep the writing as long as the page needs.
+- **Print.** A quarterly you can keep. It rides with Arabian Business, Esquire Middle East and Harper's Bazaar Arabia, and spare copies sit in five-star hotels, airport lounges and private travel rooms.
+- **Social.** An Instagram community built on pictures and the note underneath them.
+- **Video.** Short films and destination diaries, shot with the same restraint as the pages.
+- **Events.** Private dinners, destination rooms and conversations that put travellers and houses in the same place.
+
+None of these is a separate brand. They are one point of view, told at different lengths.`,
+  },
+  {
+    title: 'In the hands of the region’s travellers',
+    slug: 'in-the-hands-of-the-regions-travellers',
+    tags: ['travel'],
+    category: 'city-guides',
+    publishedAt: '2026-11-29T08:00:00.000Z',
+    excerpt:
+      'The quarterly goes out with three magazines, and on its own into hotels, lounges and the rooms where trips are actually booked.',
+    hero: {
+      alt: 'A watch on a pale surface, cropped tight',
+      url: 'https://www.itp.com/wp-content/uploads/2025/10/OOO0960-1-1024x683.jpg',
+    },
+    content: `A travel journal only works if it reaches the person about to leave. Out of Office uses a print network that already sits on those tables.
+
+Each quarter it is bound into Arabian Business, Esquire Middle East and Harper's Bazaar Arabia. That is three audiences at once: business, style and the reader who plans the trip itself. Stand-alone copies go further, into five-star hotels, airport lounges and private travel hubs across the region.
+
+The point is proximity. The issue should be in the room when someone is deciding where to go next, not filed on a media kit.`,
+  },
+  {
+    title: 'Curious minds, elevated taste',
+    slug: 'curious-minds-elevated-taste',
+    tags: ['travel'],
+    category: 'field-notes',
+    publishedAt: '2026-11-28T18:00:00.000Z',
+    excerpt:
+      'The readers are people with the means to go anywhere, and the patience to care how a place is made.',
+    hero: {
+      alt: 'Palms and a still pool at a tropical house',
+      url: 'https://www.itp.com/wp-content/uploads/2025/10/ON-32-683x1024.jpg',
+    },
+    content: `The reader is not chasing a list. They have stayed in enough beautiful rooms to notice when one is only expensive.
+
+Long relationships with hotels, chefs, designers and hosts are what open the doors. The journal's job is to take that access and turn it into a story a stranger can trust: what the place is actually like, who made it, and why it is worth the journey.
+
+Taste, here, means editing. Leave out the excess. Keep the thing you would still remember a year later.`,
+  },
 ]
+
+/** Downloads a remote photograph into Media. Returns nothing if the file cannot be fetched. */
+async function mediaFromUrl(payload: Payload, url: string, alt: string): Promise<number | undefined> {
+  try {
+    const response = await fetch(url)
+    if (!response.ok) {
+      payload.logger.warn(`Could not fetch hero image (${response.status}): ${url}`)
+      return undefined
+    }
+    const data = Buffer.from(await response.arrayBuffer())
+    const name = new URL(url).pathname.split('/').pop() || 'hero.jpg'
+    const mimetype = response.headers.get('content-type')?.split(';')[0] || 'image/jpeg'
+    const doc = await payload.create({
+      collection: 'media',
+      data: { alt },
+      file: { data, mimetype, name, size: data.length },
+    })
+    return doc.id
+  } catch (error) {
+    payload.logger.warn(`Could not store hero image: ${url}`)
+    payload.logger.warn(error)
+    return undefined
+  }
+}
 
 export async function seed(payload: Payload): Promise<void> {
   const editorConfig = await editorConfigFactory.default({ config: payload.config })
@@ -181,8 +292,10 @@ export async function seed(payload: Payload): Promise<void> {
     }
 
     const content = convertMarkdownToLexical({ editorConfig, markdown: post.content })
+    const hero = post.hero ? await mediaFromUrl(payload, post.hero.url, post.hero.alt) : undefined
     const data = {
       ...(authorId === undefined ? {} : { author: authorId }),
+      ...(hero === undefined ? {} : { hero }),
       categories: [category],
       tags: postTags,
       content,

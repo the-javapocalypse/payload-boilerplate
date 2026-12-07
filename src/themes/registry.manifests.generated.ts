@@ -3,10 +3,12 @@
 import type { ThemeManifest } from './contract'
 import theme_base from './base/manifest'
 import theme_magazine from './magazine/manifest'
+import theme_ooo from './ooo/manifest'
 import theme_twentyfive from './twentyfive/manifest'
 
 export const manifests: Record<string, ThemeManifest> = {
   "base": theme_base,
   "magazine": theme_magazine,
+  "ooo": theme_ooo,
   "twentyfive": theme_twentyfive,
 }

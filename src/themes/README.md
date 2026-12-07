@@ -6,7 +6,8 @@ A theme is code (templates, components, CSS) in `src/themes/<slug>/`. Colours, f
 
 - `contract.ts`: `defineThemeManifest()`, `defineTheme()` and every prop type. Themes never load data; core hands each template typed props.
 - `base/`: the minimal parent of every theme (layout, every template, block renderers, structural CSS).
-- `twentyfive/`: child of `base` with the Out Of Office look. It only adds `styles.css`; markup comes from `base`.
+- `twentyfive/`: child of `base` with a 645px reading column. It only adds `styles.css`; markup comes from `base`.
+- `ooo/`: the Out of Office theme (child of `base`): italic display type, a full-bleed lead, a cover filmstrip, and a dark footer.
 - `magazine/`: second demo theme (child of `base`) with its own layout, home and single templates, a `pullQuote` block override and a `wide` page template. Copy it as a starting point.
 - `resolveTheme.ts`: pure resolution (child, parent, base per template, block and layout), page template and option helpers.
 - `resolve.ts`: `getActiveTheme()`, cached per request. Reads the `themes` global; in draft mode only, the `theme-preview` cookie (set by `/next/preview?...&theme=<slug>`) overrides it. Unknown slugs resolve to `base`.

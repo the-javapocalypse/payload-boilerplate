@@ -2,11 +2,13 @@
 import type { ThemeDefinition } from './contract'
 import theme_base from './base/theme'
 import theme_magazine from './magazine/theme'
+import theme_ooo from './ooo/theme'
 import theme_twentyfive from './twentyfive/theme'
 
 export const themes: Record<string, ThemeDefinition> = {
   "base": theme_base,
   "magazine": theme_magazine,
+  "ooo": theme_ooo,
   "twentyfive": theme_twentyfive,
 }
 
