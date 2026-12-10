@@ -47,7 +47,33 @@ WAL needs a local filesystem (not NFS). SQLite is still single-writer: one app p
 
 ## Logs
 
-There is no log file. Payload and Next write to stdout/stderr of `npm run dev` / `npm run start` (pino; adjust through Payload's `logger` config if needed). Under a process manager, read its logs (systemd: `journalctl -u <unit>`). With no email adapter, outgoing mail (password reset, form notifications) is printed to this log.
+There is no log file. Payload and Next write to stdout/stderr of `npm run dev` / `npm run start` (pino; adjust through Payload's `logger` config if needed). Under a process manager, read its logs (systemd: `journalctl -u <unit>`). Without `SMTP_HOST`, outgoing mail (password reset, form notifications) is printed to this log; see [Email](#email).
+
+## Email
+
+Mail goes through `@payloadcms/email-nodemailer`, configured from env in `src/email/adapter.ts` (pure parsing, unit tested). Missing SMTP settings never stop startup, `next build`, the seed or tests.
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `SMTP_HOST` | SMTP server. Empty = log-only mode (one startup line says so; mail is printed, not delivered). | empty |
+| `SMTP_PORT` | Port. | `587` |
+| `SMTP_SECURE` | `true` = implicit TLS, `false` = STARTTLS if offered. | `true` on 465, else `false` |
+| `SMTP_USER`, `SMTP_PASS` | Credentials; auth is skipped when the user is empty. Never logged. | none |
+| `EMAIL_FROM_ADDRESS` | Sender address. | `noreply@<host of NEXT_PUBLIC_SERVER_URL>` (`noreply@example.com` on localhost) |
+| `EMAIL_FROM_NAME` | Sender name. | `SITE_NAME` |
+
+What is sent:
+
+- Password reset (Users): branded HTML plus a text part, subject "Reset your password for <site title>", link to `NEXT_PUBLIC_SERVER_URL` + `/admin/reset/<token>`, valid for 1 hour. Set `NEXT_PUBLIC_SERVER_URL` to the public URL or the link points at localhost.
+- Form notifications: the "Emails" list on each form (Forms in the admin). The recipient is the form's "To"; the "From" is always replaced with `EMAIL_FROM_ADDRESS` so SPF/DKIM line up, and the visitor stays reachable through Reply-To. The seed's Contact form sends to `owner@example.test`: change it.
+- A send failure is logged (message only) and never fails the request that triggered it. Form submissions are stored either way.
+- Not sent yet: comment notifications (there is no "notify admin" setting; adding one needs a schema change).
+
+Test locally without real mail: `docker run -p 1025:1025 -p 8025:8025 axllent/mailpit`, then `SMTP_HOST=localhost SMTP_PORT=1025` in `.env` and restart. Read the mail at http://localhost:8025.
+
+Providers: Resend, Amazon SES, Mailgun, Postmark, SendGrid and Brevo all expose SMTP (host, port 587 or 465, a user and a password or API key as `SMTP_PASS`); use their SMTP details.
+
+Deliverability: send from a domain you own and verify it with the provider. Publish the provider's SPF record and DKIM keys in DNS, and add a DMARC record (start with `v=DMARC1; p=none; rua=mailto:you@yourdomain`, tighten later). Without them reset mail often lands in spam or is rejected. Keep `EMAIL_FROM_ADDRESS` on that domain.
 
 ## Caches
 

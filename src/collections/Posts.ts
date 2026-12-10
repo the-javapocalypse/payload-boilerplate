@@ -80,6 +80,9 @@ export const Posts: CollectionConfig = {
     listSearchableFields: ['title', 'slug', 'excerpt'],
     useAsTitle: 'title',
     defaultColumns: ['title', 'author', 'categories', 'tags', '_status', 'publishedAt'],
+    components: {
+      edit: { beforeDocumentControls: ['/admin/preview/LivePreviewAlwaysOn#LivePreviewAlwaysOn'] },
+    },
     livePreview: {
       url: ({ data }) => previewPathFor(data),
       openByDefault: true,

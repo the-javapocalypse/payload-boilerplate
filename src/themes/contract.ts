@@ -7,6 +7,7 @@ import type { CommentResult } from '@/frontend/comments/submit'
 import type { CommentThread } from '@/frontend/data/comments'
 import type { Page, Post, SiteSetting } from '@/payload-types'
 import type { PublicAuthor, SearchResult } from '@/frontend/data/archives'
+import type { PostLink } from '@/frontend/data/posts'
 import type { Pagination } from '@/utilities/archives'
 import type { ResolvedImage } from '@/utilities/mediaSize'
 
@@ -111,7 +112,12 @@ export type PostLocked = {
   failed: boolean
 }
 
+/** A neighbouring post: `title` is already display-safe (password posts read "Protected: ..."). */
+export type { PostLink }
+
 export type SingleTemplateProps = TemplateBase & {
+  /** Older (`previous`) and newer (`next`) published post. Render with `base/PostNavigation`. Optional: absent in draft previews and locked posts. */
+  adjacent?: { next: PostLink | null; previous: PostLink | null }
   author: string
   categories: string | null
   /**

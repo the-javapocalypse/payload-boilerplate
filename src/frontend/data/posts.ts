@@ -177,3 +177,75 @@ export async function resolvePost(
   if (bySlug || !isDraft || !id) return bySlug
   return findDraftById(id, payload)
 }
+
+export type PostLink = { href: string; title: string }
+export type AdjacentPosts = { next: PostLink | null; previous: PostLink | null }
+
+const NO_ADJACENT: AdjacentPosts = { next: null, previous: null }
+
+/**
+ * WordPress-style neighbours of a post: `previous` is the next-older published post, `next` the
+ * next-newer. Ordered by `publishedAt` then `id` (tiebreak). Same visibility rules as lists:
+ * published only, trashed excluded by Payload, private posts only when `canSeePrivate` (logged in), future
+ * dated posts excluded. Password posts are returned as "Protected: <title>" (as in lists). Two
+ * indexed queries, `limit: 1`, `depth: 0`, three selected fields. Returns no neighbours when the
+ * post has no `publishedAt` (unsaved draft previews).
+ */
+export async function loadAdjacentPosts({
+  now = new Date(),
+  payload,
+  post,
+  canSeePrivate = false,
+}: {
+  canSeePrivate?: boolean
+  now?: Date
+  payload: Payload
+  post: Pick<Post, 'id' | 'publishedAt'> | null | undefined
+}): Promise<AdjacentPosts> {
+  if (!post || !post.publishedAt) return NO_ADJACENT
+
+  const at = post.publishedAt
+  const base: Where[] = [
+    { _status: { equals: 'published' } },
+    { id: { not_equals: post.id } },
+    { publishedAt: { less_than_equal: now.toISOString() } },
+    ...(canSeePrivate ? [] : [{ visibility: { not_equals: 'private' as const } }]),
+  ]
+
+  const find = async (direction: 'next' | 'previous') => {
+    const older = direction === 'previous'
+    const found = await payload.find({
+      collection: 'posts',
+      depth: 0,
+      limit: 1,
+      pagination: false,
+      select: { publishedAt: true, slug: true, title: true, visibility: true },
+      sort: older ? ['-publishedAt', '-id'] : ['publishedAt', 'id'],
+      where: {
+        and: [
+          ...base,
+          {
+            or: [
+              { publishedAt: older ? { less_than: at } : { greater_than: at } },
+              {
+                and: [
+                  { publishedAt: { equals: at } },
+                  { id: older ? { less_than: post.id } : { greater_than: post.id } },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    })
+    const doc = found.docs[0]
+    if (!doc?.slug) return null
+    return {
+      href: `/posts/${doc.slug}`,
+      title: doc.visibility === 'password' ? `Protected: ${doc.title}` : doc.title,
+    }
+  }
+
+  const [previous, next] = await Promise.all([find('previous'), find('next')])
+  return { next, previous }
+}

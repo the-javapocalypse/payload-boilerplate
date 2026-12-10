@@ -29,6 +29,8 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
+    // Tests set MEDIA_DIR so uploads never land in the real ./media folder; unset keeps Payload's default.
+    ...(process.env.MEDIA_DIR ? { staticDir: process.env.MEDIA_DIR } : {}),
     focalPoint: true,
     crop: true,
     imageSizes: [

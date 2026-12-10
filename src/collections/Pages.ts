@@ -35,6 +35,9 @@ export const Pages: CollectionConfig = {
     listSearchableFields: ['title', 'slug'],
     useAsTitle: 'title',
     defaultColumns: ['title', 'author', 'slug', 'parent', '_status', 'updatedAt'],
+    components: {
+      edit: { beforeDocumentControls: ['/admin/preview/LivePreviewAlwaysOn#LivePreviewAlwaysOn'] },
+    },
     livePreview: {
       url: ({ data }) => previewPathFor(data),
       openByDefault: true,

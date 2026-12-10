@@ -71,29 +71,23 @@ export const themeAdminEndpoints: Endpoint[] = [
       if (!recommended) return json({ applied: [] })
 
       const { payload } = req
-      const config = payload.collections[APPEARANCE as keyof typeof payload.collections]?.config
+      // The theme plugin registers Appearance as a global (`useStandaloneCollection` still makes a global).
+      const config = payload.globals.config.find((global) => global.slug === APPEARANCE)
       const schemaDefaults = collectFieldDefaults(config?.fields as never)
-      const existing = await payload.find({
-        collection: APPEARANCE as never,
+      const doc = (await payload.findGlobal({
         depth: 0,
-        limit: 1,
         overrideAccess: true,
-      })
-      const doc = (existing.docs[0] ?? null) as Record<string, unknown> | null
+        slug: APPEARANCE as never,
+      })) as unknown as Record<string, unknown>
       const { applied, patch } = mergeAppearanceDefaults(doc ?? {}, recommended, schemaDefaults)
       if (applied.length === 0) return json({ applied })
 
-      if (doc) {
-        const { createdAt: _c, id, updatedAt: _u, ...rest } = doc
-        await payload.update({
-          collection: APPEARANCE as never,
-          data: deepMerge(rest, patch) as never,
-          id: id as number,
-          overrideAccess: true,
-        })
-      } else {
-        await payload.create({ collection: APPEARANCE as never, data: patch as never, overrideAccess: true })
-      }
+      const { createdAt: _c, id: _id, updatedAt: _u, globalType: _g, ...rest } = doc ?? {}
+      await payload.updateGlobal({
+        data: deepMerge(rest, patch) as never,
+        overrideAccess: true,
+        slug: APPEARANCE as never,
+      })
       return json({ applied })
     },
   },

@@ -112,7 +112,7 @@ Everyone can edit their own profile (display name, slug, bio, avatar) but not th
 2. `npm install`, `npm run migrate`, `npm run dev`; create the first user at `/admin` (it becomes the administrator).
 3. Delete the demo posts, categories and media in the admin, and remove or edit the seed in `src/seed.ts` so it is not recreated on a fresh DB.
 4. Pick a theme in Appearance > Themes and tune Appearance; edit menus and Site settings.
-5. Configure an email adapter in `src/payload.config.ts` (without one, mail is printed to the log): password resets and form notifications need it.
+5. Set the `SMTP_*` and `EMAIL_FROM_*` variables in `.env` ([docs/operations.md](docs/operations.md#email)). Without `SMTP_HOST` mail is only printed to the log, so password resets and form notifications reach nobody.
 6. Set `NEXT_PUBLIC_SERVER_URL` to the real site URL (preview, feeds and sitemap use it).
 7. Set up backups ([docs/operations.md](docs/operations.md)).
 

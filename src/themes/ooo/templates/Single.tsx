@@ -5,6 +5,7 @@ import { RenderLayout } from '@/frontend/RenderLayout'
 
 import type { SingleTemplateProps } from '../../contract'
 import { ArticleBody } from '../../base/ArticleBody'
+import { PostNavigation } from '../../base/PostNavigation'
 import { Single as BaseSingle } from '../../base/templates/Single'
 
 /**
@@ -14,6 +15,7 @@ import { Single as BaseSingle } from '../../base/templates/Single'
  */
 export function Single(props: SingleTemplateProps) {
   const {
+    adjacent,
     author,
     blocks,
     categories,
@@ -87,6 +89,7 @@ export function Single(props: SingleTemplateProps) {
           ) : null}
         </div>
       </article>
+      <PostNavigation adjacent={adjacent} />
       {commentsSlot}
     </>
   )

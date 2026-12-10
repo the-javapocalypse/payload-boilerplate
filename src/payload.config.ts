@@ -29,6 +29,8 @@ import { menuRoutes } from './menus'
 import { themeAdminEndpoints } from './themes/adminEndpoints'
 import { seed } from './seed'
 import { siteConfig } from './site.config'
+import { buildEmailAdapter, describeEmailMode, parseEmailEnv } from './email/adapter'
+import { withConfiguredSender } from './email/forms'
 import { isAdmin, isAdminOrEditor, isLoggedIn } from './access'
 import { csrfOrigins, requirePayloadSecret } from './utilities/security'
 import { generateHomePreviewPath } from './utilities/generatePreviewPath'
@@ -58,6 +60,9 @@ const restrictAppearance: Plugin = (incoming) => ({
   ),
 })
 
+/** SMTP comes from env; without SMTP_HOST mail stays in Payload's log-only fallback. Never throws. */
+const emailSettings = parseEmailEnv(process.env)
+
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
@@ -66,11 +71,23 @@ export default buildConfig({
     user: Users.slug,
     meta: {
       titleSuffix: `- ${siteConfig.name}`,
+      // ITP brand assets from public/brand (rebuild with scripts/build-brand-assets.mjs).
+      icons: [
+        { rel: 'icon', type: 'image/svg+xml', url: '/brand/icon.svg' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', url: '/brand/favicon-32.png' },
+        { rel: 'shortcut icon', url: '/brand/favicon.ico' },
+        { rel: 'apple-touch-icon', sizes: '180x180', url: '/brand/apple-touch-icon.png' },
+      ],
+      openGraph: { images: [{ url: '/brand/og-image.png', width: 1200, height: 630 }] },
     },
     importMap: {
       baseDir: path.resolve(dirname),
     },
     components: {
+      graphics: {
+        Icon: '/admin/brand/Icon#Icon',
+        Logo: '/admin/brand/Logo#Logo',
+      },
       views: {
         dashboard: { Component: '/admin/dashboard/Dashboard#Dashboard' },
         themes: { Component: '/admin/themes/ThemesView#ThemesView', path: '/themes' },
@@ -86,7 +103,9 @@ export default buildConfig({
     // Tests drive jobs by hand (payload.jobs.run), so no background poller under vitest.
     shouldAutoRun: () => !process.env.VITEST,
   },
+  email: buildEmailAdapter(emailSettings),
   onInit: async (payload) => {
+    payload.logger.info(describeEmailMode(emailSettings))
     await seed(payload)
   },
   editor: lexicalEditor(),
@@ -162,6 +181,8 @@ export default buildConfig({
       overrides: { access: { create: isAdminOrEditor, delete: isAdminOrEditor, read: isLoggedIn, update: isAdminOrEditor } },
     }),
     formBuilderPlugin({
+      // Notifications go through payload.sendEmail; the sender is always the site's configured address.
+      beforeEmail: withConfiguredSender(emailSettings),
       fields: {
         checkbox: true,
         country: false,

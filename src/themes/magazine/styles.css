@@ -819,3 +819,19 @@ html[data-site-theme="magazine"] .site-menu-toggle { display: none; }
   html[data-site-theme="magazine"] .site-menu-toggle { display: none; }
   html[data-site-theme="magazine"] .site-menu-panel { display: flex; }
 }
+
+/* ===== Post navigation (previous / next post under a single post) ===== */
+html[data-site-theme='magazine'] .post-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(1rem * var(--sp, 1)); max-width: 760px; margin: calc(3rem * var(--sp, 1)) auto 0; padding: 0 28px; box-sizing: border-box; }
+html[data-site-theme='magazine'] .post-navigation-link { border-top: 3px solid var(--primary, var(--foreground, #1c1c1c)); border-bottom: 1px solid color-mix(in srgb, var(--foreground, #1c1c1c) 16%, transparent); display: flex; flex-direction: column; justify-content: center; gap: 0.25rem; min-height: 44px; min-width: 0; padding: calc(0.9rem * var(--sp, 1)) calc(1rem * var(--sp, 1)); color: inherit; text-decoration: none; transition: background-color var(--animation-duration, 0.2s) var(--animation-easing, ease), border-color var(--animation-duration, 0.2s) var(--animation-easing, ease), color var(--animation-duration, 0.2s) var(--animation-easing, ease); }
+html[data-site-theme='magazine'] .post-navigation-prev { grid-column: 1; text-align: left; }
+html[data-site-theme='magazine'] .post-navigation-next { grid-column: 2; text-align: right; }
+html[data-site-theme='magazine'] .post-navigation-label { color: var(--primary, var(--foreground, #1c1c1c)); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+html[data-site-theme='magazine'] .post-navigation-prev .post-navigation-label::before { content: '\2190\00a0'; }
+html[data-site-theme='magazine'] .post-navigation-next .post-navigation-label::after { content: '\00a0\2192'; }
+html[data-site-theme='magazine'] .post-navigation-title { font-family: var(--typography-headingFamily, var(--typography-fontFamily, Georgia, serif)); font-size: 1.15rem; line-height: 1.25;  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+html[data-site-theme='magazine'] .post-navigation-link:hover .post-navigation-title, html[data-site-theme='magazine'] .post-navigation-link:focus-visible .post-navigation-title { text-decoration: underline; text-underline-offset: 0.18em; }
+html[data-site-theme='magazine'] .post-navigation-link:focus-visible { outline: 2px solid var(--primary, currentColor); outline-offset: 2px; }
+@media (max-width: 640px) {
+  html[data-site-theme='magazine'] .post-navigation { grid-template-columns: minmax(0, 1fr); }
+  html[data-site-theme='magazine'] .post-navigation-prev, html[data-site-theme='magazine'] .post-navigation-next { grid-column: 1; text-align: left; }
+}

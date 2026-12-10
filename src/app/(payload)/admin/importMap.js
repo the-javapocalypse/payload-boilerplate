@@ -28,6 +28,7 @@ import { MetaTitleComponent as MetaTitleComponent_a8a977ebc872c5d5ea7ee689724c08
 import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
+import { LivePreviewAlwaysOn as LivePreviewAlwaysOn_55077c00c5e0e8b5d53d65374176bcc3 } from '../../../admin/preview/LivePreviewAlwaysOn'
 import { VisualEditorController as VisualEditorController_3a8e3d5bdeeaec64e402b668680114ed } from 'payload-inline-visual-editor/client'
 import { PresetAdminComponentPreview as PresetAdminComponentPreview_f0a4a6f21f15d606fa328a5e35f17d11 } from '@focus-reactive/payload-plugin-presets/client'
 import { PresetAdminComponentCellWrapper as PresetAdminComponentCellWrapper_f0a4a6f21f15d606fa328a5e35f17d11 } from '@focus-reactive/payload-plugin-presets/client'
@@ -44,7 +45,8 @@ import { default as default_4a31d3b5968252752c28cf837f7ce198 } from '@kilivi/pay
 import { default as default_72023a29db4abb7a4753cdfae25e3ec4 } from '@kilivi/payloadcms-theme-management/fields/FontSelectField'
 import { default as default_e2abde10c4de2c0fa041710fd8f00c3b } from '@kilivi/payloadcms-theme-management/fields/StylePresetField'
 import { default as default_c0e58144b6360d2782757f2b62063fc5 } from '@kilivi/payloadcms-theme-management/fields/ThemePresetImportField'
-import { LivePreviewAlwaysOn as LivePreviewAlwaysOn_55077c00c5e0e8b5d53d65374176bcc3 } from '../../../admin/preview/LivePreviewAlwaysOn'
+import { Icon as Icon_07eaf1d5745ea58d191ef5762e282db9 } from '../../../admin/brand/Icon'
+import { Logo as Logo_e2609525d3cb4faff6e05c9e8878dd7a } from '../../../admin/brand/Logo'
 import { Dashboard as Dashboard_f4c94eb62e7d955ed6fcc34236a39620 } from '../../../admin/dashboard/Dashboard'
 import { ThemesView as ThemesView_229b7e18f26ed90d270dd77f50b04da8 } from '../../../admin/themes/ThemesView'
 import { VisualEditorView as VisualEditorView_0dcc31907b7bffb0624a38194b3c7196 } from 'payload-inline-visual-editor/rsc'
@@ -82,6 +84,7 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#MetaDescriptionComponent": MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#MetaImageComponent": MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
+  "/admin/preview/LivePreviewAlwaysOn#LivePreviewAlwaysOn": LivePreviewAlwaysOn_55077c00c5e0e8b5d53d65374176bcc3,
   "payload-inline-visual-editor/client#VisualEditorController": VisualEditorController_3a8e3d5bdeeaec64e402b668680114ed,
   "@focus-reactive/payload-plugin-presets/client#PresetAdminComponentPreview": PresetAdminComponentPreview_f0a4a6f21f15d606fa328a5e35f17d11,
   "@focus-reactive/payload-plugin-presets/client#PresetAdminComponentCellWrapper": PresetAdminComponentCellWrapper_f0a4a6f21f15d606fa328a5e35f17d11,
@@ -98,7 +101,8 @@ export const importMap = {
   "@kilivi/payloadcms-theme-management/fields/FontSelectField#default": default_72023a29db4abb7a4753cdfae25e3ec4,
   "@kilivi/payloadcms-theme-management/fields/StylePresetField#default": default_e2abde10c4de2c0fa041710fd8f00c3b,
   "@kilivi/payloadcms-theme-management/fields/ThemePresetImportField#default": default_c0e58144b6360d2782757f2b62063fc5,
-  "/admin/preview/LivePreviewAlwaysOn#LivePreviewAlwaysOn": LivePreviewAlwaysOn_55077c00c5e0e8b5d53d65374176bcc3,
+  "/admin/brand/Icon#Icon": Icon_07eaf1d5745ea58d191ef5762e282db9,
+  "/admin/brand/Logo#Logo": Logo_e2609525d3cb4faff6e05c9e8878dd7a,
   "/admin/dashboard/Dashboard#Dashboard": Dashboard_f4c94eb62e7d955ed6fcc34236a39620,
   "/admin/themes/ThemesView#ThemesView": ThemesView_229b7e18f26ed90d270dd77f50b04da8,
   "payload-inline-visual-editor/rsc#VisualEditorView": VisualEditorView_0dcc31907b7bffb0624a38194b3c7196,

@@ -1,5 +1,6 @@
 import type { CollectionBeforeChangeHook, CollectionConfig, FieldHook } from 'payload'
 
+import { generateResetEmailHTML, generateResetEmailSubject } from '../email/resetPassword'
 import { adminOrSelf, isAdmin, isAdminField, isLoggedInField } from '../access'
 import { slugify } from '../utilities/slugify'
 
@@ -64,6 +65,11 @@ export const Users: CollectionConfig = {
   auth: {
     // Session cookie: HTTPS-only in production, never sent on cross-site subrequests.
     cookies: { sameSite: 'Lax', secure: process.env.NODE_ENV === 'production' },
+    forgotPassword: {
+      expiration: 3_600_000,
+      generateEmailHTML: generateResetEmailHTML,
+      generateEmailSubject: generateResetEmailSubject,
+    },
   },
   access: {
     // Public read so author archives work; private fields are hidden by field-level access.

@@ -4,6 +4,7 @@ import React from 'react'
 import { RenderLayout } from '@/frontend/RenderLayout'
 
 import type { SingleTemplateProps } from '../../contract'
+import { PostNavigation } from '../PostNavigation'
 import { ArticleBody } from '../ArticleBody'
 
 function PostLocked({
@@ -35,6 +36,7 @@ function PostLocked({
 
 export function Single(props: SingleTemplateProps) {
   const {
+    adjacent,
     author,
     blocks,
     categories,
@@ -110,6 +112,7 @@ export function Single(props: SingleTemplateProps) {
           </p>
         ) : null}
       </article>
+      <PostNavigation adjacent={adjacent} />
       {commentsSlot}
     </>
   )

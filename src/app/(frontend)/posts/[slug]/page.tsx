@@ -9,7 +9,7 @@ import { loadChrome } from '@/frontend/data/chrome'
 import { loadComments, type CommentThread } from '@/frontend/data/comments'
 import { getCurrentUser } from '@/frontend/data/currentUser'
 import { firstSearchParam } from '@/frontend/data/pages'
-import { isLoggedIn, readingTime, resolvePost } from '@/frontend/data/posts'
+import { isLoggedIn, loadAdjacentPosts, readingTime, resolvePost } from '@/frontend/data/posts'
 import { PreviewTools } from '@/frontend/PreviewTools'
 import config from '@/payload.config'
 import { siteConfig } from '@/site.config'
@@ -151,10 +151,13 @@ export default async function PostPage({ params, searchParams }: Args) {
     }
   }
 
+  const adjacent = isDraft ? undefined : await loadAdjacentPosts({ canSeePrivate: loggedIn, payload, post })
+
   return (
     <>
       <PreviewTools isDraft={isDraft} visualEditing />
       <Single
+        adjacent={adjacent}
         commentsSlot={commentsSlot}
         author={authorName(post.author) || siteConfig.name}
         blocks={blocks}

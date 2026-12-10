@@ -96,7 +96,10 @@ Migrations in `src/migrations/` (all applied to the local `ooo.db`), in order:
   - The suite needs the dev server's DB and sweeps its own leftovers (`e2e-` slugs and empty drafts).
   - The cache spec temporarily changes the site title. If a run is interrupted, reset it to "Out Of Office".
   - Do not run e2e while code is being edited.
+- **Email** is env-driven (`src/email/`, see `docs/operations.md`): without `SMTP_HOST` mail is only logged. `payload.sendEmail` is bound at init, so tests that swap the adapter must replace both `payload.email` and `payload.sendEmail`. Comment notification mail is not wired because there is no notify setting yet (needs a schema change).
 - Presets (`/api/presets`) are 403 without login; the inline editor's add-block action uses Payload's default drawer.
+
+- **Admin branding.** Logo and nav icon are `src/admin/brand/{Logo,Icon}.tsx` (SVG paths in `paths.ts`, `currentColor` so one component covers light and dark admin). Favicons, apple-touch icon and OG image are in `public/brand/` and wired through `admin.meta.icons`/`openGraph` in `payload.config.ts`. Rebuild raster assets with `node scripts/build-brand-assets.mjs`. The public site favicon still comes from Site settings.
 
 ## Git housekeeping
 
@@ -106,5 +109,4 @@ Migrations in `src/migrations/` (all applied to the local `ooo.db`), in order:
 ## Deferred
 
 - Deployment (Docker, reverse proxy, hosting) is out of scope by decision; no guide exists.
-- No email adapter configured (mail is logged).
 - Full-text search, comments pagination, widgets, multisite.

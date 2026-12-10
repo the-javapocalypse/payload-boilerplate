@@ -332,3 +332,13 @@ Elements core renders (`.comment-submit`, `.form-block-submit`, rich text links)
 ### Checking a theme
 
 Run `buildLivePreviewThemeRuntime(config)` from `@kilivi/payloadcms-theme-management/utils/livePreviewThemeRuntime` to get exactly the attributes and CSS the live preview applies, set them on a static render of your templates, and probe `getComputedStyle` for each value above.
+
+## Post navigation
+
+WordPress-style "Previous post" / "Next post" links under a single post. Previous is the next-older published post, next the next-newer.
+
+- Data (core): `loadAdjacentPosts({ payload, post, canSeePrivate })` in `src/frontend/data/posts.ts`. Two indexed queries (`limit: 1`, `depth: 0`, `select` of title, slug, publishedAt, visibility), ordered by `publishedAt` then `id`. Same visibility rules as lists: published only, trashed and future-dated posts excluded, private posts only for a logged-in user, password posts titled "Protected: <title>". The post route skips it in draft mode and for locked posts; a post without `publishedAt` has no neighbours.
+- Contract: `SingleTemplateProps.adjacent?: { previous: PostLink | null; next: PostLink | null }` with `PostLink = { href, title }` (title is already display-safe).
+- Component: `<PostNavigation adjacent={adjacent} />` from `src/themes/base/PostNavigation.tsx`. Base, ooo and magazine Single render it between the `<article>` and `{commentsSlot}`; twentyfive inherits base. A theme with its own `Single` must render it too. It renders nothing when both are null and omits an empty slot.
+- Markup: `<nav class="post-navigation" aria-label="Post navigation">` holding `<a class="post-navigation-link post-navigation-prev" rel="prev" data-link>` and `...-next` (`rel="next"`), each with `.post-navigation-label` ("Previous post" / "Next post") and `.post-navigation-title`. Titles are clamped to two lines by CSS, never in the markup.
+- CSS: each theme's `styles.css` ends with a "Post navigation" block scoped by `html[data-site-theme='<slug>']`: two grid columns (prev left aligned, next right aligned, a lone link keeps its column), stacked and left aligned at the theme's menu breakpoint (base 720px, twentyfive 720px, ooo 781px, magazine 640px), 44px minimum target, `--radius*` and `--sp` honoured, no header/footer paint properties.
