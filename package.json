@@ -26,7 +26,8 @@
     "test:coverage": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts --coverage && tsx scripts/coverage-files.ts",
     "coverage:files": "tsx scripts/coverage-files.ts",
     "coverage:report": "tsx scripts/coverage-report.ts",
-    "themes:sync": "tsx scripts/themes-sync.ts"
+    "themes:sync": "tsx scripts/themes-sync.ts",
+    "presets:previews": "tsx scripts/build-preset-previews.ts"
   },
   "dependencies": {
     "@extantape/payload-plugin-menu": "^0.1.1",
