@@ -40,7 +40,20 @@ const restrictAppearance: Plugin = (incoming) => ({
   ...incoming,
   globals: (incoming.globals ?? []).map((global) =>
     global.slug === 'appearance-settings'
-      ? { ...global, access: { ...global.access, update: isAdminOrEditor } }
+      ? {
+          ...global,
+          access: { ...global.access, update: isAdminOrEditor },
+          admin: {
+            ...global.admin,
+            components: {
+              ...global.admin?.components,
+              elements: {
+                ...global.admin?.components?.elements,
+                beforeDocumentControls: ['/admin/preview/LivePreviewAlwaysOn#LivePreviewAlwaysOn'],
+              },
+            },
+          },
+        }
       : global,
   ),
 })

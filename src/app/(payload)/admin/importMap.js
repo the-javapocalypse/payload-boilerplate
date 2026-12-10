@@ -44,6 +44,7 @@ import { default as default_4a31d3b5968252752c28cf837f7ce198 } from '@kilivi/pay
 import { default as default_72023a29db4abb7a4753cdfae25e3ec4 } from '@kilivi/payloadcms-theme-management/fields/FontSelectField'
 import { default as default_e2abde10c4de2c0fa041710fd8f00c3b } from '@kilivi/payloadcms-theme-management/fields/StylePresetField'
 import { default as default_c0e58144b6360d2782757f2b62063fc5 } from '@kilivi/payloadcms-theme-management/fields/ThemePresetImportField'
+import { LivePreviewAlwaysOn as LivePreviewAlwaysOn_55077c00c5e0e8b5d53d65374176bcc3 } from '../../../admin/preview/LivePreviewAlwaysOn'
 import { Dashboard as Dashboard_f4c94eb62e7d955ed6fcc34236a39620 } from '../../../admin/dashboard/Dashboard'
 import { ThemesView as ThemesView_229b7e18f26ed90d270dd77f50b04da8 } from '../../../admin/themes/ThemesView'
 import { VisualEditorView as VisualEditorView_0dcc31907b7bffb0624a38194b3c7196 } from 'payload-inline-visual-editor/rsc'
@@ -97,6 +98,7 @@ export const importMap = {
   "@kilivi/payloadcms-theme-management/fields/FontSelectField#default": default_72023a29db4abb7a4753cdfae25e3ec4,
   "@kilivi/payloadcms-theme-management/fields/StylePresetField#default": default_e2abde10c4de2c0fa041710fd8f00c3b,
   "@kilivi/payloadcms-theme-management/fields/ThemePresetImportField#default": default_c0e58144b6360d2782757f2b62063fc5,
+  "/admin/preview/LivePreviewAlwaysOn#LivePreviewAlwaysOn": LivePreviewAlwaysOn_55077c00c5e0e8b5d53d65374176bcc3,
   "/admin/dashboard/Dashboard#Dashboard": Dashboard_f4c94eb62e7d955ed6fcc34236a39620,
   "/admin/themes/ThemesView#ThemesView": ThemesView_229b7e18f26ed90d270dd77f50b04da8,
   "payload-inline-visual-editor/rsc#VisualEditorView": VisualEditorView_0dcc31907b7bffb0624a38194b3c7196,

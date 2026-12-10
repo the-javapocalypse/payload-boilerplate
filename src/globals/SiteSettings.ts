@@ -13,6 +13,9 @@ export const SiteSettings: GlobalConfig = {
   },
   admin: {
     group: 'Site',
+    components: {
+      elements: { beforeDocumentControls: ['/admin/preview/LivePreviewAlwaysOn#LivePreviewAlwaysOn'] },
+    },
     livePreview: {
       url: () => generateHomePreviewPath(),
     },
