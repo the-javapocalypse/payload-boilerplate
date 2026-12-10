@@ -216,6 +216,75 @@ Precedence with pages (the `[...slug]` catch-all serves nested pages): the stati
 - **Custom HTML (`html`)**: the code is output unfiltered, scripts included, like WordPress' Custom HTML under `unfiltered_html`. **Risk:** anything in it runs on every visitor's page. It is gated by field-level access: only administrators can create or change `code`; editors see it read-only, and an editor's attempt to set or change it is discarded. Editors can still delete the block or reorder it. Treat administrator accounts accordingly and never paste code you do not trust. Presets (Posts > presets) reuse the same block definition, so the same field access applies.
 - **Synced patterns (`reusable-blocks`, admin Posts > Synced patterns)**: a title and a body made of every block except `reusableBlock`, so patterns cannot nest. Administrators and editors manage them; any logged-in user can insert one with the Synced pattern block. The block renders the referenced pattern through `RenderLayout` with the active theme's renderers (`BlockProps.blocks` / `depth`). Anonymous visitors only get published patterns; draft mode shows the latest draft. A deleted or unpublished pattern renders nothing (a short hint in draft mode). Depth is capped at 2 (`MAX_REUSABLE_DEPTH`) as a second guard. Inline-editor click targets are not emitted inside a pattern (their paths would point at the host document). Themes style `.reusable-block`, `.reusable-missing`.
 
+## Responsive menu
+
+The header navigation and search collapse behind a menu toggle below a per-theme breakpoint. The structure is shared (`src/themes/base/HeaderMenu.tsx`, a client component); a theme only supplies CSS.
+
+Markup (rendered by the `Layout` of base, ooo and magazine; twentyfive reuses base):
+
+```html
+<header class="site-header"><div class="site-header-inner">
+  <div class="site-brand">...</div>
+  <div class="site-menu" data-toggle-style="icon">            <!-- display: contents -->
+    <button class="site-menu-toggle" type="button" aria-expanded="false" aria-controls="ID">
+      <span class="site-menu-toggle-icon"><span></span><span></span><span></span></span>
+      <span class="site-menu-toggle-label">Menu</span>        <!-- always in the DOM; hidden visually unless data-toggle-style says otherwise -->
+    </button>
+    <div class="site-menu-panel" id="ID"><nav class="site-nav">...</nav><form class="search-form">...</form></div>  <!-- display: contents -->
+  </div>
+</div></header>
+```
+
+- Above the breakpoint `.site-menu` and `.site-menu-panel` are `display: contents` and the toggle is `display: none`, so the nav and search stay direct flex children of `.site-header-inner` (the desktop layout is whatever the theme already had).
+- Below the breakpoint the toggle shows (44px target by default) and `.site-menu-panel` is `display: none` until `.site-menu-toggle[aria-expanded='true']`. The panel stacks the links, turns each `.nav-dropdown` (`<details>`) into an expandable, indented section, and makes the search form fit the width.
+- Behaviour (JS): Escape closes and returns focus to the toggle (an open dropdown handles its own Escape first), outside click, clicking a link, navigation and resizing above the breakpoint all close it. The server and first client render are always "closed", so there is no layout shift or hydration mismatch. Without JS, `@media (max-width: BP) and (scripting: none)` hides the toggle and shows the panel stacked.
+- The panel is a child element, so it may have a background (default `var(--background)` and `var(--foreground)`, which keeps it readable over ooo's transparent header). Never paint `.site-header` itself.
+- Footer menus use the same stacking rules at the breakpoint (columns stack, links get a 44px target).
+- `<HeaderMenu toggleStyle="icon" | "icon-label" | "label" label="Menu">` picks the toggle look (default `icon`: hamburger lines with a screen-reader label; ooo passes `icon-label`). Layouts only render it when there are menu items or search.
+
+### Breakpoint
+
+CSS custom properties cannot be used in media queries, so the breakpoint is a literal in each theme's stylesheet. The block at the end of each `styles.css` (`/* ===== Responsive menu ... */`) contains the structure rules inside `@media (max-width: <BP>)` plus the `(scripting: none)` fallback. Current values: base 720px, twentyfive 720px, ooo 781px, magazine 640px. To change a theme's breakpoint edit the two `@media` queries in that block. A new theme copies the block from `src/themes/base/styles.css`, replaces the slug in the selectors and sets its own breakpoint.
+
+### Custom properties
+
+Set them in the theme's own scope (inside the responsive `@media` block, on `html[data-site-theme='<slug>']`). They apply to the collapsed (mobile) menu only; the desktop nav keeps using the theme's own rules.
+
+| Property | Default | Controls |
+| --- | --- | --- |
+| `--nav-gap` | `0.125rem` | Gap between stacked links |
+| `--nav-link-padding` | `0.5rem 0.25rem` | Padding of links and dropdown summaries (min height 44px) |
+| `--nav-link-font-size` | `1rem` | Link size |
+| `--nav-link-font-weight` | `inherit` | Link weight |
+| `--nav-link-letter-spacing` | `normal` | Link tracking |
+| `--nav-link-transform` | `none` | Link case (for example `uppercase`) |
+| `--nav-link-color` | `inherit` | Link colour |
+| `--nav-active-color` | link colour | Colour of `a[aria-current='page']` and the indicator |
+| `--nav-active-indicator-width` | `0px` | Width of a left bar on the current link |
+| `--nav-panel-bg` | `var(--background, #fff)` | Panel background |
+| `--nav-panel-color` | `var(--foreground, #1c1c1c)` | Panel text colour |
+| `--nav-panel-border` | `0` | Panel border (shorthand) |
+| `--nav-panel-shadow` | `none` | Panel box-shadow |
+| `--nav-panel-radius` | `0` | Panel radius |
+| `--nav-panel-padding` | `0.25rem 0 0.75rem` | Panel padding |
+| `--nav-panel-gap` | `0.5rem` | Gap between nav, button and search |
+| `--nav-panel-max-height` | `calc(100vh - 6rem)` | Panel scrolls past this height |
+| `--nav-toggle-size` | `44px` | Toggle min width and height |
+| `--nav-toggle-radius` | `var(--radius, 4px)` | Toggle radius |
+| `--nav-toggle-color` | `inherit` | Toggle colour (inherits the header colour) |
+| `--nav-toggle-bg` | `transparent` | Toggle background |
+| `--nav-toggle-border` | `1px solid` 28% of the text colour | Toggle border (shorthand) |
+| `--nav-toggle-font-weight`, `-letter-spacing`, `-transform` | `600`, `normal`, `none` | Visible "Menu" label (`icon-label` / `label`) |
+| `--nav-dropdown-indent` | `1rem` | Indent of dropdown links |
+| `--nav-dropdown-bg` | `transparent` | Background of an expanded dropdown list |
+| `--nav-dropdown-min-width` | `0` | Min width of an expanded dropdown list |
+
+For anything else use the stable class names (`.site-menu-panel`, `.site-menu-toggle`, `.site-menu-toggle-icon`, `.site-menu-toggle-label`, `.nav-dropdown`, `.nav-button`) in the theme's block. The nested list inside the panel resets `background`, `box-shadow` and `backdrop-filter` with `!important` to beat the Appearance rules for the desktop dropdown.
+
+### Overriding per theme
+
+ooo sets uppercase, tracking and a hairline-bordered toggle with a visible "Menu" label and adds a rule so links stay readable on its transparent-over-hero header. Magazine keeps its small tracked uppercase nav with a square toggle. Twentyfive uses the defaults with its own sizes. Check every navbar style (solid, transparent, blur, floating, minimal) at 320, 375 and 768px: no horizontal scroll, panel opens and closes with the toggle, Escape and outside click.
+
 ## Customize settings contract
 
 Admin > Customize (the `appearance-settings` global) writes `data-*` attributes on `<html>` and CSS variables, and injects `!important` rules for a few of them. A theme must *consume* them or the setting does nothing on the public site. `base` and `ooo` are the reference implementations (search their `styles.css` for "Customize settings contract").

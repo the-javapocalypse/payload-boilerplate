@@ -2,6 +2,7 @@ import Link from 'next/link'
 import React from 'react'
 
 import type { LayoutProps } from '../contract'
+import { HeaderMenu } from '../base/HeaderMenu'
 import { SearchForm } from '../base/SearchForm'
 import { SiteNav } from '../base/SiteNav'
 
@@ -28,13 +29,17 @@ export function Layout({ adminPath, children, showSearch, ...chrome }: LayoutPro
               <p className="site-tagline">{chrome.tagline}</p>
             ) : null}
           </div>
-          <SiteNav
-            items={chrome.headerMenu.items}
-            label="Site"
-            topLevelIcons={chrome.headerMenu.topLevelIcons}
-            variant="header"
-          />
-          {showSearch ? <SearchForm /> : null}
+          {chrome.headerMenu.items.length > 0 || showSearch ? (
+            <HeaderMenu toggleStyle="icon-label">
+              <SiteNav
+                items={chrome.headerMenu.items}
+                label="Site"
+                topLevelIcons={chrome.headerMenu.topLevelIcons}
+                variant="header"
+              />
+              {showSearch ? <SearchForm /> : null}
+            </HeaderMenu>
+          ) : null}
         </div>
       </header>
       <main id="content">{children}</main>

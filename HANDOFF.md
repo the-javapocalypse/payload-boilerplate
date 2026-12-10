@@ -79,6 +79,7 @@ Migrations in `src/migrations/` (all applied to the local `ooo.db`), in order:
 ## Gotchas that still apply
 
 - **Header/footer paint.** The theme plugin paints every `header` and `footer` from `data-navbar-style` / `data-footer-style`. Do not set background, border, radius, shadow or blur on `.site-header` / `.site-footer`; keep the 645px column on the inner elements.
+- **Responsive menu.** The header nav and search sit in `base/HeaderMenu` (`.site-menu-toggle` + `.site-menu-panel`, `display: contents` on desktop); every theme's `styles.css` ends with a per-theme breakpoint block driven by `--nav-*` variables. Never paint `.site-header` for the open panel; see `docs/themes.md`, "Responsive menu".
 - **Theme imports.** The Payload config imports theme manifests only (`registry.manifests.generated.ts`). Importing theme components from config code creates a circular import.
 - **Appearance defaults** are applied only by the "Apply recommended appearance" button, not on activation.
 - **New post preview.** `generatePreviewPath` must always return a URL (`/posts/untitled`, plus `?id=` when known). In draft mode the post page falls back to `searchParams.id`. Public drafts 404.

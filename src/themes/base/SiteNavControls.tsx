@@ -59,6 +59,7 @@ export function NavDropdown({ children, label }: { children: React.ReactNode; la
       className="nav-dropdown"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !ref.current?.open) return
+        event.preventDefault()
         ref.current.open = false
         ref.current.querySelector('summary')?.focus()
       }}
