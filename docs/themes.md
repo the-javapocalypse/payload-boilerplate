@@ -141,6 +141,10 @@ It rewrites `registry.manifests.generated.ts`, `registry.generated.ts` and `regi
 
 Open Appearance > Themes in the admin. Preview opens the site in draft mode with `?theme=<slug>` (only honoured in draft mode, via the `theme-preview` cookie), without changing the live theme. Activate saves `themes.activeTheme`. Activating does not change Appearance; use "Apply recommended appearance" for that.
 
+## Site settings live preview
+
+Admin > Site settings shows unsaved edits in its preview within about a second. The admin posts `{type: 'payload-live-preview', data, globalSlug: 'site-settings'}` to the iframe on every change; `src/frontend/SiteSettingsLivePreview.tsx` (mounted in draft mode only) debounces it, POSTs it to `/next/preview-state` (administrator, draft cookie, allowed Origin, 64 KB cap) and calls `router.refresh()`. `src/utilities/siteSettingsPreview.ts` whitelists and coerces the keys, keeps them in memory per user (5 minute TTL, cleared by the site-settings afterChange hook) and `loadChrome` merges them over the saved settings for draft-mode requests of that same signed-in user only. Nothing is written to the database; the public site never sees them. The store is in memory, which suits the single-node SQLite deployment; a multi-node setup needs a shared store. Moderation keyword fields are not part of the whitelist.
+
 ## Testing checklist
 
 1. `npm run themes:sync && npx tsc --noEmit -p tsconfig.json && npm run lint && npm run test:int`.
@@ -211,3 +215,51 @@ Precedence with pages (the `[...slug]` catch-all serves nested pages): the stati
 - **Embed (`embed`)**: URL, caption, aspect (16:9, 4:3, 1:1, auto). `src/utilities/embed.ts` allowlists YouTube, Vimeo, Spotify, SoundCloud and CodePen and asks their public oEmbed endpoints (no keys; cached for a day with `unstable_cache`, see `src/frontend/embed.ts`). Provider HTML is never injected: only the `src` of exactly one `<iframe>` is extracted, checked against the provider's iframe host and path (YouTube is rewritten to `youtube-nocookie.com`), and the renderer rebuilds a lazy, titled, `sandbox`ed iframe itself. Any other URL, X/Twitter (its oEmbed is a script, not an iframe) or a failed lookup renders a plain link card (`.embed-card`). Themes style `.block-embed`, `.embed-frame`, `.embed-card`.
 - **Custom HTML (`html`)**: the code is output unfiltered, scripts included, like WordPress' Custom HTML under `unfiltered_html`. **Risk:** anything in it runs on every visitor's page. It is gated by field-level access: only administrators can create or change `code`; editors see it read-only, and an editor's attempt to set or change it is discarded. Editors can still delete the block or reorder it. Treat administrator accounts accordingly and never paste code you do not trust. Presets (Posts > presets) reuse the same block definition, so the same field access applies.
 - **Synced patterns (`reusable-blocks`, admin Posts > Synced patterns)**: a title and a body made of every block except `reusableBlock`, so patterns cannot nest. Administrators and editors manage them; any logged-in user can insert one with the Synced pattern block. The block renders the referenced pattern through `RenderLayout` with the active theme's renderers (`BlockProps.blocks` / `depth`). Anonymous visitors only get published patterns; draft mode shows the latest draft. A deleted or unpublished pattern renders nothing (a short hint in draft mode). Depth is capped at 2 (`MAX_REUSABLE_DEPTH`) as a second guard. Inline-editor click targets are not emitted inside a pattern (their paths would point at the host document). Themes style `.reusable-block`, `.reusable-missing`.
+
+## Customize settings contract
+
+Admin > Customize (the `appearance-settings` global) writes `data-*` attributes on `<html>` and CSS variables, and injects `!important` rules for a few of them. A theme must *consume* them or the setting does nothing on the public site. `base` and `ooo` are the reference implementations (search their `styles.css` for "Customize settings contract").
+
+### Markup hooks
+
+Appearance's generated CSS targets these hooks, so put them on your markup:
+
+| Hook | Put it on | Appearance does |
+| --- | --- | --- |
+| `data-card` | every card-like surface (post rows/cards, callouts, embed cards) | effect style (glass, neumorphic, clay, elevated, flat), `bordered`, `gradient-border`, hover lift/scale/glow/tilt, border style/width |
+| `data-btn` | every button-like element you own (`<a>`/`<button>`) | variant (outlined, ghost, gradient, pill, brutal) and size (padding, font size) |
+| `data-img` (or `.themed-image`) | content images (heroes, block images, card photos), not logos or avatars | image style: rounded, circle, grayscale (hover colour), duotone, polaroid |
+| `data-link` (or `.themed-link`) | standalone text links | link style (underline, underline-hover, none, highlight, animated) |
+
+Elements core renders (`.comment-submit`, `.form-block-submit`, rich text links) cannot carry the attributes, so list their classes in your own selector (`:is([data-btn], .comment-submit, .form-block-submit)`, `:is([data-link], .article-body a, ...)`).
+
+### Attributes and variables to honour
+
+| Setting (Customize tab) | Attribute / variable | Theme obligation |
+| --- | --- | --- |
+| Primary button style | `data-button-variant` = filled, outlined, ghost, gradient, pill, brutal | Define the filled look on your buttons; Appearance overrides the rest only on `[data-btn]`, so repeat them for class-only buttons. |
+| Button size | `data-button-size` = small, medium, large, xl | Set padding and font size from the size (Appearance does it on `[data-btn]`). |
+| Card style | `data-card-style` = elevated, flat, bordered, glass, neumorphic, gradient-border (`--card-style`, `--card-bg-opacity`, `--card-padding`) | Give `[data-card]` its base chrome and implement elevated, flat, glass, neumorphic (Appearance only does bordered and gradient-border). Note Appearance's "flat" effect forces `box-shadow: none !important` and `backdrop-filter: none !important`, so an explicit card style must out-rank it while the effect is flat (see `base`). |
+| Card hover effect | `data-card-hover` = none, lift, scale, shadow, glow, tilt | Appearance does all but `shadow`; add a `transition`. |
+| Navbar style | `data-navbar-style` = solid, transparent, blur, floating, minimal | Appearance paints `header`. Never paint it yourself. Make `blur` and `floating` headers `position: sticky` so the effect is visible; `transparent` may overlay a hero. |
+| Footer style | `data-footer-style` = standard, minimal, dark, gradient-top, full-color | Appearance paints `footer` (with `!important`); use `currentColor` for footer text. |
+| Image style | `data-image-style` = default, rounded, circle, vignette, grayscale, duotone, polaroid | Tag images with `data-img`. An inset `box-shadow` (Appearance's vignette) is invisible on an `<img>`, so mask or overlay it; duotone needs a host with a background. |
+| Link style | `data-link-style` = underline, underline-hover, none, highlight, animated | Style content links per value. |
+| Scroll reveal | `data-scroll-reveal="off"` (only present when disabled) | Reveal on scroll with CSS scroll-driven animations (`animation-timeline: view()`, opacity and `translate` only) inside `@supports` and `prefers-reduced-motion: no-preference`; skip when off or `data-animation-level="none"`. No JS, no layout shift, visible without support. |
+| Hover micro-animations | `data-hover-animations="off"` (only present when disabled) | Use the individual `translate`/`scale` properties for hover motion (Appearance already cancels `transform` on `[data-card]`/`[data-btn]`) and set `transition-duration: 0s` when off. |
+| Animation level | `data-animation-level`, `--animation-duration`, `--animation-easing`, `--animation-scale` | Drive every transition from `--animation-duration`/`--animation-easing`; scale motion distance by `--animation-scale` (0 for none). |
+| Effect style | `data-effect-style` = flat, elevated, glass, neumorphic, clay | Handled on `[data-card]` by Appearance (and `header` for glass). |
+| Shadow intensity | `data-shadow-intensity`, `--card-shadow` | Use `var(--card-shadow)` on cards and floating surfaces (dropdowns). |
+| Backdrop blur | `data-backdrop-blur`, `--backdrop-blur`, `--card-bg-opacity` | Use `blur(var(--backdrop-blur))` on glass cards and translucent popovers. |
+| Border style / width | `data-border-style`, `data-border-width`, `--border-style`, `--border-width` | Cards follow the variables (Appearance handles `[data-card]` when not solid/1px). Inputs and dividers should use them too, treating `none`/`0px` as solid/1px so forms stay usable. |
+| Border radius | `data-border-radius`, `--radius-xs` ... `--radius-xl`, `--radius` | Take every radius from these variables, never a literal. |
+| Spacing | `data-spacing` = compact, medium, spacious (`comfortable` is stored as `spacious`) | Appearance's `--card-padding` etc. are only a multiplier; multiply your section, card and block spacing by your own `--sp` set per attribute (base: 0.75 / 1 / 1.5; ooo re-bases so its designed rhythm equals `spacious`). |
+| Font scale | `data-font-scale`, `--theme-font-scale` | Multiply the base font size (`calc(var(--typography-baseFontSize) * var(--theme-font-scale))`). There is no admin control for it today. |
+| Typography | `--typography-fontFamily`, `-headingFamily`, `-baseFontSize`, `-lineHeight`, `-headingWeight`, `-headingLetterSpacing`, `-headingTransform` | Read these with fallbacks. Heading tracking set to anything but wider sets `headingTransform: none`, so a theme whose design is uppercase (ooo) keeps its own transform. |
+| Advanced: Custom CSS, colour mode | injected by Appearance | Nothing to do. |
+
+`appearanceDefaults` should list only values your design needs; a stale default that the theme now honours can change the look (ooo uses `letterSpacing: 'preset'` for that reason).
+
+### Checking a theme
+
+Run `buildLivePreviewThemeRuntime(config)` from `@kilivi/payloadcms-theme-management/utils/livePreviewThemeRuntime` to get exactly the attributes and CSS the live preview applies, set them on a static render of your templates, and probe `getComputedStyle` for each value above.

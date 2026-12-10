@@ -24,7 +24,7 @@ export function EmbedView({
   if (embed.kind === 'link') {
     return (
       <figure className="block-embed block-embed--link">
-        <a className="embed-card" href={embed.url} rel="noopener noreferrer nofollow" target="_blank">
+        <a className="embed-card" data-card href={embed.url} rel="noopener noreferrer nofollow" target="_blank">
           <span className="embed-card-title">{embed.title}</span>
           <span className="embed-card-url">{embed.url}</span>
         </a>

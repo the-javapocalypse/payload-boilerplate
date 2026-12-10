@@ -22,7 +22,7 @@ function PostLocked({
           Password
           <input autoComplete="off" name="password" required type="password" />
         </label>
-        <button type="submit">Unlock</button>
+        <button data-btn type="submit">Unlock</button>
         {locked.failed ? (
           <p className="post-password-error" role="alert">
             That password is not correct.
@@ -98,6 +98,7 @@ export function Single(props: SingleTemplateProps) {
           <img
             alt={hero.alt}
             className="hero"
+            data-img
             height={hero.height}
             src={hero.url}
             width={hero.width}

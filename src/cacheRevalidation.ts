@@ -8,6 +8,7 @@ import type {
 } from 'payload'
 
 import { CACHE_TAGS, revalidateTags } from './utilities/cacheTags'
+import { clearOverrides } from './utilities/siteSettingsPreview'
 
 /** Globals and collections whose reads are cached across requests, and the tag each one clears. */
 const GLOBAL_TAGS: Record<string, string[]> = {
@@ -33,6 +34,8 @@ const afterChange =
   (tags: string[]): CollectionAfterChangeHook & GlobalAfterChangeHook =>
   ({ doc }) => {
     revalidateTags(...tags)
+    // A save makes any unsaved live-preview values obsolete.
+    if (tags.includes(CACHE_TAGS.settings)) clearOverrides()
     return doc
   }
 

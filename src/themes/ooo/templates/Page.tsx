@@ -26,6 +26,7 @@ export function WidePage(props: PageTemplateProps) {
         <figure className="ooo-figure">
           <img
             alt={hero.alt}
+            data-img
             height={hero.height}
             src={hero.url}
             width={hero.width}

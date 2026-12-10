@@ -52,7 +52,7 @@ html:where([data-site-theme="ooo"]),
   font-family: var(--typography-headingFamily, "Playfair Display", Georgia, serif);
   font-style: italic;
   font-weight: var(--typography-headingWeight, 800);
-  letter-spacing: -0.1px;
+  letter-spacing: var(--typography-headingLetterSpacing, -0.1px);
   line-height: 1.125;
   text-transform: uppercase;
 }
@@ -133,7 +133,7 @@ html:where([data-site-theme="ooo"]),
 }
 :where(html[data-site-theme="ooo"]) .nav-button {
   border: 1px solid var(--foreground, #111);
-  border-radius: 4px;
+  border-radius: var(--radius-small, 4px);
   padding: 0.7rem 1.1rem;
   font-size: 0.7rem;
   font-weight: 600;
@@ -157,7 +157,7 @@ html:where([data-site-theme="ooo"]),
   background: var(--background, #fff);
   color: var(--foreground, #111);
   border: 1px solid color-mix(in srgb, var(--foreground, #111) 20%, transparent);
-  border-radius: 14px;
+  border-radius: var(--radius-large, 14px);
 }
 :where(html[data-site-theme="ooo"]) .nav-dropdown li + li { margin-top: 0.45rem; }
 :where(html[data-site-theme="ooo"]) .nav-dropdown-heading,
@@ -273,7 +273,7 @@ html:where([data-site-theme="ooo"]),
   right: var(--ooo-section);
   bottom: var(--ooo-section);
   padding: 20px 2.25rem;
-  border-radius: 4px;
+  border-radius: var(--radius-small, 4px);
   background: var(--background, #fff);
   color: var(--foreground, #111);
   font-size: 0.7rem;
@@ -521,7 +521,7 @@ html:where([data-site-theme="ooo"]),
   display: inline-block;
   padding: 20px 2.25rem;
   border: 1px solid var(--foreground, #111);
-  border-radius: 4px;
+  border-radius: var(--radius-small, 4px);
   background: transparent;
   color: var(--foreground, #111);
   font-family: var(--typography-fontFamily, Manrope, sans-serif);
@@ -573,7 +573,7 @@ html:where([data-site-theme="ooo"]),
 :where(html[data-site-theme="ooo"]) .post-password-form input {
   padding: 0.7rem 0.8rem;
   border: 1px solid color-mix(in srgb, var(--foreground, #111) 28%, transparent);
-  border-radius: 4px;
+  border-radius: var(--radius-small, 4px);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -617,7 +617,7 @@ html:where([data-site-theme="ooo"]),
   width: 100%;
   padding: 0.7rem 0.8rem;
   border: 1px solid color-mix(in srgb, var(--foreground, #111) 28%, transparent);
-  border-radius: 4px;
+  border-radius: var(--radius-small, 4px);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -643,7 +643,7 @@ html:where([data-site-theme="ooo"]),
 :where(html[data-site-theme="ooo"]) .form-block-success {
   padding: 0.9rem 1rem;
   border: 1px solid color-mix(in srgb, var(--foreground, #111) 20%, transparent);
-  border-radius: 4px;
+  border-radius: var(--radius-small, 4px);
 }
 :where(html[data-site-theme="ooo"]) .comments-empty,
 :where(html[data-site-theme="ooo"]) .comments-closed,
@@ -707,3 +707,122 @@ html:where([data-site-theme="ooo"]),
   :where(html[data-site-theme="ooo"]) .drop { font-size: 3.4rem; }
   :where(html[data-site-theme="ooo"]) .cover-banner { min-height: 280px; }
 }
+
+/* ===== Customize settings contract (see docs/themes.md, "Customize settings contract") ===== */
+/* Vars: --sp (spacing scale), --btn-* (button size), --bs-ui / --bw-ui (border style/width for inputs and dividers). */
+html[data-site-theme='ooo'] {
+  --sp: 1;
+  --btn-py: 20px; --btn-px: 2.25rem; --btn-fs: 0.7rem;
+  --bs-ui: solid;
+  --bw-ui: max(var(--border-width, 1px), 1px);
+  --dur: var(--animation-duration, 0.2s);
+  --ease: var(--animation-easing, ease-out);
+}
+html[data-site-theme='ooo'][data-spacing='compact'] { --sp: 0.65; }
+html[data-site-theme='ooo'][data-spacing='medium'] { --sp: 0.85; }
+html[data-site-theme='ooo'][data-spacing='comfortable'] { --sp: 1; }
+html[data-site-theme='ooo'][data-spacing='spacious'] { --sp: 1; }
+html[data-site-theme='ooo'][data-button-size='small'] { --btn-py: 20px; --btn-px: 2.25rem; --btn-fs: 0.7rem; }
+html[data-site-theme='ooo'][data-button-size='medium'] { --btn-py: 24px; --btn-px: 2.6rem; --btn-fs: 0.75rem; }
+html[data-site-theme='ooo'][data-button-size='large'] { --btn-py: 28px; --btn-px: 3rem; --btn-fs: 0.8rem; }
+html[data-site-theme='ooo'][data-button-size='xl'] { --btn-py: 34px; --btn-px: 3.6rem; --btn-fs: 0.9rem; }
+html[data-site-theme='ooo'][data-border-style='dashed'] { --bs-ui: dashed; }
+html[data-site-theme='ooo'][data-border-style='dotted'] { --bs-ui: dotted; }
+html[data-site-theme='ooo'][data-border-style='double'] { --bs-ui: double; }
+
+/* Navbar: blur and floating headers stay on screen so the effect shows. Never paint the bar itself: Appearance does. */
+html[data-site-theme='ooo']:is([data-navbar-style='blur'], [data-navbar-style='floating']) .site-header { position: sticky; top: 0; z-index: 20; }
+html[data-site-theme='ooo']:is([data-navbar-style='blur'], [data-navbar-style='floating']) body.has-admin-bar .site-header { top: 32px; }
+
+/* Buttons: size from --btn-*, variants for classes core renders (data-btn is also styled by Appearance). */
+html[data-site-theme='ooo'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *) {
+  padding: var(--btn-py) var(--btn-px) !important; font-size: var(--btn-fs) !important; border-radius: var(--radius-small, 4px);
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), translate var(--dur) var(--ease), filter var(--dur) var(--ease);
+}
+html[data-site-theme='ooo']:not([data-hover-animations='off']) :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *):hover { translate: 0 calc(-1px * var(--animation-scale, 1)); }
+html[data-site-theme='ooo'][data-hover-animations='off'] * { transition-duration: 0s !important; }
+html[data-site-theme='ooo'][data-button-variant='filled'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *) { background-color: var(--primary, var(--foreground)); border-color: var(--primary, var(--foreground)); color: var(--primary-foreground, var(--background)); }
+html[data-site-theme='ooo'][data-button-variant='filled'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *):hover { background-color: color-mix(in srgb, var(--primary, var(--foreground)) 85%, var(--background)); }
+html[data-site-theme='ooo'][data-button-variant='outlined'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *) { background-color: transparent; background-image: none; color: var(--primary, currentColor); border: 1.5px solid var(--primary, currentColor); box-shadow: none; }
+html[data-site-theme='ooo'][data-button-variant='outlined'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *):hover { background-color: color-mix(in srgb, var(--primary, currentColor) 10%, transparent); }
+html[data-site-theme='ooo'][data-button-variant='ghost'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *) { background-color: transparent; background-image: none; color: var(--primary, currentColor); border: 1px solid transparent; box-shadow: none; }
+html[data-site-theme='ooo'][data-button-variant='ghost'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *):hover { background-color: color-mix(in srgb, var(--primary, currentColor) 10%, transparent); }
+html[data-site-theme='ooo'][data-button-variant='gradient'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *) { background-image: var(--gradient-brand); background-color: transparent; color: var(--primary-foreground, #fff); border: 1px solid transparent; }
+html[data-site-theme='ooo'][data-button-variant='gradient'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *):hover { background-color: transparent; filter: brightness(1.08); }
+html[data-site-theme='ooo'][data-button-variant='pill'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *) { border-radius: 9999px; }
+html[data-site-theme='ooo'][data-button-variant='brutal'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *) { border: 2px solid var(--foreground, #000); border-radius: 0; box-shadow: 3px 3px 0 var(--foreground, #000); }
+html[data-site-theme='ooo']:not([data-hover-animations='off'])[data-button-variant='brutal'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *):hover { translate: -2px -2px; box-shadow: 5px 5px 0 var(--foreground, #000); }
+html[data-site-theme='ooo'][data-button-variant='brutal'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *):active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--foreground, #000); }
+html[data-site-theme='ooo'][data-button-variant='brutal'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *), html[data-site-theme='ooo'][data-button-variant='pill'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *) { background-color: var(--primary, var(--foreground)); color: var(--primary-foreground, var(--background)); }
+html[data-site-theme='ooo'][data-button-variant='pill'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *):hover, html[data-site-theme='ooo'][data-button-variant='brutal'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *):hover { background-color: color-mix(in srgb, var(--primary, var(--foreground)) 85%, var(--background)); }
+html[data-site-theme='ooo'] :is([data-btn], .block-button, .comment-submit, .form-block-submit, .post-password-form button):not(.site-header-inner *):focus-visible { outline: 2px solid var(--ring, var(--primary, currentColor)); outline-offset: 2px; }
+
+/* Cards ([data-card]): style, border, shadow intensity, blur, hover. Appearance adds !important rules for effect style, bordered, gradient-border and hover lift/scale/glow/tilt. */
+html[data-site-theme='ooo'] [data-card] {
+  position: relative; border-style: none; border-width: var(--border-width, 1px); border-color: var(--border, color-mix(in srgb, var(--foreground, #111) 20%, transparent));
+  border-radius: 0; box-shadow: var(--card-shadow, none);
+}
+/* OOO is uncarded by default (flat). Any other card look gets padding so the photograph does not touch the frame. */
+html[data-site-theme='ooo']:is([data-card-style]:not([data-card-style='flat']), [data-effect-style]:not([data-effect-style='flat']), [data-border-style='dashed'], [data-border-style='dotted'], [data-border-style='double'], [data-border-width='2px'], [data-border-width='3px'], [data-border-width='4px']) [data-card] { padding: calc(1.1rem * var(--sp)); }
+html[data-site-theme='ooo']:is([data-card-style]:not([data-card-style='flat']), [data-effect-style]:not([data-effect-style='flat']), [data-border-style='dashed'], [data-border-style='dotted'], [data-border-style='double'], [data-border-width='2px'], [data-border-width='3px'], [data-border-width='4px']) [data-card] { border-style: var(--border-style, solid); border-radius: var(--radius-medium, 0); }
+html[data-site-theme='ooo'] [data-card] { transition: translate var(--dur) var(--ease), scale var(--dur) var(--ease), transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+html[data-site-theme='ooo'][data-card-style='elevated'] [data-card] { border-color: transparent; box-shadow: var(--card-shadow, none); background: var(--card, var(--background)); }
+html[data-site-theme='ooo'][data-card-style='flat'] [data-card] { box-shadow: none;  }
+html[data-site-theme='ooo'][data-card-style='bordered'] [data-card] { background: var(--card, var(--background)); }
+html[data-site-theme='ooo'][data-card-style='glass'] [data-card] { background: color-mix(in srgb, var(--foreground, #000) 4%, color-mix(in srgb, var(--card, var(--background, #fff)) calc(var(--card-bg-opacity, 0.6) * 100%), transparent)); -webkit-backdrop-filter: blur(var(--backdrop-blur, 8px)) saturate(150%); backdrop-filter: blur(var(--backdrop-blur, 8px)) saturate(150%); border-style: solid; border-color: color-mix(in srgb, var(--foreground, #000) 14%, transparent); box-shadow: var(--card-shadow, none), inset 0 1px 0 rgb(255 255 255 / 0.12); }
+html[data-site-theme='ooo'][data-card-style='neumorphic'] [data-card] { background: var(--background, #fff); border-color: transparent; box-shadow: 6px 6px 12px color-mix(in srgb, var(--foreground, #000) 14%, transparent), -6px -6px 12px color-mix(in srgb, #fff 80%, transparent); }
+/* Appearance's "flat" effect forces shadow and blur off with !important. An explicit card style still has to show, so it wins while the effect is flat. */
+:where(html[data-site-theme='ooo'])[data-effect-style='flat'][data-card-style='elevated'] [data-card] { box-shadow: var(--card-shadow, none) !important; }
+:where(html[data-site-theme='ooo'])[data-effect-style='flat'][data-card-style='glass'] [data-card] { -webkit-backdrop-filter: blur(var(--backdrop-blur, 8px)) saturate(150%) !important; backdrop-filter: blur(var(--backdrop-blur, 8px)) saturate(150%) !important; box-shadow: var(--card-shadow, none), inset 0 1px 0 rgb(255 255 255 / 0.12) !important; }
+:where(html[data-site-theme='ooo'])[data-effect-style='flat'][data-card-style='neumorphic'] [data-card] { box-shadow: 6px 6px 12px color-mix(in srgb, var(--foreground, #000) 14%, transparent), -6px -6px 12px color-mix(in srgb, #fff 80%, transparent) !important; }
+html[data-site-theme='ooo'][data-card-hover='shadow'] [data-card]:hover { box-shadow: 0 14px 34px color-mix(in srgb, var(--foreground, #000) 18%, transparent) !important; }
+html[data-site-theme='ooo']:not([data-hover-animations='off']) [data-card] img:is([data-img], .themed-image) { transition: scale var(--dur) var(--ease), filter var(--dur) var(--ease); }
+html[data-site-theme='ooo']:not([data-hover-animations='off']) [data-card]:hover img:is([data-img], .themed-image) { scale: calc(1 + 0.03 * var(--animation-scale, 1)); }
+
+/* Images ([data-img]): Appearance covers rounded, circle, grayscale; vignette and duotone need help on <img>. */
+html[data-site-theme='ooo'][data-image-style='vignette'] :is([data-img], .themed-image) { -webkit-mask-image: radial-gradient(ellipse at center, #000 58%, rgb(0 0 0 / 0.5) 100%); mask-image: radial-gradient(ellipse at center, #000 58%, rgb(0 0 0 / 0.5) 100%); filter: contrast(1.06) brightness(0.96); }
+html[data-site-theme='ooo'][data-image-style='duotone'] :is(figure, .ooo-card-media, .ooo-strip-item, .ooo-hero):has(> :is([data-img], .themed-image)) { background: var(--primary, #111); isolation: isolate; }
+html[data-site-theme='ooo'][data-image-style='duotone'] :is(figure, .ooo-card-media, .ooo-strip-item, .ooo-hero) > :is([data-img], .themed-image) { mix-blend-mode: screen; }
+html[data-site-theme='ooo'][data-image-style='polaroid'] :is([data-img], .themed-image) { object-fit: cover; }
+
+/* Links inside text: Appearance styles [data-link]; the rest of the content links are listed here. */
+html[data-site-theme='ooo'] :is([data-link], .themed-link, .article-body a, .comment-text a, .archive-description a, .dek a, .ooo-excerpt a, .meta-line a) {  transition: background-size var(--dur) var(--ease), background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+html[data-site-theme='ooo'][data-link-style='underline'] :is([data-link], .themed-link, .article-body a, .comment-text a, .archive-description a, .dek a, .ooo-excerpt a, .meta-line a) { text-decoration: underline; text-underline-offset: 0.15em; }
+html[data-site-theme='ooo'][data-link-style='none'] :is([data-link], .themed-link, .article-body a, .comment-text a, .archive-description a, .dek a, .ooo-excerpt a, .meta-line a) { text-decoration: none; }
+html[data-site-theme='ooo'][data-link-style='underline-hover'] :is([data-link], .themed-link, .article-body a, .comment-text a, .archive-description a, .dek a, .ooo-excerpt a, .meta-line a) { text-decoration: none; }
+html[data-site-theme='ooo'][data-link-style='underline-hover'] :is([data-link], .themed-link, .article-body a, .comment-text a, .archive-description a, .dek a, .ooo-excerpt a, .meta-line a):hover { text-decoration: underline; text-underline-offset: 0.15em; }
+html[data-site-theme='ooo'][data-link-style='highlight'] :is([data-link], .themed-link, .article-body a, .comment-text a, .archive-description a, .dek a, .ooo-excerpt a, .meta-line a) { text-decoration: none; background-image: linear-gradient(transparent 60%, color-mix(in srgb, var(--primary, currentColor) 28%, transparent) 0); }
+html[data-site-theme='ooo'][data-link-style='animated'] :is([data-link], .themed-link, .article-body a, .comment-text a, .archive-description a, .dek a, .ooo-excerpt a, .meta-line a) { text-decoration: none; background-image: var(--gradient-brand); background-size: 0% 2px; background-position: 0 100%; background-repeat: no-repeat; }
+html[data-site-theme='ooo'][data-link-style='animated'] :is([data-link], .themed-link, .article-body a, .comment-text a, .archive-description a, .dek a, .ooo-excerpt a, .meta-line a):hover { background-size: 100% 2px; }
+
+/* Border style and width for inputs and dividers (card borders follow --border-style / --border-width). */
+html[data-site-theme='ooo'] :is(input:not([type='checkbox'], [type='radio']), textarea, select) { border-style: var(--bs-ui); border-width: var(--bw-ui); }
+html[data-site-theme='ooo'] .comments { border-top-style: var(--bs-ui); }
+html[data-site-theme='ooo'] .comment-children { border-left-style: var(--bs-ui); }
+html[data-site-theme='ooo'] :is(.pull-quote, .embed-card) { border-top-style: var(--bs-ui); }
+html[data-site-theme='ooo'] .site-header-inner { border-bottom-style: var(--bs-ui); }
+
+/* Shadow intensity and backdrop blur on floating surfaces (dropdown panels, the hero chip). */
+html[data-site-theme='ooo'] .nav-dropdown ul, html[data-site-theme='ooo'] .ooo-hero-read { box-shadow: var(--card-shadow, none); }
+html[data-site-theme='ooo'][data-backdrop-blur]:not([data-backdrop-blur='none']) .nav-dropdown ul, html[data-site-theme='ooo'][data-backdrop-blur]:not([data-backdrop-blur='none']) .ooo-hero-read { background: color-mix(in srgb, var(--background, #fff) 82%, transparent); -webkit-backdrop-filter: blur(var(--backdrop-blur)); backdrop-filter: blur(var(--backdrop-blur)); }
+
+/* Scroll reveal: CSS scroll-driven animation, so content is visible without JS and in browsers without support. Off for data-scroll-reveal='off', animation level none and reduced motion. */
+@keyframes ooo-reveal { from { opacity: 0; translate: 0 calc(28px * var(--animation-scale, 1)); } to { opacity: 1; translate: 0 0; } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-site-theme='ooo']:not([data-scroll-reveal='off'], [data-animation-level='none']) :is([data-card], .block, .comments, .ooo-strip, .ooo-hero, .ooo-figure) { animation: ooo-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { html[data-site-theme='ooo'] *, html[data-site-theme='ooo'] *::before, html[data-site-theme='ooo'] *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+
+/* Spacing scale (--sp) */
+html[data-site-theme='ooo'] { --ooo-section: calc(clamp(30px, 7vw, 70px) * var(--sp)); }
+html[data-site-theme='ooo'] .ooo-article-body { padding-top: calc(3rem * var(--sp)); }
+html[data-site-theme='ooo'] .block + .block { margin-top: calc(2.5rem * var(--sp)); }
+html[data-site-theme='ooo'] .site-header-inner { padding-top: calc(20px * var(--sp)); padding-bottom: calc(20px * var(--sp)); }
+
+/* Navbar extras for the OOO header: the hairline lives on the inner row, so floating drops it and transparent lays the bar over the lead photograph. */
+html[data-site-theme='ooo'][data-navbar-style='floating'] .site-header-inner { border-bottom-color: transparent; }
+html[data-site-theme='ooo'][data-navbar-style='transparent'] body:has(.ooo-hero) .site-header { position: absolute; left: 0; right: 0; z-index: 20; color: var(--background, #fff); }
+html[data-site-theme='ooo'][data-navbar-style='transparent'] body:has(.ooo-hero) .site-header-inner { border-bottom-color: color-mix(in srgb, var(--background, #fff) 60%, transparent); }
+html[data-site-theme='ooo'][data-navbar-style='transparent'] body:has(.ooo-hero) .site-header a:hover { color: var(--background, #fff); opacity: 0.8; }

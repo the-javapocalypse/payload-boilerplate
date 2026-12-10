@@ -8,7 +8,17 @@ import { defineThemeManifest } from '../contract'
 export default defineThemeManifest({
   appearanceDefaults: {
     themeConfiguration: {
-      componentStyles: { footerStyle: 'standard', navbarStyle: 'minimal' },
+      borderRadius: 'none',
+      componentStyles: {
+        buttonVariant: 'filled',
+        cardHoverEffect: 'none',
+        cardStyle: 'flat',
+        footerStyle: 'standard',
+        imageStyle: 'default',
+        linkStyle: 'underline',
+        navbarStyle: 'minimal',
+      },
+      visualEffects: { effectStyle: 'flat' },
       typography: {
         bodyFont: 'Inter',
         headingFont: 'Playfair Display',

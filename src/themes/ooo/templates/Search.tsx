@@ -24,7 +24,7 @@ export function Search({ pagination, query, results, settings, totalResults }: S
             {results.map((result) => {
               const date = result.type === 'post' ? formatDate(result.date, settings) : null
               return (
-                <a className="ooo-card ooo-card--text" href={result.href} key={result.id}>
+                <a className="ooo-card ooo-card--text" data-card href={result.href} key={result.id}>
                   <p className="ooo-kicker">{result.type === 'page' ? 'Page' : 'Post'}</p>
                   <h2>{result.protected ? `Protected: ${result.title}` : result.title}</h2>
                   {result.excerpt ? <p className="ooo-excerpt">{result.excerpt}</p> : null}

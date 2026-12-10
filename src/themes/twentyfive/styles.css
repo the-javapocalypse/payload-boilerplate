@@ -86,8 +86,8 @@ html:where([data-site-theme="twentyfive"]),
   margin: 0;
   font-family: var(--typography-headingFamily, var(--typography-fontFamily, Georgia, serif));
   font-size: 2rem;
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-weight: var(--typography-headingWeight, 500);
+  letter-spacing: var(--typography-headingLetterSpacing, -0.02em);
   line-height: 1.2;
 }
 :where(html[data-site-theme="twentyfive"]) .site-title a {
@@ -207,8 +207,8 @@ html:where([data-site-theme="twentyfive"]),
 :where(html[data-site-theme="twentyfive"]) .index-item h2 {
   margin: 0;
   font-size: 1.75rem;
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-weight: var(--typography-headingWeight, 500);
+  letter-spacing: var(--typography-headingLetterSpacing, -0.02em);
   line-height: 1.2;
 }
 :where(html[data-site-theme="twentyfive"]) .index-item:hover h2 {
@@ -230,8 +230,8 @@ html:where([data-site-theme="twentyfive"]),
 :where(html[data-site-theme="twentyfive"]) .article h1 {
   margin: 0;
   font-size: clamp(2.1rem, 5vw, 3rem);
-  font-weight: 500;
-  letter-spacing: -0.03em;
+  font-weight: var(--typography-headingWeight, 500);
+  letter-spacing: var(--typography-headingLetterSpacing, -0.03em);
   line-height: 1.15;
 }
 :where(html[data-site-theme="twentyfive"]) .meta-line {
@@ -262,7 +262,7 @@ html:where([data-site-theme="twentyfive"]),
 :where(html[data-site-theme="twentyfive"]) .article-body h2 {
   margin: 1.6em 0 0.5em;
   font-size: 1.55rem;
-  font-weight: 500;
+  font-weight: var(--typography-headingWeight, 500);
   line-height: 1.2;
   text-align: left;
 }
@@ -328,8 +328,8 @@ html:where([data-site-theme="twentyfive"]),
   padding: 0.2rem 0 0.2rem 1.25rem;
   border-left: 3px solid var(--primary, currentColor);
   font-size: clamp(1.7rem, 3vw, 2.15rem);
-  font-weight: 500;
-  letter-spacing: -0.03em;
+  font-weight: var(--typography-headingWeight, 500);
+  letter-spacing: var(--typography-headingLetterSpacing, -0.03em);
   line-height: 1.2;
 }
 :where(html[data-site-theme="twentyfive"]) .pull-quote p {
@@ -355,7 +355,7 @@ html:where([data-site-theme="twentyfive"]),
 :where(html[data-site-theme="twentyfive"]) .cta h2 {
   margin: 0 0 0.45rem;
   font-size: 1.55rem;
-  font-weight: 500;
+  font-weight: var(--typography-headingWeight, 500);
   line-height: 1.15;
 }
 :where(html[data-site-theme="twentyfive"]) .callout p,
@@ -445,8 +445,8 @@ html:where([data-site-theme="twentyfive"]),
 :where(html[data-site-theme="twentyfive"]) .cover-copy h2 {
   margin: 0;
   font-size: clamp(2.2rem, 4vw, 3.2rem);
-  font-weight: 500;
-  letter-spacing: -0.03em;
+  font-weight: var(--typography-headingWeight, 500);
+  letter-spacing: var(--typography-headingLetterSpacing, -0.03em);
   line-height: 1;
 }
 :where(html[data-site-theme="twentyfive"]) .cta {
@@ -606,7 +606,7 @@ html:where([data-site-theme="twentyfive"]),
 :where(html[data-site-theme="twentyfive"]) .archive-header { margin: 0 0 1.5rem; }
 :where(html[data-site-theme="twentyfive"]) .archive-label,
 :where(html[data-site-theme="twentyfive"]) .mag-archive-header .mag-kicker { margin: 0 0 0.4rem; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.65; }
-:where(html[data-site-theme="twentyfive"]) .archive-title { margin: 0; font-family: var(--typography-headingFamily, var(--typography-fontFamily, Georgia, serif)); font-size: clamp(1.9rem, 4.5vw, 2.6rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
+:where(html[data-site-theme="twentyfive"]) .archive-title { margin: 0; font-family: var(--typography-headingFamily, var(--typography-fontFamily, Georgia, serif)); font-size: clamp(1.9rem, 4.5vw, 2.6rem); font-weight: var(--typography-headingWeight, 500); letter-spacing: var(--typography-headingLetterSpacing, -0.02em); line-height: 1.15; }
 :where(html[data-site-theme="twentyfive"]) .archive-description { margin: 0.8rem 0 0; }
 :where(html[data-site-theme="twentyfive"]) .archive-avatar,
 :where(html[data-site-theme="twentyfive"]) .mag-avatar { width: 4rem; height: 4rem; margin: 0.4rem 0 0.8rem; border-radius: 50%; object-fit: cover; }
@@ -634,3 +634,176 @@ html:where([data-site-theme="twentyfive"]),
 :where(html[data-site-theme="twentyfive"]) .embed-card-url { display: block; margin-top: 0.2rem; font-size: 0.85em; opacity: 0.7; overflow-wrap: anywhere; }
 :where(html[data-site-theme="twentyfive"]) .block-embed figcaption { margin-top: 0.6rem; font-size: 0.85em; opacity: 0.75; }
 :where(html[data-site-theme="twentyfive"]) .reusable-missing { font-style: italic; opacity: 0.7; }
+
+/* ==========================================================================
+   Appearance (Customize) integration. Hand-maintained block.
+   Maps the data-* attributes and CSS variables that @kilivi/payloadcms-theme-management writes on
+   <html> (and refreshes live in the Customize preview) onto this theme's own markup. Nothing here
+   paints .site-header / .site-footer (the plugin does). The theme's native look is the "flat" card,
+   "filled" button, "default" image state, so recommended values change nothing.
+   ========================================================================== */
+html[data-site-theme="twentyfive"] {
+  font-size: calc(100% * var(--theme-font-scale, 1));
+  --tc-space: 1;
+  --tc-btn: 1;
+  --tc-motion: calc(1px * var(--animation-scale, 1));
+  --tc-surface: color-mix(in srgb, var(--background, #fff) 96%, var(--foreground, #1c1c1c));
+  --tc-line: color-mix(in srgb, var(--foreground, #1c1c1c) 16%, transparent);
+  --tc-bw0: 1px;
+  --tc-bs: solid;
+  --tc-bw: var(--tc-bw0);
+  --tc-bg: transparent;
+  --tc-bc: var(--tc-line);
+  --tc-sh: none;
+  --tc-bf: none;
+  --tc-r: var(--radius-medium, 0.5rem);
+  --tc-pad: calc(1.5rem * var(--tc-space));
+  --tc-reveal-shift: calc(18px * var(--animation-scale, 1));
+}
+/* Spacing scale (Compact / Medium / Comfortable; "spacious" is the plugin's legacy value) */
+html[data-site-theme="twentyfive"][data-spacing='compact'] { --tc-space: 0.8; }
+html[data-site-theme="twentyfive"][data-spacing='comfortable'] { --tc-space: 1.25; }
+html[data-site-theme="twentyfive"][data-spacing='spacious'] { --tc-space: 1.5; }
+/* Button size */
+html[data-site-theme="twentyfive"][data-button-size='small'] { --tc-btn: 0.85; }
+html[data-site-theme="twentyfive"][data-button-size='large'] { --tc-btn: 1.15; }
+html[data-site-theme="twentyfive"][data-button-size='xl'] { --tc-btn: 1.35; }
+/* Border style and width */
+html[data-site-theme="twentyfive"][data-border-style='none'] { --tc-bs: none; }
+html[data-site-theme="twentyfive"][data-border-style='dashed'] { --tc-bs: dashed; }
+html[data-site-theme="twentyfive"][data-border-style='dotted'] { --tc-bs: dotted; }
+html[data-site-theme="twentyfive"][data-border-style='double'] { --tc-bs: double; }
+html[data-site-theme="twentyfive"][data-border-width='0px'] { --tc-bw0: 0px; }
+html[data-site-theme="twentyfive"][data-border-width='2px'] { --tc-bw0: 2px; }
+html[data-site-theme="twentyfive"][data-border-width='3px'] { --tc-bw0: 3px; }
+html[data-site-theme="twentyfive"][data-border-width='4px'] { --tc-bw0: 4px; }
+/* Card styles */
+html[data-site-theme="twentyfive"][data-card-style='elevated'] { --tc-bg: var(--tc-surface); --tc-bc: transparent; --tc-sh: var(--card-shadow, 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)); }
+html[data-site-theme="twentyfive"][data-card-style='bordered'] { --tc-bg: var(--background, #fff); --tc-bc: var(--foreground, #1c1c1c); --tc-sh: 4px 4px 0 var(--foreground, #1c1c1c); --tc-r: 0px; --tc-bw: max(var(--tc-bw0), 2px); }
+html[data-site-theme="twentyfive"][data-card-style='glass'] { --tc-bg: color-mix(in srgb, var(--background, #fff) calc(var(--glass-opacity, 0.6) * 100%), transparent); --tc-bf: blur(var(--backdrop-blur, 12px)) saturate(150%); --tc-sh: 0 4px 24px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.1); }
+html[data-site-theme="twentyfive"][data-card-style='neumorphic'] { --tc-bg: var(--background, #fff); --tc-bc: transparent; --tc-sh: 6px 6px 12px rgba(0, 0, 0, 0.12), -6px -6px 12px rgba(255, 255, 255, 0.75); }
+html[data-site-theme="twentyfive"][data-card-style='gradient-border'] { --tc-bw: max(var(--tc-bw0), 2px); --tc-bs: solid; --tc-bc: transparent; --tc-bg: linear-gradient(var(--background, #fff), var(--background, #fff)) padding-box, var(--gradient-brand, linear-gradient(135deg, var(--primary), var(--accent))) border-box; }
+/* Effect style (a non-flat effect wins over the card style, like the plugin's own rules) */
+html[data-site-theme="twentyfive"][data-effect-style='elevated'] { --tc-bg: var(--tc-surface); --tc-bc: transparent; --tc-sh: var(--card-shadow, 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)); }
+html[data-site-theme="twentyfive"][data-effect-style='glass'] { --tc-bg: color-mix(in srgb, var(--background, #fff) calc(var(--glass-opacity, 0.6) * 100%), transparent); --tc-bf: blur(var(--backdrop-blur, 12px)) saturate(150%); --tc-bc: color-mix(in srgb, var(--foreground, #1c1c1c) 14%, transparent); --tc-sh: 0 4px 24px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.1); }
+html[data-site-theme="twentyfive"][data-effect-style='neumorphic'] { --tc-bg: var(--background, #fff); --tc-bc: transparent; --tc-bf: none; --tc-sh: 6px 6px 12px rgba(0, 0, 0, 0.12), -6px -6px 12px rgba(255, 255, 255, 0.75); }
+html[data-site-theme="twentyfive"][data-effect-style='clay'] { --tc-bg: var(--tc-surface); --tc-bc: transparent; --tc-bf: none; --tc-r: var(--radius-large, 1.5rem); --tc-sh: 4px 4px 0 rgba(0, 0, 0, 0.22), 0 8px 20px rgba(0, 0, 0, 0.08); }
+
+/* Spacing scale on the theme's own rhythm */
+html[data-site-theme="twentyfive"] .site-header-inner { padding-top: calc(22px * var(--tc-space)); padding-bottom: calc(22px * var(--tc-space)); }
+html[data-site-theme="twentyfive"] .site-footer-inner { padding-top: calc(28px * var(--tc-space)); padding-bottom: calc(48px * var(--tc-space)); }
+html[data-site-theme="twentyfive"] :is(.index, .article) { padding-top: calc(36px * var(--tc-space)); padding-bottom: calc(64px * var(--tc-space)); }
+html[data-site-theme="twentyfive"] .index-item { padding-top: calc(2.4rem * var(--tc-space)); padding-bottom: calc(2.4rem * var(--tc-space)); }
+html[data-site-theme="twentyfive"] .block + .block { margin-top: calc(2.4rem * var(--tc-space)); }
+html[data-site-theme="twentyfive"] .layout { margin-top: calc(32px * var(--tc-space)); }
+
+/* Cards: any non-flat card style, effect style or non-default border turns the card elements into boxes */
+:is(html[data-site-theme="twentyfive"][data-card-style='elevated'], html[data-site-theme="twentyfive"][data-card-style='bordered'], html[data-site-theme="twentyfive"][data-card-style='glass'], html[data-site-theme="twentyfive"][data-card-style='neumorphic'], html[data-site-theme="twentyfive"][data-card-style='gradient-border'], html[data-site-theme="twentyfive"][data-effect-style='elevated'], html[data-site-theme="twentyfive"][data-effect-style='glass'], html[data-site-theme="twentyfive"][data-effect-style='neumorphic'], html[data-site-theme="twentyfive"][data-effect-style='clay'], html[data-site-theme="twentyfive"][data-border-style='dashed'], html[data-site-theme="twentyfive"][data-border-style='dotted'], html[data-site-theme="twentyfive"][data-border-style='double'], html[data-site-theme="twentyfive"][data-border-width='2px'], html[data-site-theme="twentyfive"][data-border-width='3px'], html[data-site-theme="twentyfive"][data-border-width='4px']) :is(.index-item, .callout, .cta, .comment-respond) {
+  padding: var(--tc-pad);
+  border: var(--tc-bw) var(--tc-bs) var(--tc-bc);
+  border-radius: var(--tc-r);
+  background: var(--tc-bg);
+  /* !important: the plugin's own flat-effect rule (box-shadow / backdrop-filter none !important on [data-card]) must not cancel an explicit card style */
+  box-shadow: var(--tc-sh) !important;
+  -webkit-backdrop-filter: var(--tc-bf) !important;
+  backdrop-filter: var(--tc-bf) !important;
+}
+:is(html[data-site-theme="twentyfive"][data-card-style='elevated'], html[data-site-theme="twentyfive"][data-card-style='bordered'], html[data-site-theme="twentyfive"][data-card-style='glass'], html[data-site-theme="twentyfive"][data-card-style='neumorphic'], html[data-site-theme="twentyfive"][data-card-style='gradient-border'], html[data-site-theme="twentyfive"][data-effect-style='elevated'], html[data-site-theme="twentyfive"][data-effect-style='glass'], html[data-site-theme="twentyfive"][data-effect-style='neumorphic'], html[data-site-theme="twentyfive"][data-effect-style='clay'], html[data-site-theme="twentyfive"][data-border-style='dashed'], html[data-site-theme="twentyfive"][data-border-style='dotted'], html[data-site-theme="twentyfive"][data-border-style='double'], html[data-site-theme="twentyfive"][data-border-width='2px'], html[data-site-theme="twentyfive"][data-border-width='3px'], html[data-site-theme="twentyfive"][data-border-width='4px']) .index-list { display: grid; gap: calc(1.25rem * var(--tc-space)); }
+/* Flat cards keep their divider lines; Border style "none" / width 0px removes them */
+:is(html[data-site-theme="twentyfive"][data-border-style='none'], html[data-site-theme="twentyfive"][data-border-width='0px']) :is(.index-item, .callout, .cta, .comment-respond) { border-bottom-style: none; }
+/* Glass needs something behind it to show; give the page a soft ambient wash */
+:is(html[data-site-theme="twentyfive"][data-card-style='glass'], html[data-site-theme="twentyfive"][data-effect-style='glass']) main {
+  background-image: radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--primary, #888) 18%, transparent), transparent 42%), radial-gradient(circle at 88% 45%, color-mix(in srgb, var(--accent, var(--primary, #888)) 16%, transparent), transparent 40%);
+}
+/* Card hover (transforms are neutralised when hover micro-animations are off) */
+html[data-site-theme="twentyfive"]:not([data-hover-animations='off']) :is(.index-item, .callout, .cta, .comment-respond) { transition: transform var(--animation-duration, 0.2s) var(--animation-easing, ease-out), box-shadow var(--animation-duration, 0.2s) var(--animation-easing, ease-out), background-color var(--animation-duration, 0.2s) var(--animation-easing, ease-out); }
+html[data-site-theme="twentyfive"]:not([data-hover-animations='off'])[data-card-hover='lift'] :is(.index-item, .callout, .cta, .comment-respond):hover { transform: translateY(calc(var(--tc-motion) * -8)); }
+html[data-site-theme="twentyfive"][data-card-hover='lift'] :is(.index-item, .callout, .cta, .comment-respond):hover { box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.28) !important; }
+html[data-site-theme="twentyfive"]:not([data-hover-animations='off'])[data-card-hover='scale'] :is(.index-item, .callout, .cta, .comment-respond):hover { transform: scale(calc(1 + 0.025 * var(--animation-scale, 1))); }
+html[data-site-theme="twentyfive"][data-card-hover='shadow'] :is(.index-item, .callout, .cta, .comment-respond):hover { box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.3) !important; }
+html[data-site-theme="twentyfive"][data-card-hover='glow'] :is(.index-item, .callout, .cta, .comment-respond):hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #888) 30%, transparent), 0 8px 32px color-mix(in srgb, var(--primary, #888) 22%, transparent) !important; }
+html[data-site-theme="twentyfive"]:not([data-hover-animations='off'])[data-card-hover='tilt'] :is(.index-item, .callout, .cta, .comment-respond):hover { transform: perspective(900px) rotateX(calc(2deg * var(--animation-scale, 1))) rotateY(calc(-2.5deg * var(--animation-scale, 1))); }
+
+/* Buttons */
+/* [data-btn] buttons are sized by the plugin's own button-size rule; zoom only the others so sizes never compound */
+html[data-site-theme="twentyfive"] :is(.block-button:not([data-btn]), .search-form button:not([data-btn]), .post-password-form button:not([data-btn]), .comment-submit:not([data-btn]), .form-block-submit:not([data-btn])) { zoom: var(--tc-btn); }
+html[data-site-theme="twentyfive"]:not([data-hover-animations='off']) :is(.block-button, .search-form button, .post-password-form button, .comment-submit, .form-block-submit) { transition: transform var(--animation-duration, 0.2s) var(--animation-easing, ease-out), box-shadow var(--animation-duration, 0.2s) var(--animation-easing, ease-out), background-color var(--animation-duration, 0.2s) var(--animation-easing, ease-out); }
+html[data-site-theme="twentyfive"]:not([data-hover-animations='off']) :is(.block-button, .search-form button, .post-password-form button, .comment-submit, .form-block-submit):hover:not([disabled]) { transform: translateY(calc(var(--tc-motion) * -1.5)); }
+html[data-site-theme="twentyfive"][data-button-variant='outlined'] :is(.block-button, .search-form button, .post-password-form button, .comment-submit, .form-block-submit) { background: transparent; color: var(--primary, currentColor); border: 1.5px solid var(--primary, currentColor); box-shadow: none; }
+html[data-site-theme="twentyfive"][data-button-variant='outlined'] :is(.block-button, .search-form button, .post-password-form button, .comment-submit, .form-block-submit):hover { background: color-mix(in srgb, var(--primary, #888) 10%, transparent); }
+html[data-site-theme="twentyfive"][data-button-variant='ghost'] :is(.block-button, .search-form button, .post-password-form button, .comment-submit, .form-block-submit) { background: transparent; color: var(--primary, currentColor); border: 1.5px solid transparent; box-shadow: none; }
+html[data-site-theme="twentyfive"][data-button-variant='ghost'] :is(.block-button, .search-form button, .post-password-form button, .comment-submit, .form-block-submit):hover { background: color-mix(in srgb, var(--primary, #888) 10%, transparent); }
+html[data-site-theme="twentyfive"][data-button-variant='gradient'] :is(.block-button, .search-form button, .post-password-form button, .comment-submit, .form-block-submit) { background: var(--gradient-brand, linear-gradient(135deg, var(--primary), var(--accent))); color: var(--primary-foreground, #fff); border: 0; }
+html[data-site-theme="twentyfive"][data-button-variant='pill'] :is(.block-button, .search-form button, .post-password-form button, .comment-submit, .form-block-submit) { border-radius: 9999px; }
+html[data-site-theme="twentyfive"][data-button-variant='brutal'] :is(.block-button, .search-form button, .post-password-form button, .comment-submit, .form-block-submit) { border: 2px solid var(--foreground, #1c1c1c); border-radius: 0; box-shadow: 3px 3px 0 var(--foreground, #1c1c1c); }
+html[data-site-theme="twentyfive"][data-button-variant='brutal'] :is(.block-button, .search-form button, .post-password-form button, .comment-submit, .form-block-submit):hover:not([disabled]) { box-shadow: 5px 5px 0 var(--foreground, #1c1c1c); }
+html[data-site-theme="twentyfive"]:not([data-hover-animations='off'])[data-button-variant='brutal'] :is(.block-button, .search-form button, .post-password-form button, .comment-submit, .form-block-submit):hover:not([disabled]) { transform: translate(-2px, -2px); }
+html[data-site-theme="twentyfive"][data-button-variant='brutal'] :is(.block-button, .search-form button, .post-password-form button, .comment-submit, .form-block-submit):active:not([disabled]) { box-shadow: 1px 1px 0 var(--foreground, #1c1c1c); transform: translate(1px, 1px); }
+
+/* Images */
+html[data-site-theme="twentyfive"][data-image-style='rounded'] :is(.hero, .block-image img, .gallery-grid img, .intro-block img) { border-radius: max(var(--radius-large, 1rem), 0.75rem); overflow: hidden; }
+html[data-site-theme="twentyfive"][data-image-style='circle'] :is(.hero, .block-image img, .gallery-grid img, .intro-block img) { border-radius: 9999px; aspect-ratio: 1 / 1; object-fit: cover; width: min(26rem, 100%); max-width: 100%; max-height: none; }
+html[data-site-theme="twentyfive"][data-image-style='circle'] :is(.block-image img, .gallery-grid img, .intro-block img) { margin-left: auto; margin-right: auto; }
+html[data-site-theme="twentyfive"][data-image-style='circle'] :is(.hero, .mag-card-media img) { width: 100%; }
+html[data-site-theme="twentyfive"][data-image-style='circle'] .hero { width: min(24rem, calc(100vw - 48px)); }
+html[data-site-theme="twentyfive"][data-image-style='circle'] .mag-card-media { aspect-ratio: 1 / 1; border-radius: 9999px; width: min(100%, 17rem); margin-left: auto; margin-right: auto; }
+html[data-site-theme="twentyfive"][data-image-style='grayscale'] :is(.hero, .block-image img, .gallery-grid img, .intro-block img) { filter: grayscale(1); }
+html[data-site-theme="twentyfive"][data-image-style='grayscale'] :is(.hero, .block-image img, .gallery-grid img, .intro-block img):hover { filter: grayscale(0); }
+html[data-site-theme="twentyfive"]:not([data-hover-animations='off'])[data-image-style='grayscale'] :is(.hero, .block-image img, .gallery-grid img, .intro-block img) { transition: filter var(--animation-duration, 0.3s) var(--animation-easing, ease-out); }
+html[data-site-theme="twentyfive"][data-image-style='duotone'] :is(.hero, .block-image img, .gallery-grid img, .intro-block img) { filter: grayscale(1) contrast(1.15); mix-blend-mode: multiply; }
+html[data-site-theme="twentyfive"][data-image-style='duotone'] :is(figure, .mag-card-media, .mag-hero) { background: var(--primary, #888); isolation: isolate; }
+html[data-site-theme="twentyfive"][data-image-style='vignette'] :is(.hero, .block-image img, .gallery-grid img, .intro-block img) { -webkit-mask-image: radial-gradient(ellipse at center, #000 52%, rgba(0, 0, 0, 0.18) 100%); mask-image: radial-gradient(ellipse at center, #000 52%, rgba(0, 0, 0, 0.18) 100%); }
+html[data-site-theme="twentyfive"][data-image-style='vignette'] :is(figure, .mag-card-media, .mag-hero) { background: var(--foreground, #1c1c1c); }
+html[data-site-theme="twentyfive"][data-image-style='polaroid'] :is(.hero, .block-image img, .gallery-grid img, .intro-block img) { background: #fff; padding: 10px 10px 36px; border-radius: 2px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); }
+
+/* Content links */
+html[data-site-theme="twentyfive"][data-link-style='underline'] :is(.article-body a:not(.block-button), .comment-text a) { text-decoration: underline; text-underline-offset: 0.18em; }
+html[data-site-theme="twentyfive"][data-link-style='underline-hover'] :is(.article-body a:not(.block-button), .comment-text a) { text-decoration: none; }
+html[data-site-theme="twentyfive"][data-link-style='underline-hover'] :is(.article-body a:not(.block-button), .comment-text a):hover { text-decoration: underline; text-underline-offset: 0.18em; }
+html[data-site-theme="twentyfive"][data-link-style='none'] :is(.article-body a:not(.block-button), .comment-text a) { text-decoration: none; }
+html[data-site-theme="twentyfive"][data-link-style='highlight'] :is(.article-body a:not(.block-button), .comment-text a) { text-decoration: none; background-image: linear-gradient(transparent 60%, color-mix(in srgb, var(--primary, #888) 28%, transparent) 0); }
+html[data-site-theme="twentyfive"][data-link-style='animated'] :is(.article-body a:not(.block-button), .comment-text a) { text-decoration: none; background-image: var(--gradient-brand, linear-gradient(135deg, var(--primary), var(--accent))); background-size: 0% 2px; background-position: 0 100%; background-repeat: no-repeat; padding-bottom: 0.08em; }
+html[data-site-theme="twentyfive"][data-link-style='animated'] :is(.article-body a:not(.block-button), .comment-text a):hover { background-size: 100% 2px; }
+html[data-site-theme="twentyfive"]:not([data-hover-animations='off'])[data-link-style='animated'] :is(.article-body a:not(.block-button), .comment-text a) { transition: background-size var(--animation-duration, 0.3s) var(--animation-easing, ease-out); }
+
+/* Navbar styles: the plugin paints the header; the sticky ones also have to stay on screen to show */
+html[data-site-theme="twentyfive"]:is([data-navbar-style='blur'], [data-navbar-style='floating']) .site-header { position: sticky; top: 0; z-index: 30; }
+html[data-site-theme="twentyfive"][data-navbar-style='floating'] .site-header { top: 12px; }
+/* Footer styles: the plugin sets the colours; keep inner text readable on the dark / full-colour ones */
+html[data-site-theme="twentyfive"]:is([data-footer-style='dark'], [data-footer-style='full-color']) .site-footer :is(.footer-column-title, .footer-group-title, .site-footer-meta, p, a, li) { color: inherit; }
+
+/* Shadow intensity and backdrop blur also drive the floating dropdown panels */
+html[data-site-theme="twentyfive"] .nav-dropdown ul { box-shadow: var(--card-shadow, none); }
+html[data-site-theme="twentyfive"]:not([data-backdrop-blur='none']) .nav-dropdown ul { background: color-mix(in srgb, var(--background, #fff) 78%, transparent); -webkit-backdrop-filter: blur(var(--backdrop-blur, 8px)); backdrop-filter: blur(var(--backdrop-blur, 8px)); }
+
+/* Typography settings (heading weight, letter spacing, transform) */
+html[data-site-theme="twentyfive"] .site-title,
+html[data-site-theme="twentyfive"] .index-item h2,
+html[data-site-theme="twentyfive"] .article h1,
+html[data-site-theme="twentyfive"] .article-body h2,
+html[data-site-theme="twentyfive"] .pull-quote,
+html[data-site-theme="twentyfive"] .callout h2,
+html[data-site-theme="twentyfive"] .cover-copy h2,
+html[data-site-theme="twentyfive"] .archive-title { text-transform: var(--typography-headingTransform, none); }
+
+/* Motion: hover micro-animations off, animation level none */
+html[data-site-theme="twentyfive"][data-hover-animations='off'] .mag-card:hover .mag-card-media img { transform: none; }
+html[data-site-theme="twentyfive"][data-animation-level='none'] *, html[data-site-theme="twentyfive"][data-animation-level='none'] *::before, html[data-site-theme="twentyfive"][data-animation-level='none'] *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+html[data-site-theme="twentyfive"] .mag-card-media img { transition-duration: var(--animation-duration, 0.5s); }
+
+/* Scroll reveal: CSS only (scroll-driven animation). Without support, without JS, with
+   prefers-reduced-motion, animation level "none" or the toggle off, content is simply visible.
+   It animates opacity and the individual `translate` property, so nothing shifts layout. */
+@keyframes tc-twentyfive-reveal {
+  from { opacity: 0; translate: 0 var(--tc-reveal-shift, 18px); }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    html[data-site-theme="twentyfive"]:not([data-scroll-reveal='off']):not([data-animation-level='none']) :is(.index-item, .block, .comments, .article > .hero) {
+      animation: tc-twentyfive-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 240px;
+    }
+  }
+}

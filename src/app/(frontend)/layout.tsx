@@ -8,6 +8,7 @@ import { AdminBar, getAdminBarUser } from '@/frontend/AdminBar'
 import { loadChrome, logoFrom } from '@/frontend/data/chrome'
 import { loadThemeTokens } from '@/frontend/data/themeTokens'
 import { RefreshRouteOnSave } from '@/frontend/RefreshRouteOnSave'
+import { SiteSettingsLivePreview } from '@/frontend/SiteSettingsLivePreview'
 import { siteConfig } from '@/site.config'
 import { absoluteUrl, serverUrl } from '@/utilities/seo'
 import { getActiveTheme } from '@/themes/resolve'
@@ -47,6 +48,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
       <body className={adminBarUser ? 'has-admin-bar' : undefined}>
         {adminBarUser ? <AdminBar adminPath={chrome.adminPath} siteTitle={chrome.siteTitle} user={adminBarUser} /> : null}
         {isDraft ? <RefreshRouteOnSave /> : null}
+        {isDraft ? <SiteSettingsLivePreview /> : null}
         {isDraft ? (
           <ThemeLivePreviewSync
             initialData={appearance as unknown as Record<string, unknown>}

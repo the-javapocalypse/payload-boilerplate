@@ -30,6 +30,7 @@ function PageArticle({ template, ...props }: PageTemplateProps & { template: str
         <img
           alt={hero.alt}
           className="hero"
+          data-img
           height={hero.height}
           src={hero.url}
           width={hero.width}

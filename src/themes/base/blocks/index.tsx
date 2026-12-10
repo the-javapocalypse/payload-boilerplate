@@ -22,14 +22,14 @@ function BlockButton({
   if (!text) return null
   if (!url) {
     return (
-      <span className="block-button" {...payloadEditable(path)}>
+      <span className="block-button" data-btn {...payloadEditable(path)}>
         {text}
       </span>
     )
   }
 
   return (
-    <a className="block-button" href={url} {...payloadEditable(path)}>
+    <a className="block-button" data-btn href={url} {...payloadEditable(path)}>
       {text}
     </a>
   )
@@ -61,6 +61,7 @@ function MediaSlot({
   return (
     <img
       alt={alt || ''}
+      data-img
       height={height}
       loading="lazy"
       src={src}
@@ -107,7 +108,7 @@ const PullQuoteBlock: BlockComponent<'pullQuote'> = ({ block, path }) => (
 )
 
 const CalloutBlock: BlockComponent<'callout'> = ({ block, path }) => (
-  <aside className="callout">
+  <aside className="callout" data-card>
     {block.title ? <h2 {...payloadEditable(`${path}.title`)}>{block.title}</h2> : null}
     {block.text ? <p {...payloadEditable(`${path}.text`)}>{block.text}</p> : null}
   </aside>
@@ -179,6 +180,7 @@ const CoverBannerBlock: BlockComponent<'coverBanner'> = ({ block, path }) => {
       {image ? (
         <img
           alt={image.alt}
+          data-img
           height={image.height}
           src={image.url}
           width={image.width}

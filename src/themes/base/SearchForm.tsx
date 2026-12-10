@@ -18,7 +18,7 @@ export function SearchForm({
         {label}
       </label>
       <input defaultValue={query} id={id} name="q" placeholder="Search" type="search" />
-      <button type="submit">Search</button>
+      <button data-btn type="submit">Search</button>
     </form>
   )
 }

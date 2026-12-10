@@ -25,7 +25,7 @@ export function Search({ pagination, query, results, settings, totalResults }: S
             results.map((result) => {
               const date = formatDate(result.date, settings)
               return (
-                <a className="index-item" href={result.href} key={result.id}>
+                <a className="index-item" data-card href={result.href} key={result.id}>
                   <h2>{result.protected ? `Protected: ${result.title}` : result.title}</h2>
                   <p className="index-byline">
                     {result.type === 'page' ? <span className="kicker">Page</span> : null}

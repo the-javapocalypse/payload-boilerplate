@@ -26,7 +26,7 @@ export function PostList({
         const protectedPost = post.visibility === 'password'
 
         return (
-          <a className="index-item" href={`/posts/${post.slug}`} key={post.id}>
+          <a className="index-item" data-card href={`/posts/${post.slug}`} key={post.id}>
             <h2>{protectedPost ? `Protected: ${post.title}` : post.title}</h2>
             <p className="index-byline">
               {date ? <time dateTime={post.publishedAt ?? undefined}>{date}</time> : null}

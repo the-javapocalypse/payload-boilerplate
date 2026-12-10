@@ -19,7 +19,7 @@ export function Lead({ post }: { post: Post }) {
   return (
     <a aria-label={`Read ${title}`} className="ooo-hero" href={hrefOf(post)}>
       {image ? (
-        <img alt="" height={image.height} src={image.url} width={image.width} />
+        <img alt="" data-img height={image.height} src={image.url} width={image.width} />
       ) : (
         <span aria-hidden="true" className="ooo-hero-placeholder" />
       )}
@@ -36,7 +36,7 @@ export function StripCard({ post }: { post: Post }) {
   return (
     <a aria-label={title} className="ooo-strip-item" href={hrefOf(post)}>
       {image ? (
-        <img alt="" height={image.height} src={image.url} width={image.width} />
+        <img alt="" data-img height={image.height} src={image.url} width={image.width} />
       ) : (
         <span aria-hidden="true" className="ooo-card-placeholder" />
       )}
@@ -51,10 +51,10 @@ export function Card({ post }: { post: Post }) {
   const title = titleOf(post)
 
   return (
-    <a className="ooo-card" href={hrefOf(post)}>
+    <a className="ooo-card" data-card href={hrefOf(post)}>
       <div className="ooo-card-media">
         {image ? (
-          <img alt={image.alt} height={image.height} loading="lazy" src={image.url} width={image.width} />
+          <img alt={image.alt} data-img height={image.height} loading="lazy" src={image.url} width={image.width} />
         ) : (
           <span aria-hidden="true" className="ooo-card-placeholder" />
         )}

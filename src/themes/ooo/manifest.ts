@@ -35,7 +35,7 @@ export default defineThemeManifest({
         bodyFont: 'Manrope',
         headingFont: 'Playfair Display',
         headingWeight: '800',
-        letterSpacing: 'tight',
+        letterSpacing: 'preset',
         lineHeight: '1.4',
       },
       visualEffects: {
