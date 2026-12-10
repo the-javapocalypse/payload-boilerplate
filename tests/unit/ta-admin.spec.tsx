@@ -102,7 +102,7 @@ describe('ThemesView', () => {
     const ooo = cards.find((c) => c.getAttribute('data-theme-slug') === 'ooo')!
     expect(ooo.querySelector('img')!.getAttribute('src')).toBe('/themes/ooo/screenshot.png')
     expect(ooo.querySelector('img')!.getAttribute('alt')).toBe('OOO screenshot')
-    expect(ooo.querySelector('.themes-card__meta')!.textContent).toBe('Version 1.0.0 · Child of Base')
+    expect(ooo.querySelector('.themes-card__meta')!.textContent).toBe(`Version ${manifests.ooo.version} · Child of Base`)
     expect(ooo.querySelector('.themes-card__desc')!.textContent).toBe(manifests.ooo.description)
     expect(ooo.querySelector('[data-actions]')!.getAttribute('data-defaults')).toBe('true')
     const base = cards.find((c) => c.getAttribute('data-theme-slug') === 'base')!

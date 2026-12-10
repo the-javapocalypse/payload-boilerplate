@@ -35,6 +35,7 @@ export default async function HomePage({
           <PreviewTools isDraft={isDraft} visualEditing />
           {renderPageTemplate(theme, page.template, {
             blocks,
+            frontPage: { siteTitle: chrome.siteTitle },
             hero: mediaImage(page.hero),
             isDraft,
             page,

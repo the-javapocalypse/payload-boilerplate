@@ -46,6 +46,8 @@ const meta = async (fn: (a: never) => Promise<{ title?: unknown; description?: u
   fn(pageProps(args) as never)
 
 describe('home page', () => {
+  // The seed makes a fresh database use the static Home page; these tests cover the blog index.
+  beforeEach(() => setReading({ homepage: null, homepageDisplays: 'latestPosts', postsPage: null }))
   it('lists published posts only and hides private and draft posts from visitors', async () => {
     const live = await seed.post({ title: 'Home Live Post' })
     const priv = await seed.post({ title: 'Home Private Post', visibility: 'private' })
@@ -69,11 +71,14 @@ describe('home page', () => {
   })
 
   it('renders the static homepage when configured and falls back to the post list when it is unpublished', async () => {
-    const home = await seed.page({ title: 'Static Home Title' })
+    const home = await seed.page({ layout: [{ blockType: 'pullQuote', quote: 'Static Home Title' }], title: 'Static Home' })
     await setReading({ homepage: home.id, homepageDisplays: 'staticPage' })
-    expect(textOf(await renderPage(HomePage, { searchParams: {} }))).toContain('Static Home Title')
+    const front = await renderPage(HomePage, { searchParams: {} })
+    expect(textOf(front)).toContain('Static Home Title')
+    // The front page's h1 is the (hidden) site title, not the page title.
+    expect(front).toMatch(/<h1 class="index-title">[^<]+<\/h1>/)
 
-    const draftHome = await seed.page({ status: 'draft', title: 'Unpublished Home' })
+    const draftHome = await seed.page({ layout: [{ blockType: 'pullQuote', quote: 'Unpublished Home' }], status: 'draft', title: 'Draft Home' })
     await setReading({ homepage: draftHome.id })
     const fallback = await renderPage(HomePage, { searchParams: {} })
     expect(textOf(fallback)).not.toContain('Unpublished Home')
@@ -99,6 +104,8 @@ describe('home page', () => {
 })
 
 describe('/page/[n]', () => {
+  // The seed makes a fresh database use the static Home page; these tests cover the blog index.
+  beforeEach(() => setReading({ homepage: null, homepageDisplays: 'latestPosts', postsPage: null }))
   it('404s for invalid page numbers and redirects page 1 to /', async () => {
     await expectNotFound(renderPage(PostsIndexPage, { params: { n: '0' } }))
     await expectNotFound(renderPage(PostsIndexPage, { params: { n: 'abc' } }))

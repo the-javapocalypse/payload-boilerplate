@@ -1,57 +1,64 @@
 import { defineThemeManifest } from '../contract'
 
 /**
- * OOO: the Out of Office look. Black and white, italic display headings, a full-bleed lead
- * photograph, a portrait filmstrip, and a dark footer. Playfair Display stands in for
- * Concrette XL Trial, which is a trial cut and is not in the Appearance font list.
+ * OOO: a luxury travel-magazine look. Ivory and ink, a high-contrast serif for display and a clean
+ * sans for everything you read, hairline rules, full-bleed photography and restrained motion. The
+ * masthead (the OOO wordmark, used when no logo is uploaded) sits over a cinematic hero and turns
+ * solid on scroll. Colours and fonts stay Appearance values; these are only recommendations.
  */
 export default defineThemeManifest({
   appearanceDefaults: {
     themeConfiguration: {
-      animationLevel: 'reduced',
-      borderRadius: 'small',
+      animationLevel: 'medium',
+      borderRadius: 'none',
+      colorMode: 'light',
       componentStyles: {
-        buttonSize: 'small',
+        buttonSize: 'medium',
         buttonVariant: 'outlined',
         cardHoverEffect: 'none',
         cardStyle: 'flat',
-        enableScrollReveal: false,
+        enableHoverAnimations: true,
+        enableScrollReveal: true,
         footerStyle: 'dark',
         imageStyle: 'default',
-        linkStyle: 'none',
-        navbarStyle: 'minimal',
+        linkStyle: 'underline-hover',
+        navbarStyle: 'transparent',
       },
       lightMode: {
-        accent: '#0071DC',
-        accentForeground: '#FFFFFF',
-        background: '#FFFFFF',
-        foreground: '#111111',
-        primary: '#111111',
-        primaryForeground: '#FFFFFF',
+        accent: '#B8A47E',
+        accentForeground: '#141414',
+        background: '#FAF8F4',
+        border: '#E4DED3',
+        card: '#FFFFFF',
+        foreground: '#141414',
+        muted: '#F1EDE6',
+        mutedForeground: '#6E6860',
+        primary: '#141414',
+        primaryForeground: '#FAF8F4',
       },
       spacing: 'comfortable',
       typography: {
-        baseFontSize: '18',
+        baseFontSize: '17',
         bodyFont: 'Manrope',
         headingFont: 'Playfair Display',
-        headingWeight: '800',
+        headingWeight: '400',
         letterSpacing: 'preset',
-        lineHeight: '1.4',
+        lineHeight: '1.6',
       },
       visualEffects: {
-        borderStyle: 'none',
+        borderStyle: 'solid',
         effectStyle: 'flat',
         shadowIntensity: 'none',
       },
     },
   },
   description:
-    'Out of Office: italic display type, full-bleed photography, a cover filmstrip, and a dark footer.',
+    'Out of Office: a luxury travel magazine. A masthead over a cinematic hero, round features, editorial story tiles, hairline rules and quiet motion.',
   name: 'OOO',
   pageTemplates: { wide: { label: 'Wide (Out of Office)' } },
   parent: 'base',
   screenshot: '/themes/ooo/screenshot.png',
   slug: 'ooo',
   supports: { comments: true, menus: ['header', 'footer'], search: true, sidebar: false },
-  version: '1.0.0',
+  version: '2.0.0',
 })

@@ -4,11 +4,11 @@ import React from 'react'
 import { RenderLayout } from '@/frontend/RenderLayout'
 
 import type { PageTemplateProps } from '../../contract'
-import { DefaultPage } from '../../base/templates/Page'
+import { DefaultPage, PageTitle } from '../../base/templates/Page'
 
 /** Page template `wide`: centred headline, full-bleed hero, 760px body. */
 export function WidePage(props: PageTemplateProps) {
-  const { blocks, hero, isDraft, page } = props
+  const { blocks, frontPage, hero, isDraft, page } = props
   if (!page) return <DefaultPage {...props} />
 
   const layout = page.layout ?? []
@@ -20,7 +20,7 @@ export function WidePage(props: PageTemplateProps) {
       {...payloadEditable.scope({ collection: 'pages', id: page.id })}
     >
       <div className="mag-article-head">
-        <h1 {...payloadEditable('title')}>{page.title}</h1>
+        <PageTitle frontPage={frontPage} title={page.title} />
       </div>
       {hero ? (
         <figure className="mag-hero">

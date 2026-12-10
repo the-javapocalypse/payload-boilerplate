@@ -8,6 +8,7 @@ import type { BlockComponent, ResolvedBlockRenderers } from '../../contract'
 import { ArticleBody } from '../ArticleBody'
 import { EmbedBlock } from './Embed'
 import { HtmlBlock } from './Html'
+import { FeatureCirclesBlock, HeroBlock, LatestPostsBlock } from './Landing'
 import { ReusableBlockRenderer } from './ReusableBlock'
 
 function BlockButton({
@@ -192,6 +193,11 @@ const CoverBannerBlock: BlockComponent<'coverBanner'> = ({ block, path }) => {
         </div>
       )}
       <div className="cover-copy">
+        {block.eyebrow ? (
+          <p className="cover-eyebrow" {...payloadEditable(`${path}.eyebrow`)}>
+            {block.eyebrow}
+          </p>
+        ) : null}
         {block.heading ? <h2 {...payloadEditable(`${path}.heading`)}>{block.heading}</h2> : null}
         <BlockButton path={`${path}.buttonText`} text={block.buttonText} url={block.buttonUrl} />
       </div>
@@ -216,11 +222,14 @@ export const baseBlocks: ResolvedBlockRenderers = {
   callout: CalloutBlock,
   coverBanner: CoverBannerBlock,
   embed: EmbedBlock,
+  featureCircles: FeatureCirclesBlock,
   formBlock: FormBlock,
   gallery: GalleryBlock,
+  hero: HeroBlock,
   html: HtmlBlock,
   image: ImageBlock,
   intro: IntroBlock,
+  latestPosts: LatestPostsBlock,
   pullQuote: PullQuoteBlock,
   reusableBlock: ReusableBlockRenderer,
   text: TextBlock,

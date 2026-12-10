@@ -20,8 +20,8 @@ export type { PublicAuthor, SearchResult } from '@/frontend/data/archives'
  * data: core loads it and hands each template already-typed props.
  */
 
-/** One block of a post or page body. */
-export type LayoutBlock = NonNullable<Post['layout']>[number]
+/** One block of a post or page body. Pages also get the landing sections (hero, feature circles, latest posts). */
+export type LayoutBlock = NonNullable<Page['layout']>[number] | NonNullable<Post['layout']>[number]
 export type BlockType = LayoutBlock['blockType']
 
 export type BlockProps<T extends BlockType = BlockType> = {
@@ -164,6 +164,12 @@ export type CommentsTemplateProps = {
 }
 
 export type PageTemplateProps = TemplateBase & {
+  /**
+   * Set when this page is shown as the static front page (Reading settings). Render the page's
+   * `h1` as the visually hidden `h1.index-title` with `siteTitle` instead of the page title: the
+   * front page heading is the site title, like the posts index.
+   */
+  frontPage?: { siteTitle: string }
   hero: ResolvedImage | null
   /** Null in draft mode for a page that has no saved title/slug yet. */
   page: Page | null

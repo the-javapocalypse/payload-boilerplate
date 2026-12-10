@@ -77,7 +77,7 @@ describe('child to parent to base resolution of the real themes', () => {
     expect(t.supports.search).toBe(false)
   })
 
-  it('ooo overrides layout and templates but inherits blocks, comments and 404', () => {
+  it('ooo overrides layout, templates, 404 and the landing blocks but inherits comments and other blocks', () => {
     const t = resolveTheme('ooo', themes)
     expect(t.chain.map((c) => c.slug)).toEqual(['ooo', 'base'])
     expect(t.Layout).toBe(themes.ooo.Layout)
@@ -87,8 +87,11 @@ describe('child to parent to base resolution of the real themes', () => {
       expect(t.templates[key]).not.toBe(base.templates[key])
     }
     expect(t.templates.comments).toBe(base.templates.comments)
-    expect(t.templates.notFound).toBe(base.templates.notFound)
-    expect(t.blocks.pullQuote).toBe(base.blocks.pullQuote)
+    expect(t.templates.notFound).toBe(themes.ooo.templates.notFound)
+    for (const key of ['hero', 'featureCircles', 'latestPosts', 'coverBanner', 'pullQuote'] as const) {
+      expect(t.blocks[key]).toBe(themes.ooo.blocks?.[key])
+    }
+    expect(t.blocks.text).toBe(base.blocks.text)
     expect(t.supports.search).toBe(true)
   })
 

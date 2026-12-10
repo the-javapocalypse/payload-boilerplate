@@ -64,6 +64,7 @@ Migrations in `src/migrations/` (all applied to the local `ooo.db`), in order:
 9. seo_redirects
 10. blocks_extras
 11. perf_indexes
+12. home_blocks (hero, feature circles and latest posts blocks for pages and presets; `eyebrow` on cover banners)
 
 ## Working here
 
@@ -97,6 +98,10 @@ Migrations in `src/migrations/` (all applied to the local `ooo.db`), in order:
   - The cache spec temporarily changes the site title. If a run is interrupted, reset it to "Out Of Office".
   - Do not run e2e while code is being edited.
 - **Email** is env-driven (`src/email/`, see `docs/operations.md`): without `SMTP_HOST` mail is only logged. `payload.sendEmail` is bound at init, so tests that swap the adapter must replace both `payload.email` and `payload.sendEmail`. Comment notification mail is not wired because there is no notify setting yet (needs a schema change).
+- **Home page is a Page.** `/` renders the Reading "homepage" (seeded **Home**, built from blocks) and the posts list lives at the Reading "posts page" (seeded **Journal**, `/journal`). `/home` redirects to `/` (307) except in draft mode. The seed only points Reading at them when it creates Home itself and Reading is still at its defaults. int tests that need the blog index at `/` must set Reading to `latestPosts` first (see `tests/int/app-pages.int.spec.ts`).
+- **Pages in menus or Reading cannot be hard-deleted** (`menus_rels.pages_id` and `site_settings.homepage_id/posts_page_id` have no ON DELETE action); trash them, or unlink them first.
+- **OOO header** is `position: fixed` and over-hero only for the `transparent` navbar style; see `docs/themes.md`, "OOO". Its scroll and hover motion is CSS plus `ooo/Motion.tsx`.
+- **Next data cache survives restarts.** After DB edits made outside Payload (scripts, sqlite), stop the dev server, delete `.next/dev/cache/fetch-cache` and start it again; a plain restart still serves the cached theme, settings and menus.
 - Presets (`/api/presets`) are 403 without login; the inline editor's add-block action uses Payload's default drawer.
 
 - **Admin branding.** Logo and nav icon are `src/admin/brand/{Logo,Icon}.tsx` (SVG paths in `paths.ts`, `currentColor` so one component covers light and dark admin). Favicons, apple-touch icon and OG image are in `public/brand/` and wired through `admin.meta.icons`/`openGraph` in `payload.config.ts`. Rebuild raster assets with `node scripts/build-brand-assets.mjs`. The public site favicon still comes from Site settings.

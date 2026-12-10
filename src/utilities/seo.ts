@@ -137,6 +137,7 @@ export type SitemapEntry = { lastModified?: Date; url: string }
 type Tax = { id: number; parent?: number | { id: number } | null; slug?: string | null }
 type SeoPage = {
   _status?: 'draft' | 'published' | null
+  id?: number
   breadcrumbs?: Array<{ url?: string | null } | null> | null
   slug?: string | null
   updatedAt?: string | null
@@ -160,6 +161,7 @@ export function buildSitemapEntries({
   authors,
   base,
   categories,
+  frontPageId = null,
   pages,
   posts,
   tags,
@@ -167,6 +169,8 @@ export function buildSitemapEntries({
   authors: SeoAuthor[]
   base: string
   categories: Tax[]
+  /** The static front page (Reading settings): it is served at `/`, so its own path is not listed. */
+  frontPageId?: number | null
   pages: SeoPage[]
   posts: SeoPost[]
   tags: Tax[]
@@ -188,6 +192,7 @@ export function buildSitemapEntries({
 
   for (const page of pages) {
     if (page._status !== 'published') continue
+    if (frontPageId != null && page.id === frontPageId) continue
     const crumb = page.breadcrumbs?.[page.breadcrumbs.length - 1]?.url
     const path = typeof crumb === 'string' && crumb.startsWith('/') ? crumb : page.slug ? `/${page.slug}` : null
     if (!path || path === '/') continue

@@ -9,9 +9,10 @@ import { PostNavigation } from '../../base/PostNavigation'
 import { Single as BaseSingle } from '../../base/templates/Single'
 
 /**
- * Headline block (a div, not a header: Appearance paints every header element), then a
- * full-bleed hero, then a 760px article column. Drafts without a post and password-locked
- * posts reuse the base markup.
+ * A centred headline block (a div, not a header: Appearance paints every header element) with the
+ * category in small capitals, the standfirst and a ruled meta line; then a full-bleed hero that
+ * eases in, then the reading column. Drafts without a post and password-locked posts reuse the
+ * base markup.
  */
 export function Single(props: SingleTemplateProps) {
   const {
@@ -38,8 +39,10 @@ export function Single(props: SingleTemplateProps) {
         {...payloadEditable.scope({ collection: 'posts', id: post.id })}
       >
         <div className="ooo-article-head">
-          {categories ? <p className="ooo-kicker">{categories}</p> : null}
-          <h1 {...payloadEditable('title')}>{post.title}</h1>
+          {categories ? <p className="ooo-eyebrow">{categories}</p> : null}
+          <h1 className="ooo-article-title" {...payloadEditable('title')}>
+            {post.title}
+          </h1>
           {post.excerpt ? (
             <p className="dek" {...payloadEditable('excerpt')}>
               {post.excerpt}
@@ -63,7 +66,9 @@ export function Single(props: SingleTemplateProps) {
           <figure className="ooo-figure">
             <img
               alt={hero.alt}
-              data-img
+              data-img=""
+              decoding="async"
+              fetchPriority="high"
               height={hero.height}
               src={hero.url}
               width={hero.width}

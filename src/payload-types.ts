@@ -248,6 +248,10 @@ export interface Post {
           }
         | {
             image?: (number | null) | Media;
+            /**
+             * Optional small line above the heading, e.g. "The Magazine".
+             */
+            eyebrow?: string | null;
             heading?: string | null;
             buttonText?: string | null;
             buttonUrl?: string | null;
@@ -671,6 +675,10 @@ export interface ReusableBlock {
           }
         | {
             image?: (number | null) | Media;
+            /**
+             * Optional small line above the heading, e.g. "The Magazine".
+             */
+            eyebrow?: string | null;
             heading?: string | null;
             buttonText?: string | null;
             buttonUrl?: string | null;
@@ -877,6 +885,10 @@ export interface Preset {
       }
     | {
         image?: (number | null) | Media;
+        /**
+         * Optional small line above the heading, e.g. "The Magazine".
+         */
+        eyebrow?: string | null;
         heading?: string | null;
         buttonText?: string | null;
         buttonUrl?: string | null;
@@ -935,6 +947,79 @@ export interface Preset {
         blockName?: string | null;
         blockType: 'reusableBlock';
       }
+    | {
+        /**
+         * A wide landscape photograph, at least 2000px wide. It is cropped to fill the screen.
+         */
+        image?: (number | null) | Media;
+        /**
+         * Small line above the headline, e.g. "The Winter Issue".
+         */
+        eyebrow?: string | null;
+        headline?: string | null;
+        /**
+         * One or two sentences under the headline.
+         */
+        standfirst?: string | null;
+        /**
+         * Where the photograph was taken. One item per line, e.g. the venue, then the coordinates.
+         */
+        caption?: string | null;
+        showSearch?: boolean | null;
+        searchPlaceholder?: string | null;
+        showScrollCue?: boolean | null;
+        height?: ('screen' | 'tall') | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'hero';
+      }
+    | {
+        /**
+         * Optional. Shown small above the row; also names the section for screen readers.
+         */
+        heading?: string | null;
+        items?:
+          | {
+              /**
+               * Cropped to a circle around its centre.
+               */
+              image?: (number | null) | Media;
+              /**
+               * Small capitals above the title, e.g. a category.
+               */
+              label?: string | null;
+              title?: string | null;
+              /**
+               * A path such as /posts/my-story or /category/hotels, or a full URL.
+               */
+              url?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'featureCircles';
+      }
+    | {
+        /**
+         * Small line above the heading, e.g. "Editor’s picks".
+         */
+        eyebrow?: string | null;
+        heading?: string | null;
+        /**
+         * Leave empty for the newest posts from every category.
+         */
+        category?: (number | null) | Category;
+        limit?: number | null;
+        viewAllLabel?: string | null;
+        /**
+         * Usually the posts page (e.g. /journal) or a category (/category/hotels). Leave empty to hide the link.
+         */
+        viewAllUrl?: string | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'latestPosts';
+      }
   )[];
   updatedAt: string;
   createdAt: string;
@@ -950,6 +1035,79 @@ export interface Page {
   title: string;
   layout?:
     | (
+        | {
+            /**
+             * A wide landscape photograph, at least 2000px wide. It is cropped to fill the screen.
+             */
+            image?: (number | null) | Media;
+            /**
+             * Small line above the headline, e.g. "The Winter Issue".
+             */
+            eyebrow?: string | null;
+            headline?: string | null;
+            /**
+             * One or two sentences under the headline.
+             */
+            standfirst?: string | null;
+            /**
+             * Where the photograph was taken. One item per line, e.g. the venue, then the coordinates.
+             */
+            caption?: string | null;
+            showSearch?: boolean | null;
+            searchPlaceholder?: string | null;
+            showScrollCue?: boolean | null;
+            height?: ('screen' | 'tall') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'hero';
+          }
+        | {
+            /**
+             * Optional. Shown small above the row; also names the section for screen readers.
+             */
+            heading?: string | null;
+            items?:
+              | {
+                  /**
+                   * Cropped to a circle around its centre.
+                   */
+                  image?: (number | null) | Media;
+                  /**
+                   * Small capitals above the title, e.g. a category.
+                   */
+                  label?: string | null;
+                  title?: string | null;
+                  /**
+                   * A path such as /posts/my-story or /category/hotels, or a full URL.
+                   */
+                  url?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'featureCircles';
+          }
+        | {
+            /**
+             * Small line above the heading, e.g. "Editor’s picks".
+             */
+            eyebrow?: string | null;
+            heading?: string | null;
+            /**
+             * Leave empty for the newest posts from every category.
+             */
+            category?: (number | null) | Category;
+            limit?: number | null;
+            viewAllLabel?: string | null;
+            /**
+             * Usually the posts page (e.g. /journal) or a category (/category/hotels). Leave empty to hide the link.
+             */
+            viewAllUrl?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'latestPosts';
+          }
         | {
             content?: {
               root: {
@@ -1025,6 +1183,10 @@ export interface Page {
           }
         | {
             image?: (number | null) | Media;
+            /**
+             * Optional small line above the heading, e.g. "The Magazine".
+             */
+            eyebrow?: string | null;
             heading?: string | null;
             buttonText?: string | null;
             buttonUrl?: string | null;
@@ -1575,6 +1737,7 @@ export interface PostsSelect<T extends boolean = true> {
           | T
           | {
               image?: T;
+              eyebrow?: T;
               heading?: T;
               buttonText?: T;
               buttonUrl?: T;
@@ -1748,6 +1911,7 @@ export interface ReusableBlocksSelect<T extends boolean = true> {
           | T
           | {
               image?: T;
+              eyebrow?: T;
               heading?: T;
               buttonText?: T;
               buttonUrl?: T;
@@ -1873,6 +2037,7 @@ export interface PresetsSelect<T extends boolean = true> {
           | T
           | {
               image?: T;
+              eyebrow?: T;
               heading?: T;
               buttonText?: T;
               buttonUrl?: T;
@@ -1917,6 +2082,49 @@ export interface PresetsSelect<T extends boolean = true> {
           | T
           | {
               pattern?: T;
+              id?: T;
+              blockName?: T;
+            };
+        hero?:
+          | T
+          | {
+              image?: T;
+              eyebrow?: T;
+              headline?: T;
+              standfirst?: T;
+              caption?: T;
+              showSearch?: T;
+              searchPlaceholder?: T;
+              showScrollCue?: T;
+              height?: T;
+              id?: T;
+              blockName?: T;
+            };
+        featureCircles?:
+          | T
+          | {
+              heading?: T;
+              items?:
+                | T
+                | {
+                    image?: T;
+                    label?: T;
+                    title?: T;
+                    url?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        latestPosts?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              category?: T;
+              limit?: T;
+              viewAllLabel?: T;
+              viewAllUrl?: T;
               id?: T;
               blockName?: T;
             };
@@ -1997,6 +2205,49 @@ export interface PagesSelect<T extends boolean = true> {
   layout?:
     | T
     | {
+        hero?:
+          | T
+          | {
+              image?: T;
+              eyebrow?: T;
+              headline?: T;
+              standfirst?: T;
+              caption?: T;
+              showSearch?: T;
+              searchPlaceholder?: T;
+              showScrollCue?: T;
+              height?: T;
+              id?: T;
+              blockName?: T;
+            };
+        featureCircles?:
+          | T
+          | {
+              heading?: T;
+              items?:
+                | T
+                | {
+                    image?: T;
+                    label?: T;
+                    title?: T;
+                    url?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        latestPosts?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              category?: T;
+              limit?: T;
+              viewAllLabel?: T;
+              viewAllUrl?: T;
+              id?: T;
+              blockName?: T;
+            };
         text?:
           | T
           | {
@@ -2067,6 +2318,7 @@ export interface PagesSelect<T extends boolean = true> {
           | T
           | {
               image?: T;
+              eyebrow?: T;
               heading?: T;
               buttonText?: T;
               buttonUrl?: T;

@@ -1,10 +1,12 @@
 import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
 import type { Payload } from 'payload'
 
+import { postSections, sectionCategories, seedFrontPage } from './seedHome'
 import { seedPatterns, seedSyncedPatterns } from './seedPatterns'
 import { siteConfig } from './site.config'
 
 type CategorySeed = {
+  description?: string
   name: string
   slug: string
 }
@@ -22,11 +24,14 @@ type PostSeed = {
   title: string
 }
 
-const categories: CategorySeed[] = [
+const journalCategories: CategorySeed[] = [
   { name: 'Field notes', slug: 'field-notes' },
   { name: 'City guides', slug: 'city-guides' },
   { name: 'Desk setup', slug: 'desk-setup' },
 ]
+
+/** The magazine sections first (header menu), then the original journal categories. */
+const categories: CategorySeed[] = [...sectionCategories, ...journalCategories]
 
 const tags: CategorySeed[] = [
   { name: 'Remote work', slug: 'remote-work' },
@@ -284,6 +289,10 @@ export async function seed(payload: Payload): Promise<void> {
 
     const category = categoryIds.get(post.category)
     if (category === undefined) continue
+    // The post's magazine section comes first, so cards use it as their label.
+    const sections = (postSections[post.slug] ?? [])
+      .map((slug) => categoryIds.get(slug))
+      .filter((id): id is number => id !== undefined)
 
     const postTags: number[] = []
     for (const slug of post.tags) {
@@ -296,7 +305,7 @@ export async function seed(payload: Payload): Promise<void> {
     const data = {
       ...(authorId === undefined ? {} : { author: authorId }),
       ...(hero === undefined ? {} : { hero }),
-      categories: [category],
+      categories: [...sections, category],
       tags: postTags,
       content,
       excerpt: post.excerpt,
@@ -331,6 +340,9 @@ export async function seed(payload: Payload): Promise<void> {
   }
 
   const pageIds = await seedPages(payload, editorConfig, authorId)
+  const front = await seedFrontPage(payload, editorConfig, authorId)
+  pageIds.set('journal', front.journalId)
+  pageIds.set('newsletter', front.newsletterId)
 
   await seedPatterns(payload)
   await seedSyncedPatterns(payload)
@@ -480,7 +492,7 @@ async function seedChrome(
     })
   }
 
-  const categoryLinks = categories.flatMap((category) => {
+  const categoryLinks = journalCategories.flatMap((category) => {
     const value = categoryIds.get(category.slug)
     if (value == null) return []
     return [
@@ -496,6 +508,34 @@ async function seedChrome(
     ]
   })
 
+  const sectionLinks = () =>
+    sectionCategories.flatMap((category) => {
+      const value = categoryIds.get(category.slug)
+      if (value == null) return []
+      return [
+        {
+          doc: { relationTo: 'categories' as const, value },
+          label: category.name,
+          linkType: 'doc' as const,
+          type: 'link' as const,
+        },
+      ]
+    })
+  const pageLink = (slug: string, label: string, appearance: 'button' | 'link' = 'link') => {
+    const value = pageIds.get(slug)
+    if (value == null) return []
+    return [
+      {
+        appearance,
+        doc: { relationTo: 'pages' as const, value },
+        label,
+        linkType: 'doc' as const,
+        type: 'link' as const,
+      },
+    ]
+  }
+  const aboutLinks = () => pageLink('about', 'About')
+
   const header = await payload.find({
     collection: 'menus',
     depth: 0,
@@ -504,27 +544,11 @@ async function seedChrome(
   })
 
   if (!header.docs[0]) {
-    // Only a brand-new database gets the sample About page in the menu; existing menus are never touched.
-    const aboutId = pageIds.get('about')
-    const aboutLink =
-      aboutId == null
-        ? []
-        : [
-            {
-              doc: { relationTo: 'pages' as const, value: aboutId },
-              label: 'About',
-              linkType: 'doc' as const,
-              type: 'link' as const,
-            },
-          ]
+    // Only a brand-new database gets these menus; existing menus are never touched.
     await payload.create({
       collection: 'menus',
       data: {
-        items: [
-          { label: 'Home', linkType: 'route', route: 'home', type: 'link' },
-          ...categoryLinks,
-          ...aboutLink,
-        ],
+        items: [...sectionLinks(), ...pageLink('journal', 'Journal', 'button'), ...pageLink('newsletter', 'Subscribe', 'button')],
         location: 'header',
       },
     })
@@ -542,12 +566,11 @@ async function seedChrome(
       collection: 'menus',
       data: {
         items: [
+          { children: sectionLinks(), label: 'Sections', type: 'dropdown' },
+          { children: categoryLinks, label: 'Journal', type: 'dropdown' },
           {
-            children: [
-              { label: 'Home', linkType: 'route', route: 'home', type: 'link' },
-              ...categoryLinks,
-            ],
-            label: 'Explore',
+            children: [...pageLink('journal', 'All stories'), ...aboutLinks(), ...pageLink('newsletter', 'Newsletter')],
+            label: 'Out of Office',
             type: 'dropdown',
           },
         ],

@@ -20,6 +20,7 @@ import { afterAll } from 'vitest'
 import { getPayload, type Payload } from 'payload'
 
 import config from '@/payload.config'
+import type { Page, Post } from '@/payload-types'
 
 import type { Role } from './users'
 
@@ -105,13 +106,13 @@ export function createSeed() {
     async post(extra: Record<string, unknown> & { status?: 'draft' | 'published' } = {}) {
       const { status = 'published', ...rest } = extra
       const slug = (rest.slug as string | undefined) ?? unique('seed-post')
-      return publish('posts', { slug, title: `Seed ${slug}`, ...rest }, status)
+      return (await publish('posts', { slug, title: `Seed ${slug}`, ...rest }, status)) as Post
     },
 
     async page(extra: Record<string, unknown> & { status?: 'draft' | 'published' } = {}) {
       const { status = 'published', ...rest } = extra
       const slug = (rest.slug as string | undefined) ?? unique('seed-page')
-      return publish('pages', { slug, title: `Seed ${slug}`, ...rest }, status)
+      return (await publish('pages', { slug, title: `Seed ${slug}`, ...rest }, status)) as Page
     },
 
     async media(extra: Record<string, unknown> = {}) {

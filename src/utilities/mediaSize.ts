@@ -35,3 +35,23 @@ export function mediaImage(
     width: media.width ?? undefined,
   }
 }
+
+/**
+ * A `srcset` built from the generated widths (thumbnail, medium, large) plus the original, so the
+ * browser can fetch the smallest file that fills the slot. Null without a usable image. The `og`
+ * crop is skipped: it has a different aspect ratio.
+ */
+export function mediaSrcSet(media: number | Media | null | undefined): string | null {
+  if (!media || typeof media === 'number') return null
+  const candidates = new Map<number, string>()
+  for (const name of ['thumbnail', 'medium', 'large'] as const) {
+    const variant = media.sizes?.[name]
+    if (variant?.url && variant.width) candidates.set(variant.width, variant.url)
+  }
+  if (media.url && media.width) candidates.set(media.width, media.url)
+  if (!candidates.size) return null
+  return [...candidates.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([width, url]) => `${url} ${width}w`)
+    .join(', ')
+}

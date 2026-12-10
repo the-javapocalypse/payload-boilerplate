@@ -73,7 +73,7 @@ The folder name is the slug. A theme has two files: `manifest.ts` (pure data) an
 - `SingleTemplateProps`: `post | null` (null for an unsaved draft), `author`, `categories`, `date` (formatted or null), `hero` (`ResolvedImage | null`), `readingTime`, `locked?` (password form action; render the form or delegate to `base`).
 - `SingleTemplateProps` also has `commentsSlot?: ReactNode`: the already-rendered `comments` template (null when comments are off for the post, the site, or the theme). Render `{commentsSlot}` after the `<article>`.
 - `CommentsTemplateProps`: `threads` (approved top-level comments, each with nested `children`, oldest first; each has `id`, `authorName`, `authorUrl`, `body`, `createdAt`, never an email), `count`, `open` (false when closed by age) with `closedMessage`, `settings { requireNameEmail, threadDepth }`, `postPath`, `postTitle`, `formatDate(iso)`, and `form`: the props for core's `CommentForm` client component (`<CommentForm {...form} />` from `@/frontend/comments/CommentForm`). Reply links use `ReplyLink` from `@/frontend/comments/ReplyLink` with href `${postPath}?replyTo=<id>#respond` (works without JavaScript). Keep the form's `id="respond"`, the honeypot, and the `name`s; they drive the anti-spam checks. Wrap in a `<section id="comments">` and never use `<header>`/`<footer>` inside (Appearance paints them). `base` ships the markup; a child inherits it and only needs CSS (`.comments`, `.comment-list`, `.comment-children`, `.comment`, `.comment-form`, `.comment-field`, `.comment-submit`).
-- `PageTemplateProps`: `page | null`, `hero`.
+- `PageTemplateProps`: `page | null`, `hero`, and `frontPage?: { siteTitle }`, set when the page is the static front page (Reading). Render the `h1` as the visually hidden `h1.index-title` with the site title (use `PageTitle` from `base/templates/Page`).
 - `BlockProps`: `block`, `dropCap`, `index`, `path` (inline-editor path, e.g. `layout.2`).
 - Images: `mediaImage(media, 'thumbnail' | 'medium' | 'large' | 'og')` from `@/utilities/mediaSize` returns `{ url, alt, width, height }` and falls back to the original file when the size was not generated.
 
@@ -220,7 +220,7 @@ Precedence with pages (the `[...slug]` catch-all serves nested pages): the stati
 
 The header navigation and search collapse behind a menu toggle below a per-theme breakpoint. The structure is shared (`src/themes/base/HeaderMenu.tsx`, a client component); a theme only supplies CSS.
 
-Markup (rendered by the `Layout` of base, ooo and magazine; twentyfive reuses base):
+Markup (rendered by the `Layout` of base, ooo and magazine; twentyfive reuses base; ooo shows the toggle at every width, see "OOO" below):
 
 ```html
 <header class="site-header"><div class="site-header-inner">
@@ -342,3 +342,46 @@ WordPress-style "Previous post" / "Next post" links under a single post. Previou
 - Component: `<PostNavigation adjacent={adjacent} />` from `src/themes/base/PostNavigation.tsx`. Base, ooo and magazine Single render it between the `<article>` and `{commentsSlot}`; twentyfive inherits base. A theme with its own `Single` must render it too. It renders nothing when both are null and omits an empty slot.
 - Markup: `<nav class="post-navigation" aria-label="Post navigation">` holding `<a class="post-navigation-link post-navigation-prev" rel="prev" data-link>` and `...-next` (`rel="next"`), each with `.post-navigation-label` ("Previous post" / "Next post") and `.post-navigation-title`. Titles are clamped to two lines by CSS, never in the markup.
 - CSS: each theme's `styles.css` ends with a "Post navigation" block scoped by `html[data-site-theme='<slug>']`: two grid columns (prev left aligned, next right aligned, a lone link keeps its column), stacked and left aligned at the theme's menu breakpoint (base 720px, twentyfive 720px, ooo 781px, magazine 640px), 44px minimum target, `--radius*` and `--sp` honoured, no header/footer paint properties.
+
+## Presets
+
+Presets (admin: Posts > Presets) are saved block layouts editors pick from the block drawer. The presets plugin stores **exactly one block per preset** (`maxRows: 1`) and only shows a preset under its own block type, so a preset is a single block with ready-made copy.
+
+- **Where they live:** `src/seedPatterns.ts` seeds every entry of `classicPresets` (the original six; names and copy must stay as they are) and `catalogPresets` in `src/presetCatalog.ts` (the designed set, names prefixed `Hero:`, `Story:`, `Gallery:`, `CTA:`, `Quote:` and so on). Seeding is idempotent by preset name and never overwrites editor changes; existing databases get missing presets on the next start.
+- **Add one:** append `{ name, slug, block }` to `catalogPresets` (existing block types and fields only, no media, short premium copy), add a `looks` entry for the slug in `scripts/build-preset-previews.ts` (photo, palette, tone), run `npm run presets:previews`, and commit the new `public/presets/<slug>.png`. `tests/int/presets.int.spec.ts` checks unique names, valid blocks and that the PNG exists.
+- **Rebuild previews:** `npm run presets:previews` renders 1200x800 PNGs with Chrome (Playwright channel `chrome`) from `scripts/preset-previews/render.ts` (HTML/CSS, Didot and Avenir Next on macOS, serif/sans fallbacks elsewhere) into `public/presets/`.
+- **Photos in thumbnails only:** `public/presets/photos/*.jpg` come from Unsplash (Unsplash License, free for commercial use, no attribution required). They are used only inside the preview thumbnails, never in block media. Photo ids: terrace-loungers `1445019980597-93fa8acb246c`, clifftop-sea `1540541338287-41700207dee6`, sunset-pool `1551882547-ff40c63fe5fa`, desert-suite `1578683010236-d716f9a3f461`, dining `1414235077428-338989a2e8c0`. Photographer names could not be retrieved from these legacy image ids offline; look them up on unsplash.com by id before crediting publicly.
+
+## Landing blocks and the editable home page
+
+The home page is a normal Page document. Seeded as **Home** (`/home`, template `landing`, published) and selected in Site settings > Reading (`homepageDisplays: staticPage`, `homepage` = Home, `postsPage` = **Journal** at `/journal`, which lists every post through the theme's `home` template). Editors change it in Pages > Home with the block editor, live preview and the inline visual editor; `/` renders it with `frontPage` set (the `h1` is the hidden site title), `/home` answers 307 to `/` for visitors (draft mode renders it in place for the live preview), and the sitemap leaves it out.
+
+Three page-only blocks (`pageBlocks` in `src/blocks/index.ts`, group "Sections"; posts and synced patterns keep `postBlocks` / `patternBlocks`; the presets plugin picks them up too):
+
+| Block | Fields | Notes |
+| --- | --- | --- |
+| `hero` | image, eyebrow, headline, standfirst, caption (one line per item), showSearch, searchPlaceholder, showScrollCue, height (`screen`, `tall`) | The search bar is a GET form to `/search`; the scroll cue links to `#after-hero-<index>`. The first hero image is `fetchpriority="high"`, eager, with a `srcset` (`mediaSrcSet`). |
+| `featureCircles` | heading, items (1 to 4: image, label, title, url) | Titles are `h3` under a heading, `h2` without one. |
+| `latestPosts` | eyebrow, heading, category (optional), limit (1 to 12, default 4), viewAllLabel, viewAllUrl | Data stays in core: `<LatestPostsQuery block>{(posts) => ...}</LatestPostsQuery>` (`src/frontend/LatestPostsQuery.tsx`, `loadLatestPosts` in `src/frontend/data/posts.ts`, same visibility rules as every list). |
+
+`coverBanner` gained an optional `eyebrow`. Base ships neutral renderers (`src/themes/base/blocks/Landing.tsx`, helpers in `base/postParts.ts`) and base, twentyfive and magazine have a small "Landing sections" block at the end of their `styles.css`. Migration: `20261210_103808_home_blocks` (new block tables for pages, page versions and presets; `eyebrow` column on every cover banner table; no table rebuilds).
+
+## OOO
+
+A luxury travel-magazine theme (child of base). Ivory and ink from Appearance, the heading font for display (upright, `--typography-headingWeight`), the body font for UI in small tracked capitals, hairline rules, photography for colour.
+
+- **Masthead** (`ooo/Layout.tsx`): search link at the left, the OOO wordmark centred (`ooo/Wordmark.tsx`, inline SVG in `currentColor`; an uploaded Site settings logo replaces it), the tagline under it in italic serif when "Show tagline in header" is on, utility links at the right (header menu items whose appearance is **Button**), the Menu toggle, and a hairline-ruled row with the other header menu items. The header is `position: fixed`; `main` is padded by `--ooo-head-h` except on a page that opens with a hero under the `transparent` navbar style, where the bar sits over the photograph with white type. The solid state is a child layer (`.ooo-masthead-backdrop`), faded in when `OooMotion` sets `data-scrolled="true"`; the bar condenses at the same time. `.site-header` is never painted.
+- **Menu**: the toggle shows at every width and opens a full-screen panel (all header links in large serif, utility links, search). Below 781px the utility links move into the panel and the section row scrolls sideways. Without JavaScript the header scrolls with the page and the toggle and panel are hidden (the section row carries navigation; utility links are also in the footer menu): a deliberate deviation from the stacked-panel fallback.
+- **Blocks**: ooo overrides `hero`, `featureCircles`, `latestPosts`, `coverBanner` (dark full bleed on landing pages, framed inside articles; it points `--primary` at white so every Customize button variant stays legible) and `pullQuote` (attribution in a `p`, since Appearance paints every `footer` element).
+- **Templates**: journal (`home`: lead story plus tiles; the blog index keeps the hidden `h1.index-title`, the posts page shows its title), archives and search as tiles and ruled rows, a single with a centred head and full-bleed hero, a 404 ("This page is out of office."), and `wide`.
+- **Literal values** (deliberate): `--ooo-on-photo: #fff` for type on photographs, black scrims on photographs, the pill radius of the hero search bar and the circle crops.
+
+### Motion
+
+No animation library: CSS does it, plus one small client component.
+
+- Load: the hero photograph settles from a slight zoom, the headline words rise in one by one (`.ooo-word`), then the search bar, caption and cue; page heads and the masthead rise in. Article heroes unveil.
+- Scroll (CSS scroll-driven animations, `animation-timeline: view()`, inside `@supports`): the hero photograph drifts and its copy lifts away, circles open like an iris, tiles and section heads rise with a stagger (`--i`), the cover banner photograph has parallax.
+- Hover: slow image zoom on tiles and circles, arrow nudges, underline-grow nav links, magnetic search button, scroll cue and "View all" (`[data-magnetic]`).
+- `OooMotion` (`ooo/Motion.tsx`): one passive, frame-throttled scroll listener for `data-scrolled`, and pointer-move delegation for the magnetic offsets (`--mx`/`--my`).
+- Every animation only adds a "from" frame, so content is complete without JavaScript or scroll-timeline support. Durations and distances follow `--animation-scale` (Customize animation level); everything is off for `prefers-reduced-motion`, `data-animation-level="none"`; scroll reveals are off for `data-scroll-reveal="off"`; hover motion is off for `data-hover-animations="off"`. Only `opacity`, `translate`, `scale` and `clip-path` animate, so there is no layout shift. Never animate an ancestor of the menu panel: a transform there becomes the containing block of the fixed panel.

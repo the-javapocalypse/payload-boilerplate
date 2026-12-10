@@ -1,66 +1,112 @@
 import React from 'react'
 
 import type { Post } from '@/payload-types'
-import { mediaImage } from '@/utilities/mediaSize'
+import { formatDate } from '@/utilities/formatDate'
+import { mediaImage, mediaSrcSet } from '@/utilities/mediaSize'
 
-function titleOf(post: Post) {
-  return post.visibility === 'password' ? `Protected: ${post.title}` : post.title
-}
+import type { HomeTemplateProps } from '../contract'
+import { postHref, postTitle, primaryCategory } from '../base/postParts'
+import { ArrowIcon } from './icons'
 
-function hrefOf(post: Post) {
-  return `/posts/${post.slug}`
-}
+type Heading = 'h2' | 'h3'
 
-/** Full-bleed lead photograph. The title stays off the image; "Read" sits in the corner. */
-export function Lead({ post }: { post: Post }) {
-  const image = mediaImage(post.hero, 'large')
-  const title = titleOf(post)
-
-  return (
-    <a aria-label={`Read ${title}`} className="ooo-hero" href={hrefOf(post)}>
-      {image ? (
-        <img alt="" data-img height={image.height} src={image.url} width={image.width} />
-      ) : (
-        <span aria-hidden="true" className="ooo-hero-placeholder" />
-      )}
-      <span className="ooo-hero-read">Read</span>
-    </a>
-  )
-}
-
-/** Portrait frame in the cover filmstrip. The title is the accessible name, not a caption. */
-export function StripCard({ post }: { post: Post }) {
+/**
+ * A story tile: a 4:5 photograph, a small-caps category label, a serif title and an arrow. Used by
+ * the "Latest posts" block, the journal and the archives. `index` staggers the scroll reveal.
+ */
+export function Tile({
+  excerpt = false,
+  index = 0,
+  level = 'h3',
+  post,
+  sizes = '(max-width: 781px) 92vw, (max-width: 1100px) 46vw, 24vw',
+}: {
+  excerpt?: boolean
+  index?: number
+  level?: Heading
+  post: Post
+  sizes?: string
+}) {
   const image = mediaImage(post.hero, 'medium')
-  const title = titleOf(post)
-
-  return (
-    <a aria-label={title} className="ooo-strip-item" href={hrefOf(post)}>
-      {image ? (
-        <img alt="" data-img height={image.height} src={image.url} width={image.width} />
-      ) : (
-        <span aria-hidden="true" className="ooo-card-placeholder" />
-      )}
-    </a>
-  )
-}
-
-/** Short story card: a 190px photograph, an uppercase label, and a light caption. */
-export function Card({ post }: { post: Post }) {
-  const image = mediaImage(post.hero, 'medium')
+  const srcSet = mediaSrcSet(post.hero)
+  const label = primaryCategory(post)
+  const Title = level
   const locked = post.visibility === 'password'
-  const title = titleOf(post)
 
   return (
-    <a className="ooo-card" data-card href={hrefOf(post)}>
-      <div className="ooo-card-media">
+    <a
+      className="ooo-tile"
+      data-card=""
+      href={postHref(post)}
+      style={{ '--i': index } as React.CSSProperties}
+    >
+      <span className="ooo-tile-media">
         {image ? (
-          <img alt={image.alt} data-img height={image.height} loading="lazy" src={image.url} width={image.width} />
+          <img
+            alt={image.alt}
+            data-img=""
+            decoding="async"
+            height={image.height}
+            loading="lazy"
+            sizes={sizes}
+            src={image.url}
+            srcSet={srcSet ?? undefined}
+            width={image.width}
+          />
         ) : (
-          <span aria-hidden="true" className="ooo-card-placeholder" />
+          <span aria-hidden="true" className="ooo-placeholder" />
         )}
-      </div>
-      <h2>{title}</h2>
-      {post.excerpt && !locked ? <p className="ooo-excerpt">{post.excerpt}</p> : null}
+      </span>
+      <span className="ooo-tile-text">
+        {label ? <span className="ooo-eyebrow">{label}</span> : null}
+        <Title className="ooo-tile-title">{postTitle(post)}</Title>
+        {excerpt && post.excerpt && !locked ? <span className="ooo-tile-excerpt">{post.excerpt}</span> : null}
+      </span>
+      <span aria-hidden="true" className="ooo-tile-arrow">
+        <ArrowIcon />
+      </span>
+    </a>
+  )
+}
+
+/** The journal's lead story: a wide photograph beside the title, standfirst and date. */
+export function LeadStory({ post, settings }: { post: Post; settings: HomeTemplateProps['settings'] }) {
+  const image = mediaImage(post.hero, 'large')
+  const srcSet = mediaSrcSet(post.hero)
+  const label = primaryCategory(post)
+  const date = formatDate(post.publishedAt, settings)
+  const locked = post.visibility === 'password'
+
+  return (
+    <a className="ooo-lead" data-card="" href={postHref(post)}>
+      <span className="ooo-lead-media">
+        {image ? (
+          <img
+            alt={image.alt}
+            data-img=""
+            decoding="async"
+            fetchPriority="high"
+            height={image.height}
+            sizes="(max-width: 900px) 100vw, 58vw"
+            src={image.url}
+            srcSet={srcSet ?? undefined}
+            width={image.width}
+          />
+        ) : (
+          <span aria-hidden="true" className="ooo-placeholder" />
+        )}
+      </span>
+      <span className="ooo-lead-text">
+        {label ? <span className="ooo-eyebrow">{label}</span> : null}
+        <h2 className="ooo-lead-title">{postTitle(post)}</h2>
+        {post.excerpt && !locked ? <span className="ooo-lead-excerpt">{post.excerpt}</span> : null}
+        <span className="ooo-lead-meta">
+          {date ? <time dateTime={post.publishedAt ?? undefined}>{date}</time> : null}
+          <span className="ooo-link-arrow">
+            Read the story <ArrowIcon />
+          </span>
+        </span>
+      </span>
     </a>
   )
 }

@@ -5,8 +5,29 @@ import { RenderLayout } from '@/frontend/RenderLayout'
 
 import type { PageTemplateProps } from '../../contract'
 
+/**
+ * The page `h1`. On the static front page it is the visually hidden `h1.index-title` holding the
+ * site title (like the posts index); everywhere else the editable page title.
+ */
+export function PageTitle({
+  className,
+  frontPage,
+  title,
+}: {
+  className?: string
+  frontPage?: PageTemplateProps['frontPage']
+  title: string
+}) {
+  if (frontPage) return <h1 className="index-title">{frontPage.siteTitle}</h1>
+  return (
+    <h1 className={className} {...payloadEditable('title')}>
+      {title}
+    </h1>
+  )
+}
+
 function PageArticle({ template, ...props }: PageTemplateProps & { template: string }) {
-  const { blocks, hero, isDraft, page } = props
+  const { blocks, frontPage, hero, isDraft, page } = props
 
   if (!page) {
     return (
@@ -25,7 +46,7 @@ function PageArticle({ template, ...props }: PageTemplateProps & { template: str
       data-template={template}
       {...payloadEditable.scope({ collection: 'pages', id: page.id })}
     >
-      <h1 {...payloadEditable('title')}>{page.title}</h1>
+      <PageTitle frontPage={frontPage} title={page.title} />
       {hero ? (
         <img
           alt={hero.alt}

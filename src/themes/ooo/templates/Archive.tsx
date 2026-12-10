@@ -2,22 +2,14 @@ import React from 'react'
 
 import { Pagination } from '../../base/Pagination'
 import type { ArchiveTemplateProps } from '../../contract'
-import { Card } from '../Card'
+import { Tile } from '../Card'
 
-/** Archives as short cards under a centred display heading. */
-export function Archive({
-  author,
-  description,
-  kind,
-  label,
-  pagination,
-  posts,
-  title,
-}: ArchiveTemplateProps) {
+/** Category, tag, author and date archives: a centred display heading over a grid of tiles. */
+export function Archive({ author, description, kind, label, pagination, posts, title }: ArchiveTemplateProps) {
   return (
     <div className={`index ooo-archive archive-${kind}`}>
-      <div className="ooo-archive-header">
-        <p className="ooo-kicker">{label}</p>
+      <div className="ooo-page-head">
+        <p className="ooo-eyebrow">{label}</p>
         {author?.avatar ? (
           <img
             alt={author.avatar.alt || ''}
@@ -27,17 +19,17 @@ export function Archive({
             width={author.avatar.width}
           />
         ) : null}
-        <h1 className="archive-title">{title}</h1>
-        {description ? <p className="ooo-excerpt">{description}</p> : null}
+        <h1 className="archive-title ooo-page-title">{title}</h1>
+        {description ? <p className="ooo-page-dek">{description}</p> : null}
       </div>
       {posts.length ? (
-        <section aria-label="Posts" className="ooo-grid">
-          {posts.map((post) => (
-            <Card key={post.id} post={post} />
+        <section aria-label="Posts" className="ooo-tiles ooo-tiles--grid">
+          {posts.map((post, i) => (
+            <Tile excerpt index={i % 3} key={post.id} level="h2" post={post} />
           ))}
         </section>
       ) : (
-        <p className="ooo-excerpt ooo-empty">No posts found here yet.</p>
+        <p className="ooo-empty">No stories here yet.</p>
       )}
       <Pagination pagination={pagination} />
     </div>

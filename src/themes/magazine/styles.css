@@ -835,3 +835,38 @@ html[data-site-theme='magazine'] .post-navigation-link:focus-visible { outline: 
   html[data-site-theme='magazine'] .post-navigation { grid-template-columns: minmax(0, 1fr); }
   html[data-site-theme='magazine'] .post-navigation-prev, html[data-site-theme='magazine'] .post-navigation-next { grid-column: 1; text-align: left; }
 }
+
+/* ===== Landing sections (hero, feature circles, latest posts): neutral styling of the base markup ===== */
+:where(html[data-site-theme="magazine"]) .hero-block { position: relative; display: grid; min-height: min(78vh, 760px); overflow: hidden; color: #fff; background: color-mix(in srgb, var(--foreground, #111) 90%, #000); isolation: isolate; }
+:where(html[data-site-theme="magazine"]) .hero-block[data-height='tall'] { min-height: min(62vh, 620px); }
+:where(html[data-site-theme="magazine"]) .hero-block-image,
+:where(html[data-site-theme="magazine"]) .hero-block > .media-empty { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+:where(html[data-site-theme="magazine"]) .hero-block::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.45)); }
+:where(html[data-site-theme="magazine"]) .hero-block-copy { align-self: end; display: grid; justify-items: center; gap: 0.75rem; width: min(100% - 2rem, 44rem); margin: 0 auto; padding: 3rem 0 4.5rem; text-align: center; }
+:where(html[data-site-theme="magazine"]) .hero-block-copy h2 { margin: 0; color: inherit; font-size: clamp(2rem, 1.4rem + 3vw, 3.6rem); line-height: 1.05; }
+:where(html[data-site-theme="magazine"]) .hero-block-eyebrow { margin: 0; font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; }
+:where(html[data-site-theme="magazine"]) .hero-block-standfirst { margin: 0; }
+:where(html[data-site-theme="magazine"]) .ask-bar { display: flex; gap: 0.5rem; width: min(100%, 34rem); margin-top: 0.75rem; padding: 0.35rem; border-radius: var(--radius, 6px); background: var(--background, #fff); color: var(--foreground, #111); }
+:where(html[data-site-theme="magazine"]) .ask-bar input { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 0.75rem; border: 0; background: transparent; color: inherit; font: inherit; }
+:where(html[data-site-theme="magazine"]) .ask-bar button { min-height: 44px; }
+:where(html[data-site-theme="magazine"]) .hero-block-caption { position: absolute; right: 1rem; bottom: 1rem; display: grid; justify-items: end; margin: 0; font-size: 0.8rem; font-style: italic; }
+:where(html[data-site-theme="magazine"]) .hero-block-cue { position: absolute; left: 50%; bottom: 0.75rem; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -22px; color: inherit; text-decoration: none; }
+:where(html[data-site-theme="magazine"]) .hero-block-end { position: absolute; bottom: 0; }
+:where(html[data-site-theme="magazine"]) .feature-circles { text-align: center; }
+:where(html[data-site-theme="magazine"]) .feature-circles > h2 { margin: 0 0 1.5rem; }
+:where(html[data-site-theme="magazine"]) .feature-circles-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 2rem; margin: 0; padding: 0; list-style: none; }
+:where(html[data-site-theme="magazine"]) .feature-circle-link { display: grid; justify-items: center; gap: 0.4rem; color: inherit; text-decoration: none; }
+:where(html[data-site-theme="magazine"]) .feature-circle-media { display: block; width: min(100%, 15rem); aspect-ratio: 1; overflow: hidden; border-radius: 50%; }
+:where(html[data-site-theme="magazine"]) .feature-circle-media img,
+:where(html[data-site-theme="magazine"]) .feature-circle-media .media-empty { width: 100%; height: 100%; object-fit: cover; }
+:where(html[data-site-theme="magazine"]) .feature-circle-label,
+:where(html[data-site-theme="magazine"]) .latest-posts-eyebrow,
+:where(html[data-site-theme="magazine"]) .latest-posts-label,
+:where(html[data-site-theme="magazine"]) .cover-eyebrow { display: block; margin: 0; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.75; }
+:where(html[data-site-theme="magazine"]) .feature-circle-title { margin: 0; font-size: 1.3rem; }
+:where(html[data-site-theme="magazine"]) .latest-posts-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 1.25rem; }
+:where(html[data-site-theme="magazine"]) .latest-posts-head h2 { flex: 1 1 100%; margin: 0; }
+:where(html[data-site-theme="magazine"]) .latest-posts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1.5rem; margin: 0; padding: 0; list-style: none; }
+:where(html[data-site-theme="magazine"]) .latest-posts-card { display: grid; gap: 0.4rem; color: inherit; text-decoration: none; }
+:where(html[data-site-theme="magazine"]) .latest-posts-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+:where(html[data-site-theme="magazine"]) .latest-posts-title { font-weight: 600; line-height: 1.3; }

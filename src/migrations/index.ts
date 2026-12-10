@@ -9,6 +9,7 @@ import * as migration_20261201_094559_forms from './20261201_094559_forms';
 import * as migration_20261201_095915_seo_redirects from './20261201_095915_seo_redirects';
 import * as migration_20261201_100731_blocks_extras from './20261201_100731_blocks_extras';
 import * as migration_20261201_114001_perf_indexes from './20261201_114001_perf_indexes';
+import * as migration_20261210_103808_home_blocks from './20261210_103808_home_blocks';
 
 export const migrations = [
   {
@@ -64,6 +65,11 @@ export const migrations = [
   {
     up: migration_20261201_114001_perf_indexes.up,
     down: migration_20261201_114001_perf_indexes.down,
-    name: '20261201_114001_perf_indexes'
+    name: '20261201_114001_perf_indexes',
+  },
+  {
+    up: migration_20261210_103808_home_blocks.up,
+    down: migration_20261210_103808_home_blocks.down,
+    name: '20261210_103808_home_blocks'
   },
 ];

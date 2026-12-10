@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
-import { notFound, permanentRedirect } from 'next/navigation'
+import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import React from 'react'
 
@@ -55,7 +55,7 @@ export async function CatchAll({ params, searchParams }: Args) {
   const { slug } = await params
   const { category, id, tag } = await searchParams
   const { isEnabled: isDraft } = await draftMode()
-  const { payload, settings } = await loadChrome()
+  const { chrome, payload, settings } = await loadChrome()
   const theme = await getActiveTheme()
   const { blocks } = theme
   let path = pathFromSegments(slug)
@@ -118,11 +118,18 @@ export async function CatchAll({ params, searchParams }: Args) {
     )
   }
 
+  // The static front page lives at `/`; its own path redirects there (temporarily: the Reading
+  // setting can change). Draft mode (live preview of the document) renders it in place.
+  const isFrontPage =
+    settings.homepageDisplays === 'staticPage' && pageIdOf(settings.homepage) === page.id
+  if (isFrontPage && !isDraft) redirect('/')
+
   return (
     <>
       <PreviewTools isDraft={isDraft} visualEditing />
       {renderPageTemplate(theme, page.template, {
         blocks,
+        ...(isFrontPage ? { frontPage: { siteTitle: chrome.siteTitle } } : {}),
         hero: heroImage(page.hero),
         isDraft,
         page,

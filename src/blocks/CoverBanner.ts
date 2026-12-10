@@ -17,6 +17,12 @@ export const CoverBanner: Block = withBlockPresentation(
         label: 'Image',
       },
       {
+        name: 'eyebrow',
+        type: 'text',
+        label: 'Eyebrow',
+        admin: { description: 'Optional small line above the heading, e.g. "The Magazine".' },
+      },
+      {
         name: 'heading',
         type: 'text',
         label: 'Heading',

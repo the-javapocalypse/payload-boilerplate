@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 
 import type { Category, Post, SiteSetting } from '@/payload-types'
 import { siteConfig } from '@/site.config'
+import { pageIdOf } from '@/utilities/pages'
 import {
   buildRss,
   buildSitemapEntries,
@@ -49,7 +50,7 @@ export async function loadListedPosts(payload: Payload): Promise<SeoPost[]> {
 
 export async function loadSitemap(payload: Payload): Promise<SitemapEntry[]> {
   const base = serverUrl()
-  const [posts, pages, categories, tags, authors] = await Promise.all([
+  const [posts, pages, categories, tags, authors, settings] = await Promise.all([
     loadListedPosts(payload),
     payload.find({
       collection: 'pages',
@@ -57,17 +58,19 @@ export async function loadSitemap(payload: Payload): Promise<SitemapEntry[]> {
       limit: 0,
       overrideAccess: true,
       pagination: false,
-      select: { _status: true, breadcrumbs: true, slug: true, updatedAt: true },
+      select: { _status: true, breadcrumbs: true, id: true, slug: true, updatedAt: true },
       where: { _status: { equals: 'published' } },
     }),
     payload.find({ collection: 'categories', depth: 0, limit: 0, pagination: false }),
     payload.find({ collection: 'tags', depth: 0, limit: 0, pagination: false }),
     payload.find({ collection: 'users', depth: 0, limit: 0, pagination: false, select: { slug: true } }),
+    payload.findGlobal({ depth: 0, slug: 'site-settings' }),
   ])
   return buildSitemapEntries({
     authors: authors.docs,
     base,
     categories: categories.docs as Category[],
+    frontPageId: settings.homepageDisplays === 'staticPage' ? (pageIdOf(settings.homepage) as number | null) : null,
     pages: pages.docs,
     posts,
     tags: tags.docs,

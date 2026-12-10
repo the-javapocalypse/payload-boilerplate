@@ -2,7 +2,7 @@ import { createBreadcrumbsField, createParentField } from '@payloadcms/plugin-ne
 import type { CollectionConfig, TextFieldSingleValidation } from 'payload'
 import { text } from 'payload/shared'
 
-import { postBlocks } from '../blocks'
+import { pageBlocks } from '../blocks'
 import {
   canEditPost,
   enforceCanPublish,
@@ -72,7 +72,7 @@ export const Pages: CollectionConfig = {
       name: 'layout',
       label: 'Body',
       type: 'blocks',
-      blocks: postBlocks,
+      blocks: pageBlocks,
     },
     {
       name: 'template',

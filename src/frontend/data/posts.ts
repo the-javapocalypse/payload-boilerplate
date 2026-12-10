@@ -92,6 +92,39 @@ export async function loadPostsIndex({
   return { ...result, docs: stickyFirst(result.docs) }
 }
 
+export const LATEST_POSTS_DEFAULT = 4
+export const LATEST_POSTS_MAX = 12
+
+/** Clamps a "Latest posts" block's count to 1..12 (default 4). */
+export function latestPostsLimit(value: unknown): number {
+  const n = Number(value)
+  if (value === null || value === undefined || value === '' || !Number.isFinite(n)) return LATEST_POSTS_DEFAULT
+  return Math.min(LATEST_POSTS_MAX, Math.max(1, Math.floor(n)))
+}
+
+/**
+ * The newest posts for a "Latest posts" block: same visibility rules as every list (published,
+ * not trashed, private only for a logged-in viewer), newest first, optionally from one category.
+ */
+export async function loadLatestPosts({
+  category,
+  limit,
+  payload,
+}: {
+  category?: number | { id: number } | null
+  limit?: number | null
+  payload: Payload
+}): Promise<Post[]> {
+  const categoryId = category == null ? null : typeof category === 'object' ? category.id : category
+  const result = await queryPosts({
+    limit: latestPostsLimit(limit),
+    payload,
+    user: await getViewer(),
+    where: categoryId == null ? undefined : { categories: { in: [categoryId] } },
+  })
+  return result.docs
+}
+
 export function readingTime(post: Post): string | null {
   const parts: string[] = []
   const layout = post.layout ?? []
