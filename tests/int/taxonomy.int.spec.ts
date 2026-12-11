@@ -4,7 +4,7 @@ import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 let payload: Payload
-const created: { posts: (number | string)[]; categories: (number | string)[]; tags: (number | string)[] } = {
+const created: { posts: (string)[]; categories: (string)[]; tags: (string)[] } = {
   posts: [],
   categories: [],
   tags: [],

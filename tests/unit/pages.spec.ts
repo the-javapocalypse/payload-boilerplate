@@ -38,8 +38,8 @@ describe('page paths', () => {
   })
 
   it('extracts ids from populated or raw relations', () => {
-    expect(pageIdOf(3)).toBe(3)
-    expect(pageIdOf({ id: 4 })).toBe(4)
+    expect(pageIdOf('3')).toBe('3')
+    expect(pageIdOf({ id: '4' })).toBe('4')
     expect(pageIdOf(null)).toBeNull()
   })
 

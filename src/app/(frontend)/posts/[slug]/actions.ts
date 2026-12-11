@@ -9,7 +9,7 @@ import config from '@/payload.config'
 import { passwordMatches, postUnlockCookieName, signPostUnlock, unlockAttemptAllowed } from '@/utilities/postPassword'
 
 /** Checks the entered password; on success sets an httpOnly cookie scoped to this post only. */
-export async function unlockPost(postId: number, slug: string, formData: FormData): Promise<void> {
+export async function unlockPost(postId: string, slug: string, formData: FormData): Promise<void> {
   const entered = String(formData.get('password') ?? '')
   const payload = await getPayload({ config: await config })
   const post = await payload.findByID({

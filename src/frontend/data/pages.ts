@@ -5,12 +5,12 @@ import { pagePathFromDoc } from '@/utilities/pages'
 
 export function firstSearchParam(value: string | string[] | undefined): string | null {
   const raw = Array.isArray(value) ? value[0] : value
-  if (!raw || !/^\d+$/.test(raw)) return null
+  if (!raw || !/^[a-f\d]{24}$/i.test(raw)) return null
   return raw
 }
 
 export async function findPageById(
-  id: number | string,
+  id: string,
   payload: Payload,
   isDraft: boolean,
 ): Promise<Page | undefined> {
@@ -21,7 +21,7 @@ export async function findPageById(
     limit: 1,
     where: {
       and: [
-        { id: { equals: Number(id) } },
+        { id: { equals: id } },
         ...(isDraft ? [] : [{ _status: { equals: 'published' } }]),
       ],
     },

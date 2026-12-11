@@ -207,7 +207,7 @@ Taste, here, means editing. Leave out the excess. Keep the thing you would still
 ]
 
 /** Downloads a remote photograph into Media. Returns nothing if the file cannot be fetched. */
-async function mediaFromUrl(payload: Payload, url: string, alt: string): Promise<number | undefined> {
+async function mediaFromUrl(payload: Payload, url: string, alt: string): Promise<string | undefined> {
   try {
     const response = await fetch(url)
     if (!response.ok) {
@@ -233,7 +233,7 @@ async function mediaFromUrl(payload: Payload, url: string, alt: string): Promise
 export async function seed(payload: Payload): Promise<void> {
   const editorConfig = await editorConfigFactory.default({ config: payload.config })
 
-  const categoryIds = new Map<string, number>()
+  const categoryIds = new Map<string, string>()
 
   for (const category of categories) {
     const existing = await payload.find({
@@ -255,8 +255,8 @@ export async function seed(payload: Payload): Promise<void> {
 
   // Tags are created lazily, only when a demo post that uses them is itself being created,
   // so an existing site never gets stray unattached demo tags.
-  const tagIds = new Map<string, number>()
-  async function tagId(slug: string): Promise<number | undefined> {
+  const tagIds = new Map<string, string>()
+  async function tagId(slug: string): Promise<string | undefined> {
     const cached = tagIds.get(slug)
     if (cached !== undefined) return cached
     const seedTag = tags.find((tag) => tag.slug === slug)
@@ -292,9 +292,9 @@ export async function seed(payload: Payload): Promise<void> {
     // The post's magazine section comes first, so cards use it as their label.
     const sections = (postSections[post.slug] ?? [])
       .map((slug) => categoryIds.get(slug))
-      .filter((id): id is number => id !== undefined)
+      .filter((id): id is string => id !== undefined)
 
-    const postTags: number[] = []
+    const postTags: string[] = []
     for (const slug of post.tags) {
       const id = await tagId(slug)
       if (id !== undefined) postTags.push(id)
@@ -387,9 +387,9 @@ Edit or replace this page in the admin under Pages.`,
 async function seedPages(
   payload: Payload,
   editorConfig: Awaited<ReturnType<typeof editorConfigFactory.default>>,
-  authorId: number | undefined,
-): Promise<Map<string, number>> {
-  const ids = new Map<string, number>()
+  authorId: string | undefined,
+): Promise<Map<string, string>> {
+  const ids = new Map<string, string>()
 
   for (const page of pages) {
     const existing = await payload.find({
@@ -428,7 +428,7 @@ async function seedPages(
 type EditorConfig = Awaited<ReturnType<typeof editorConfigFactory.default>>
 
 /** The sample "Contact" form (name, email, message). Reuses an existing form with that title. Returns its id. */
-async function ensureContactForm(payload: Payload, editorConfig: EditorConfig): Promise<number> {
+async function ensureContactForm(payload: Payload, editorConfig: EditorConfig): Promise<string> {
   const existing = await payload.find({
     collection: 'forms',
     depth: 0,
@@ -475,8 +475,8 @@ async function ensureContactForm(payload: Payload, editorConfig: EditorConfig): 
 
 async function seedChrome(
   payload: Payload,
-  categoryIds: Map<string, number>,
-  pageIds: Map<string, number>,
+  categoryIds: Map<string, string>,
+  pageIds: Map<string, string>,
 ): Promise<void> {
   const settings = await payload.findGlobal({ slug: 'site-settings' })
   if (settings.id == null) {
@@ -581,7 +581,7 @@ async function seedChrome(
 }
 
 /** Demo comments on the first demo post, only when that post was just created and has none. */
-async function seedDemoComments(payload: Payload, postId: number): Promise<void> {
+async function seedDemoComments(payload: Payload, postId: string): Promise<void> {
   const existing = await payload.count({
     collection: 'comments',
     where: { post: { equals: postId } },

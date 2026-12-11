@@ -4,11 +4,22 @@ Current state of the Payload WordPress-style boilerplate ("Out Of Office" is the
 
 ## What exists
 
-Payload 3.94.2, Next 16.4.6 (App Router), React 19, SQLite with versioned migrations (`push: false`, never change that). Posts and pages (block bodies, drafts, scheduling, trash, sticky, private/password visibility), categories, tags, authors, archives, search, comments with moderation, form builder, redirects, RSS/sitemap/robots, roles, media sizes, WordPress-style admin (nav, dashboard, admin bar), and four themes switchable from Appearance > Themes: Base, Twenty Twenty-Five, Magazine and Out of Office (`ooo`). Details: README and `docs/` (`database`, `themes`, `seo`, `security`, `operations`, `out-of-office-design-language`).
+Payload 3.94.2, Next 16.4.6 (App Router), React 19, MongoDB (`@payloadcms/db-mongodb`, no schema migrations; see "Moved to MongoDB" below). Posts and pages (block bodies, drafts, scheduling, trash, sticky, private/password visibility), categories, tags, authors, archives, search, comments with moderation, form builder, redirects, RSS/sitemap/robots, roles, media sizes, WordPress-style admin (nav, dashboard, admin bar), and four themes switchable from Appearance > Themes: Base, Twenty Twenty-Five, Magazine and Out of Office (`ooo`). Details: README and `docs/` (`database`, `themes`, `seo`, `security`, `operations`, `out-of-office-design-language`).
 
-## What this session did
+## Moved to MongoDB (2026-12-11)
 
-The goal was to turn a single blog into a reusable boilerplate that feels like WordPress to editors, with in-repo plug-and-play themes, staying on SQLite. Work was planned by Opus and implemented by Sonnet subagents, one package at a time, each verified before the next.
+The project moved from SQLite plus versioned migrations to MongoDB. The sections "What this session did" and the migration list below are history and are superseded where they mention SQLite, `ooo.db`, WAL, migrations or `push: false`.
+
+- Adapter: `mongooseAdapter({ url: process.env.DATABASE_URL })` in `src/payload.config.ts`. `DATABASE_URL` is a Mongo connection string in `.env` (never committed). IDs are now ObjectID strings.
+- `src/migrations/`, `scripts/mark-baseline.ts` and the `migrate`, `migrate:create`, `migrate:status`, `db:mark-baseline` scripts are gone. Schema changes need no migration; if a field's data shape changes, write a one-off script under `scripts/` and back up first ([docs/database.md](docs/database.md)).
+- Backups use `scripts/backup-db.sh` (mongodump) and `mongorestore` ([docs/operations.md](docs/operations.md)).
+- Tests: `tests/setup/intDb.ts` uses a throwaway `ooo-int-test` database (override with `INT_DB_NAME`) on the cluster of `INT_DATABASE_URL` or `DATABASE_URL`; `tests/setup/global.ts` drops it at start and end.
+- CI and `docker-compose.yml` run a `mongo:7` service. SQLite is not supported.
+- Existing SQLite data is not carried over automatically; reseed or re-enter content.
+
+## What this session did (history, SQLite era)
+
+The goal was to turn a single blog into a reusable boilerplate that feels like WordPress to editors, with in-repo plug-and-play themes, staying on SQLite (superseded, see above). Work was planned by Opus and implemented by Sonnet subagents, one package at a time, each verified before the next.
 
 - **Phase 0, foundations.**
   - Six project agents in `.claude/agents/`: `payload-schema`, `block-builder`, `theme-builder`, `admin-ux`, `frontend-qa` and `plugin-integrator`. See their README.
@@ -40,7 +51,7 @@ The goal was to turn a single blog into a reusable boilerplate that feels like W
 - **Phase 5, hardening.**
   - Security review fixes: field-level access, role scoping, a CSRF allowlist (`CSRF_ORIGINS`), security headers in `src/proxy.ts`, preview that requires login, and fail-fast on a missing `PAYLOAD_SECRET`.
   - [docs/security.md](docs/security.md) and [docs/operations.md](docs/operations.md), plus a backup script.
-  - SQLite WAL mode.
+  - SQLite WAL mode (obsolete after the move to MongoDB).
   - Site chrome cached across requests with `unstable_cache` and tags, invalidated by `revalidateTag` in hooks (`src/cacheRevalidation.ts`).
   - Post indexes and a per-request `getCurrentUser()`.
 - **Out of Office theme.** The user added `src/themes/ooo/` as a child of `base`, plus journal posts with hero images in the seed (`b0920fe`).
@@ -51,7 +62,7 @@ Verification at the end of Phase 5:
 - `test:int` 212/212.
 - e2e 43/43 in 3 consecutive runs.
 
-Migrations in `src/migrations/` (all applied to the local `ooo.db`), in order:
+Historical SQLite migrations (superseded, deleted; listed for context only), in order:
 
 1. baseline
 2. roles_and_authors
@@ -70,12 +81,12 @@ Migrations in `src/migrations/` (all applied to the local `ooo.db`), in order:
 
 - npm only. Node 22.17 locally; npm warns that Payload wants 22.23.5, ignore it.
 - `npm run dev` on :3000. Do not start a second dev server on `.next`. `predev` and `prebuild` run `themes:sync`, which regenerates `src/themes/registry*.generated.ts` (committed; CI fails if they drift).
-- `ooo.db` and `media/` are the real local data and are gitignored. The content is demo data. Back up with `scripts/backup-db.sh` before migrations ([docs/operations.md](docs/operations.md)). Never use drizzle push.
-- `payload migrate:create` needs a real terminal (pty). `payload generate:importmap`, `migrate` and the plain Payload CLI can exit 13 on Node 22.17; check `migrate:status` and re-run. The `migrate*` scripts already use the reliable form.
+- The Mongo database (`DATABASE_URL`) and `media/` hold the real local data (`media/` is gitignored). The content is demo data. Back up with `scripts/backup-db.sh` before data scripts ([docs/operations.md](docs/operations.md)).
+- `payload generate:importmap` and the plain Payload CLI can exit 13 on Node 22.17; re-run.
 - `curl` URLs with brackets need `curl -g` in zsh.
 - Branding defaults: `src/site.config.ts` (env `SITE_*`). `onInit` runs an idempotent seed that only fills what is missing; it must never overwrite edits.
 - A `next build` also runs `onInit` (seed) against `DATABASE_URL`.
-- Stage explicit paths when committing; never commit `.env` or `ooo.db`.
+- Stage explicit paths when committing; never commit `.env` (it holds the Mongo connection string).
 
 ## Gotchas that still apply
 
@@ -88,7 +99,6 @@ Migrations in `src/migrations/` (all applied to the local `ooo.db`), in order:
 - **Light mode on dark presets.** The root layout forces a light palette when the light background is dark; Appearance has no versions, so `findGlobal` must not pass `draft: true`.
 - **Site settings live preview** shows unsaved edits: the admin posts the form to the iframe, `SiteSettingsLivePreview` (draft mode only) sends it to `/next/preview-state`, which keeps whitelisted values in memory per administrator (5 min TTL, cleared on save) and `loadChrome` merges them in draft mode only. In-memory means single-node only. See `docs/themes.md`.
 - **Appearance live preview** uses `pageCollection: 'posts'`, `pageSlug: 'home'` and `/next/preview`; Payload only calls the preview URL after the first save.
-- **Table rebuild migrations cascade** into `_rels` tables. Count every `*_rels` table before and after, and follow the stash/restore pattern in `docs/database.md`.
 - **Caching.** Site settings, menus, Appearance and themes are cached across requests and invalidated by hooks. Edits made directly in the DB (outside Payload) do not clear the cache; restart the dev server.
 - **Redirects** are cached up to 60 s in `src/proxy.ts`; edits made outside the Next server appear after that.
 - **API requests with cookie auth need an `Origin` header** in the CSRF allowlist; scripts and tests must send it.
@@ -99,12 +109,14 @@ Migrations in `src/migrations/` (all applied to the local `ooo.db`), in order:
   - Do not run e2e while code is being edited.
 - **Email** is env-driven (`src/email/`, see `docs/operations.md`): without `SMTP_HOST` mail is only logged. `payload.sendEmail` is bound at init, so tests that swap the adapter must replace both `payload.email` and `payload.sendEmail`. Comment notification mail is not wired because there is no notify setting yet (needs a schema change).
 - **Home page is a Page.** `/` renders the Reading "homepage" (seeded **Home**, built from blocks) and the posts list lives at the Reading "posts page" (seeded **Journal**, `/journal`). `/home` redirects to `/` (307) except in draft mode. The seed only points Reading at them when it creates Home itself and Reading is still at its defaults. int tests that need the blog index at `/` must set Reading to `latestPosts` first (see `tests/int/app-pages.int.spec.ts`).
-- **Pages in menus or Reading cannot be hard-deleted** (`menus_rels.pages_id` and `site_settings.homepage_id/posts_page_id` have no ON DELETE action); trash them, or unlink them first.
+- **Pages in menus or Reading** were not hard-deletable under SQLite (foreign keys). Mongo has no such constraint, so a deleted page leaves a dangling reference; trash pages or unlink them first.
 - **OOO header** is `position: fixed` and over-hero only for the `transparent` navbar style; see `docs/themes.md`, "OOO". Its scroll and hover motion is CSS plus `ooo/Motion.tsx`.
-- **Next data cache survives restarts.** After DB edits made outside Payload (scripts, sqlite), stop the dev server, delete `.next/dev/cache/fetch-cache` and start it again; a plain restart still serves the cached theme, settings and menus.
+- **Next data cache survives restarts.** After DB edits made outside Payload (scripts, mongosh), stop the dev server, delete `.next/dev/cache/fetch-cache` and start it again; a plain restart still serves the cached theme, settings and menus.
 - Presets (`/api/presets`) are 403 without login; the inline editor's add-block action uses Payload's default drawer.
 
 - **Admin branding.** Logo and nav icon are `src/admin/brand/{Logo,Icon}.tsx` (SVG paths in `paths.ts`, `currentColor` so one component covers light and dark admin). Favicons, apple-touch icon and OG image are in `public/brand/` and wired through `admin.meta.icons`/`openGraph` in `payload.config.ts`. Rebuild raster assets with `node scripts/build-brand-assets.mjs`. The public site favicon still comes from Site settings.
+
+- **Analytics** is core and env-driven (no schema): `ANALYTICS_PROVIDER=none|demo|posthog`, read at boot. The admin only talks to `src/analytics/service.ts`; PostHog lives in `src/analytics/providers/posthog/` and nowhere else (`tests/unit/analytics-architecture.spec.ts` fails otherwise). Collection is first-party (`POST /next/events`); the tracker is a lazy client chunk mounted by the root layout (anonymous, non-draft visitors only) and `TrackArticle` on the post route. Results are cached 5 min under the `analytics` tag (Refresh button). Headless browsers are treated as bots by the endpoint (204, dropped). See [docs/analytics.md](docs/analytics.md).
 
 ## Git housekeeping
 

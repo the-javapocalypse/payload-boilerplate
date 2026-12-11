@@ -10,7 +10,7 @@ const seed = setupSeed()
 const NOW = Date.now()
 let ip = 0
 
-const input = (postId: number, extra: Record<string, unknown> = {}) => ({
+const input = (postId: string, extra: Record<string, unknown> = {}) => ({
   body: 'A reply',
   email: 'reader@example.test',
   name: 'Reader',
@@ -23,7 +23,7 @@ describe('submitComment reply lookups degrade safely', () => {
   it('a reply to a parent that cannot be loaded is refused', async () => {
     const post = await seed.post({ publishedAt: new Date().toISOString() })
     const payload = await getTestPayload()
-    const result = await submitComment(payload, input(post.id, { parentId: 987654321 }), { ip: `198.51.100.${(ip += 1)}`, now: NOW })
+    const result = await submitComment(payload, input(post.id, { parentId: '64f0000000000000000fffff' }), { ip: `198.51.100.${(ip += 1)}`, now: NOW })
     expect(result).toMatchObject({ message: 'The comment you are replying to is no longer available.', ok: false })
   })
 
@@ -32,7 +32,7 @@ describe('submitComment reply lookups degrade safely', () => {
     try {
       const payload = await getTestPayload()
       const post = await seed.post({ publishedAt: new Date().toISOString() })
-      const mk = async (parent?: number) => {
+      const mk = async (parent?: string) => {
         const doc = await payload.create({
           collection: 'comments',
           data: { authorName: 'A', body: 'b', parent, post: post.id, status: 'approved' } as never,
@@ -44,7 +44,7 @@ describe('submitComment reply lookups degrade safely', () => {
       const top = await mk()
       const mid = await mk(top.id)
       const original = payload.findByID.bind(payload)
-      const spy = vi.spyOn(payload, 'findByID').mockImplementation(((args: { collection: string; id: number | string }) =>
+      const spy = vi.spyOn(payload, 'findByID').mockImplementation(((args: { collection: string; id: string }) =>
         args.collection === 'comments' && args.id === top.id ? Promise.reject(new Error('gone')) : original(args as never)) as never)
       try {
         const result = await submitComment(payload, input(post.id, { parentId: mid.id }), { ip: `198.51.100.${(ip += 1)}`, now: NOW })

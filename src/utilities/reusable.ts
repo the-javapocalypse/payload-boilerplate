@@ -21,7 +21,7 @@ export type ReusableResult =
  */
 export async function loadReusablePattern(
   payload: Payload,
-  pattern: number | ReusableBlock | null | undefined,
+  pattern: string | ReusableBlock | null | undefined,
   { draft }: { draft: boolean },
 ): Promise<ReusableResult> {
   const id = typeof pattern === 'object' && pattern ? pattern.id : pattern
@@ -30,7 +30,7 @@ export async function loadReusablePattern(
 }
 
 /** Memoised per request by pattern id and draft flag, so a pattern used several times is read once. */
-const loadPatternById = cache(async (payload: Payload, id: number, draft: boolean): Promise<ReusableResult> => {
+const loadPatternById = cache(async (payload: Payload, id: string, draft: boolean): Promise<ReusableResult> => {
   try {
     const doc = await payload.findByID({
       collection: 'reusable-blocks',

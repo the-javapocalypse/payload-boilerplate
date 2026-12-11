@@ -9,9 +9,9 @@ type Props = {
   /** Pre-filled name for a logged-in user (name and email fields are then hidden). */
   loggedInAs: string | null
   /** Initial parent from `?replyTo=` (the no-JS reply path). */
-  parentId: number | null
+  parentId: string | null
   parentName: string | null
-  postId: number
+  postId: string
   requireNameEmail: boolean
   token: string
 }
@@ -22,14 +22,14 @@ type Props = {
  */
 export function CommentForm({ action, loggedInAs, parentId, parentName, postId, requireNameEmail, token }: Props) {
   const [state, formAction, pending] = useActionState(action, null)
-  const [reply, setReply] = React.useState<{ id: number | null; name: string | null }>({
+  const [reply, setReply] = React.useState<{ id: string | null; name: string | null }>({
     id: parentId,
     name: parentName,
   })
 
   React.useEffect(() => {
     const onReply = (event: Event) => {
-      const detail = (event as CustomEvent<{ id: number; name: string }>).detail
+      const detail = (event as CustomEvent<{ id: string; name: string }>).detail
       setReply({ id: detail.id, name: detail.name })
       document.getElementById('comment-body')?.focus()
     }

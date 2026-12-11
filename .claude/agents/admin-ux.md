@@ -21,8 +21,8 @@ You customise the Payload 3.94.2 admin for this project so editors feel at home 
 - Prefer `@payloadcms/ui` components (`Button`, `Card`, `Gutter`, `Pill`, `useField`, `FieldLabel`, `useDocumentInfo`, ...) and Payload CSS variables (`--theme-elevation-*`, `--base`) over bespoke UI so light/dark admin themes work.
 - Payload admin has its own light/dark; do not couple it to the site's Appearance theme.
 - SCSS lives in `src/app/(payload)/custom.scss`. Scope your rules narrowly; do not restyle global Payload classes.
-- Verify in a browser: `channel: 'chrome'` with Playwright (bundled Chromium is not installed). Log in with the existing admin user only if the caller provides credentials; never create or alter users in `ooo.db` without a backup.
-- No schema changes. If a field or collection must be added or reshaped, hand it to the payload-schema agent (migrations required; `push: false`).
+- Verify in a browser: `channel: 'chrome'` with Playwright (bundled Chromium is not installed). Log in with the existing admin user only if the caller provides credentials; never create or alter users in the real database without a backup.
+- No schema changes. If a field or collection must be added or reshaped, hand it to the payload-schema agent (MongoDB: no migrations, but data-shape changes need a script).
 
 ## The `.pve-shell` scroll fix (fragile; do not break)
 `payload-inline-visual-editor` starts with the layout panel collapsed and clips the sidebar. The fix lives ONLY in `custom.scss` scoped under `.pve-shell`: the form is a column flex child, the main column scrolls, the layout panel stays open, and the Show/Hide layout button is hidden. Class names come from the plugin and Payload 3.x, so verify after ANY admin change or dependency bump: open a post with the inline editor, confirm the sidebar fields scroll, the layout panel is open, and the toggle button is not visible. Never edit the plugin in node_modules.
@@ -41,8 +41,8 @@ Files changed, what the editor sees now, verification evidence, any `.pve-shell`
 ## Shared safety rules (apply always)
 
 - Next.js here has breaking changes. Per AGENTS.md, read the relevant guide in `node_modules/next/dist/docs/` before writing any Next.js code, and heed deprecation notices. `params` and `searchParams` are Promises on Next 16.
-- Never delete or overwrite `ooo.db` (the real local database). Copy it to `/tmp/ooo-backup-$(date +%s).db` before any schema or data work, and test destructive steps against a copy only.
-- Never commit `.env` or `ooo.db`. Never `git push`. Do not commit unless the caller explicitly asks.
+- The database is MongoDB (`DATABASE_URL` in `.env`). Never drop or overwrite it; take a backup (`scripts/backup-db.sh`) before data scripts and test destructive steps against a throwaway database name only.
+- Never commit `.env` (it holds the Mongo connection string). Never `git push`. Do not commit unless the caller explicitly asks.
 - Use npm, never pnpm. Node is v22.17.0; ignore the npm engine warning about 22.23.5.
 - Do not start a second dev server. Check first with `lsof -iTCP:3000 -sTCP:LISTEN`; if something listens, reuse it.
 - Never edit anything in `node_modules`. Work around plugin behaviour in project code or CSS.

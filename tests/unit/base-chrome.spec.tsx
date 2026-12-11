@@ -156,6 +156,23 @@ describe('PostNavigation', () => {
     expect(q(html, 'a.post-navigation-next')?.getAttribute('rel')).toBe('next')
   })
 
+  it('renders the neighbour cover as a decorative lazy image with the Customize hook', () => {
+    const html = renderHtml(
+      <PostNavigation
+        adjacent={{
+          next: { href: '/n', image: { alt: 'N', height: 512, url: '/n.jpg', width: 768 }, title: 'N' },
+          previous: { href: '/p', image: null, title: 'P' },
+        }}
+      />,
+    )
+    const img = q(html, 'a.post-navigation-next .post-navigation-media img')!
+    expect(img.getAttribute('src')).toBe('/n.jpg')
+    expect(img.getAttribute('alt')).toBe('')
+    expect(img.getAttribute('loading')).toBe('lazy')
+    expect(img.hasAttribute('data-img')).toBe(true)
+    expect(q(html, 'a.post-navigation-prev .post-navigation-media')).toBeNull()
+  })
+
   it('omits an empty slot', () => {
     const html = renderHtml(<PostNavigation adjacent={{ next: null, previous: { href: '/p', title: 'P' } }} />)
     expect(q(html, '.post-navigation-prev')).not.toBeNull()

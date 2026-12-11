@@ -47,8 +47,8 @@ Files created, manifest summary, routes/templates verified with evidence, deviat
 ## Shared safety rules (apply always)
 
 - Next.js here has breaking changes. Per AGENTS.md, read the relevant guide in `node_modules/next/dist/docs/` before writing any Next.js code, and heed deprecation notices. `params` and `searchParams` are Promises on Next 16.
-- Never delete or overwrite `ooo.db` (the real local database). Copy it to `/tmp/ooo-backup-$(date +%s).db` before any schema or data work, and test destructive steps against a copy only.
-- Never commit `.env` or `ooo.db`. Never `git push`. Do not commit unless the caller explicitly asks.
+- The database is MongoDB (`DATABASE_URL` in `.env`). Never drop or overwrite it; take a backup (`scripts/backup-db.sh`) before data scripts and test destructive steps against a throwaway database name only.
+- Never commit `.env` (it holds the Mongo connection string). Never `git push`. Do not commit unless the caller explicitly asks.
 - Use npm, never pnpm. Node is v22.17.0; ignore the npm engine warning about 22.23.5.
 - Do not start a second dev server. Check first with `lsof -iTCP:3000 -sTCP:LISTEN`; if something listens, reuse it.
 - Never edit anything in `node_modules`. Work around plugin behaviour in project code or CSS.

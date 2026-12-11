@@ -28,15 +28,15 @@ export function absoluteUrl(base: string, path: string): string {
 type Visibility = 'password' | 'private' | 'public' | null | undefined
 
 export type SeoPost = {
-  categories?: Array<number | { id: number }> | null
+  categories?: Array<string | { id: string }> | null
   _status?: 'draft' | 'published' | null
-  author?: number | { id: number } | null
+  author?: string | { id: string } | null
   excerpt?: string | null
   id: number | string
   meta?: { description?: string | null } | null
   publishedAt?: string | null
   slug?: string | null
-  tags?: Array<number | { id: number }> | null
+  tags?: Array<string | { id: string }> | null
   title?: string | null
   updatedAt?: string | null
   visibility?: Visibility
@@ -134,17 +134,17 @@ export function buildRss({
 
 export type SitemapEntry = { lastModified?: Date; url: string }
 
-type Tax = { id: number; parent?: number | { id: number } | null; slug?: string | null }
+type Tax = { id: string; parent?: string | { id: string } | null; slug?: string | null }
 type SeoPage = {
   _status?: 'draft' | 'published' | null
-  id?: number
+  id?: string
   breadcrumbs?: Array<{ url?: string | null } | null> | null
   slug?: string | null
   updatedAt?: string | null
 }
-type SeoAuthor = { id: number; slug?: string | null }
+type SeoAuthor = { id: string; slug?: string | null }
 
-const idOf = (value: number | { id: number } | null | undefined): number | null =>
+const idOf = (value: string | { id: string } | null | undefined): string | null =>
   value == null ? null : typeof value === 'object' ? value.id : value
 
 const dateOf = (value: string | null | undefined): Date | undefined => {
@@ -170,7 +170,7 @@ export function buildSitemapEntries({
   base: string
   categories: Tax[]
   /** The static front page (Reading settings): it is served at `/`, so its own path is not listed. */
-  frontPageId?: number | null
+  frontPageId?: string | null
   pages: SeoPage[]
   posts: SeoPost[]
   tags: Tax[]
@@ -199,12 +199,12 @@ export function buildSitemapEntries({
     entries.push({ lastModified: dateOf(page.updatedAt), url: absoluteUrl(base, path) })
   }
 
-  const used = new Set<number>()
+  const used = new Set<string>()
   const parentOf = new Map(categories.map((c) => [c.id, idOf(c.parent)]))
   for (const post of listed) {
     for (const cat of post.categories ?? []) {
       let id = idOf(cat)
-      const seen = new Set<number>()
+      const seen = new Set<string>()
       while (id != null && !seen.has(id)) {
         seen.add(id)
         used.add(id)

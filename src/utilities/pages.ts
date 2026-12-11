@@ -123,8 +123,8 @@ export function fillSlugFromTitle(collection: CollectionSlug): FieldHook {
 
 /** Id of a relationship value that may be populated, or null. */
 export function pageIdOf(
-  value: number | string | { id: number | string } | null | undefined,
-): number | string | null {
+  value: string | { id: string } | null | undefined,
+): string | null {
   if (value == null) return null
   return typeof value === 'object' ? value.id : value
 }

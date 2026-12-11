@@ -233,8 +233,8 @@ describe('createQuickDraft action', () => {
     const user = await signedIn('author')
     const payload = await getTestPayload()
     const url = await submit(form({ body: 'First paragraph\n\nSecond paragraph', title: 'Quick one' }))
-    const id = Number(url.replace('/admin?quickDraft=', ''))
-    expect(Number.isInteger(id)).toBe(true)
+    const id = url.replace('/admin?quickDraft=', '')
+    expect(id).toMatch(/^[a-f\d]{24}$/i)
     seed.track('posts', id)
     const post = await payload.findByID({ collection: 'posts', depth: 0, draft: true, id })
     expect(post._status).toBe('draft')
@@ -250,7 +250,7 @@ describe('createQuickDraft action', () => {
     const payload = await getTestPayload()
     const slug = seed.unique('quick-slug')
     const url = await submit(form({ slug, title: 'Only a title' }))
-    const id = Number(url.split('=')[1])
+    const id = url.split('=')[1]
     seed.track('posts', id)
     const post = await payload.findByID({ collection: 'posts', depth: 0, draft: true, id })
     expect(post.slug).toBe(slug)
@@ -260,7 +260,7 @@ describe('createQuickDraft action', () => {
   it('falls back to "Untitled" when only a body is typed', async () => {
     await signedIn('author')
     const payload = await getTestPayload()
-    const id = Number((await submit(form({ body: 'Just text' }))).split('=')[1])
+    const id = (await submit(form({ body: 'Just text' }))).split('=')[1]
     seed.track('posts', id)
     expect((await payload.findByID({ collection: 'posts', depth: 0, draft: true, id })).title).toBe('Untitled')
   })

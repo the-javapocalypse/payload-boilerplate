@@ -70,7 +70,7 @@ export async function loadSitemap(payload: Payload): Promise<SitemapEntry[]> {
     authors: authors.docs,
     base,
     categories: categories.docs as Category[],
-    frontPageId: settings.homepageDisplays === 'staticPage' ? (pageIdOf(settings.homepage) as number | null) : null,
+    frontPageId: settings.homepageDisplays === 'staticPage' ? (pageIdOf(settings.homepage) as string | null) : null,
     pages: pages.docs,
     posts,
     tags: tags.docs,
@@ -86,7 +86,7 @@ export function feedLimit(settings: Pick<SiteSetting, 'postsPerPage'>): number {
 /** RSS 2.0 of the latest posts, optionally for one category (including its sub-categories). */
 export async function buildFeed(
   payload: Payload,
-  options: { category?: { ids: number[]; name: string; slug: string } } = {},
+  options: { category?: { ids: string[]; name: string; slug: string } } = {},
 ): Promise<string> {
   const base = serverUrl()
   const settings = await payload.findGlobal({ depth: 0, slug: 'site-settings' })

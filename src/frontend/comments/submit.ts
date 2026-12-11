@@ -175,7 +175,7 @@ export async function submitComment(
       parent: parentId,
       post: post.id,
       status,
-      user: ctx.user ? Number(ctx.user.id) : undefined,
+      user: ctx.user ? String(ctx.user.id) : undefined,
       userAgent: ctx.userAgent?.slice(0, 300) || undefined,
     },
     overrideAccess: true,

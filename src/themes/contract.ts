@@ -148,9 +148,9 @@ export type CommentsTemplateProps = {
   form: {
     action: (state: CommentFormState, formData: FormData) => Promise<CommentResult>
     loggedInAs: string | null
-    parentId: number | null
+    parentId: string | null
     parentName: string | null
-    postId: number
+    postId: string
     requireNameEmail: boolean
     token: string
   }

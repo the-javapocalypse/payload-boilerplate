@@ -6,7 +6,7 @@ import React from 'react'
  * "Reply" link. Without JavaScript it is a normal link to `?replyTo=<id>#respond`, which the
  * server uses to pre-set the parent. With JavaScript it sets the parent in place.
  */
-export function ReplyLink({ authorName, href, id }: { authorName: string; href: string; id: number }) {
+export function ReplyLink({ authorName, href, id }: { authorName: string; href: string; id: string }) {
   return (
     <a
       aria-label={`Reply to ${authorName}`}

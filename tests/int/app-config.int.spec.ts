@@ -39,11 +39,10 @@ describe('payload config assembly', () => {
     expect(globals).toEqual(expect.arrayContaining(['site-settings', 'themes', 'appearance-settings']))
   })
 
-  it('uses a throwaway SQLite database with migrations (push off) and WAL', async () => {
+  it('uses a throwaway MongoDB database, never the real one', async () => {
     const payload = await getTestPayload()
-    const adapter = payload.db as unknown as { push: boolean; wal?: boolean; client: { url?: string } }
-    expect(adapter.push).toBe(false)
-    expect(String(adapter.client?.url ?? process.env.DATABASE_URL)).not.toMatch(/(^|\/)ooo\.db$/)
+    const adapter = payload.db as unknown as { connection: { name: string } }
+    expect(adapter.connection.name).toBe('ooo-int-test')
   })
 
   it('only runs the scheduled-jobs poller outside vitest', async () => {

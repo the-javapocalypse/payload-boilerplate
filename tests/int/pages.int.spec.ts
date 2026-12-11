@@ -4,9 +4,9 @@ import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 let payload: Payload
-const created: { pages: (number | string)[]; users: (number | string)[] } = { pages: [], users: [] }
+const created: { pages: (string)[]; users: (string)[] } = { pages: [], users: [] }
 
-async function createPublished(data: { title: string; parent?: number | string; slug?: string }) {
+async function createPublished(data: { title: string; parent?: string; slug?: string }) {
   const draft = await payload.create({
     collection: 'pages',
     data: { ...data, _status: 'draft' } as never,

@@ -81,28 +81,28 @@ describe('feed items', () => {
 describe('sitemap', () => {
   const entries = buildSitemapEntries({
     authors: [
-      { id: 1, slug: 'ann' },
-      { id: 2, slug: 'nobody' },
+      { id: '1', slug: 'ann' },
+      { id: '2', slug: 'nobody' },
     ],
     base,
     categories: [
-      { id: 1, parent: null, slug: 'parent' },
-      { id: 2, parent: 1, slug: 'child' },
-      { id: 3, parent: null, slug: 'empty' },
+      { id: '1', parent: null, slug: 'parent' },
+      { id: '2', parent: '1', slug: 'child' },
+      { id: '3', parent: null, slug: 'empty' },
     ],
     pages: [
       { _status: 'published', breadcrumbs: [{ url: '/about' }, { url: '/about/team' }], slug: 'team' },
       { _status: 'draft', slug: 'secret-page' },
     ],
     posts: [
-      post({ author: 1, categories: [2], id: 1, slug: 'public', tags: [7] }),
-      post({ id: 2, slug: 'locked', visibility: 'password' }),
-      post({ id: 3, slug: 'hidden', visibility: 'private' }),
-      post({ _status: 'draft', id: 4, slug: 'draft' }),
+      post({ author: '1', categories: ['2'], id: '1', slug: 'public', tags: ['7'] }),
+      post({ id: '2', slug: 'locked', visibility: 'password' }),
+      post({ id: '3', slug: 'hidden', visibility: 'private' }),
+      post({ _status: 'draft', id: '4', slug: 'draft' }),
     ],
     tags: [
-      { id: 7, slug: 'used' },
-      { id: 8, slug: 'unused' },
+      { id: '7', slug: 'used' },
+      { id: '8', slug: 'unused' },
     ],
   })
   const urls = entries.map((entry) => entry.url)

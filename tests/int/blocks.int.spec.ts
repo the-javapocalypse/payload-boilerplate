@@ -12,7 +12,7 @@ import { loadReusablePattern } from '@/utilities/reusable'
 import type { ResolvedBlockRenderers } from '@/themes/contract'
 
 let payload: Payload
-const created = { patterns: [] as (number | string)[], posts: [] as (number | string)[], users: [] as (number | string)[] }
+const created = { patterns: [] as (string)[], posts: [] as (string)[], users: [] as (string)[] }
 
 const users = new Map<string, Awaited<ReturnType<typeof createUser>>>()
 

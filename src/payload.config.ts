@@ -1,6 +1,7 @@
 import { menuPlugin } from '@extantape/payload-plugin-menu'
 import { presetsPlugin } from '@focus-reactive/payload-plugin-presets'
-import { sqliteAdapter } from '@payloadcms/db-sqlite'
+import { mongooseAdapter } from '@payloadcms/db-mongodb'
+import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
 import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
 import { redirectsPlugin } from '@payloadcms/plugin-redirects'
@@ -84,11 +85,14 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
     components: {
+      // Analytics (src/admin/analytics): sidebar entry for administrators and editors.
+      beforeNavLinks: ['/admin/analytics/AnalyticsNavLink#AnalyticsNavLink'],
       graphics: {
         Icon: '/admin/brand/Icon#Icon',
         Logo: '/admin/brand/Logo#Logo',
       },
       views: {
+        analytics: { Component: '/admin/analytics/AnalyticsView#AnalyticsView', path: '/analytics' },
         dashboard: { Component: '/admin/dashboard/Dashboard#Dashboard' },
         themes: { Component: '/admin/themes/ThemesView#ThemesView', path: '/themes' },
       },
@@ -115,18 +119,17 @@ export default buildConfig({
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
-  db: sqliteAdapter({
-    client: {
-      url: process.env.DATABASE_URL || '',
-    },
-    push: false,
-    // WAL lets readers and one writer run together; busyTimeout makes a second writer wait instead of failing with SQLITE_BUSY.
-    wal: true,
-    busyTimeout: 5000,
-    migrationDir: path.resolve(dirname, 'migrations'),
+  db: mongooseAdapter({
+    url: process.env.DATABASE_URL || '',
   }),
   sharp,
   plugins: [
+    // Serverless hosts have no durable disk: with a Blob token, uploads go to Vercel Blob instead of ./media.
+    vercelBlobStorage({
+      enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+      collections: { media: true },
+      token: process.env.BLOB_READ_WRITE_TOKEN || '',
+    }),
     // Must run before the SEO plugin: tabbedUI wraps fields in tabs, which hides `parent` from this plugin.
     nestedDocsPlugin({
       collections: ['pages'],

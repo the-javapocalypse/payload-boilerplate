@@ -136,11 +136,11 @@ describe('seeded front page', () => {
         return { docs: args.where.slug?.equals === 'home' ? [{ id: 7 }] : [] }
       },
     }
-    const result = await seedFrontPage(fake as never, await editorConfig(), 9)
+    const result = await seedFrontPage(fake as never, await editorConfig(), '9')
     expect(result).toEqual({ created: false, homeId: 7, journalId: 101, newsletterId: 102 })
     expect(calls.map((c) => c.data?.slug)).toEqual(['journal', 'newsletter'])
-    expect(calls[0].data).toMatchObject({ _status: 'published', author: 9, title: 'Journal' })
-    expect((calls[1].data!.layout as { blockType: string; form?: number }[])[1]).toEqual({ blockType: 'formBlock', form: 42 })
+    expect(calls[0].data).toMatchObject({ _status: 'published', author: '9', title: 'Journal' })
+    expect((calls[1].data!.layout as { blockType: string; form?: string }[])[1]).toEqual({ blockType: 'formBlock', form: 42 })
   })
 
   it('homeLayout leaves images empty when a download failed', () => {
@@ -165,7 +165,7 @@ describe('home images', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(PNG, { headers: { 'content-type': 'image/png; charset=binary' }, status: 200 })))
     const name = seed.unique('home-img')
     const id = await ensureImage(payload, image(name))
-    expect(id).toBeTypeOf('number')
+    expect(id).toBeTypeOf('string')
     seed.track('media', id!)
     const doc = await payload.findByID({ collection: 'media', id: id! })
     expect(doc.alt).toBe(`Test image ${name}`)

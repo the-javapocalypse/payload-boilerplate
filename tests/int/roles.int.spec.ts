@@ -4,7 +4,7 @@ import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 let payload: Payload
-const created: { users: (number | string)[]; posts: (number | string)[] } = { users: [], posts: [] }
+const created: { users: (string)[]; posts: (string)[] } = { users: [], posts: [] }
 
 describe('roles and authors', () => {
   beforeAll(async () => {

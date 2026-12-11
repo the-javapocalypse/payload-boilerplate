@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadAdjacentPosts } from '@/frontend/data/posts'
 
 let payload: Payload
-const ids: (number | string)[] = []
+const ids: (string)[] = []
 
 const day = (n: number) => new Date(Date.UTC(2020, 0, n)).toISOString()
 
@@ -25,7 +25,7 @@ async function make(slug: string, extra: Record<string, unknown> = {}) {
   return doc
 }
 
-const nav = async (post: { id: number | string; publishedAt?: string | null }, canSeePrivate = false) =>
+const nav = async (post: { id: string; publishedAt?: string | null }, canSeePrivate = false) =>
   loadAdjacentPosts({ canSeePrivate, payload, post: post as never })
 
 describe('loadAdjacentPosts', () => {
@@ -62,7 +62,7 @@ describe('loadAdjacentPosts', () => {
 
   it('returns the older post as previous and the newer as next', async () => {
     const r = await nav(b)
-    expect(r.previous).toEqual({ href: '/posts/adj-a', title: 'Adj adj-a' })
+    expect(r.previous).toEqual({ href: '/posts/adj-a', image: null, title: 'Adj adj-a' })
     expect(r.next?.href).toBe('/posts/adj-tie1')
   })
 
@@ -106,7 +106,29 @@ describe('loadAdjacentPosts', () => {
 
   it('labels password posts "Protected: ..." without other fields', async () => {
     const r = await nav(tie2.id > tie1.id ? tie2 : tie1)
-    expect(r.next).toEqual({ href: '/posts/adj-pw', title: 'Protected: Adj adj-pw' })
+    expect(r.next).toEqual({ href: '/posts/adj-pw', image: null, title: 'Protected: Adj adj-pw' })
+  })
+
+  it("includes the neighbour's cover as a resolved medium image", async () => {
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    )
+    const media = await payload.create({
+      collection: 'media',
+      data: { alt: 'A cover' },
+      file: { data: png, mimetype: 'image/png', name: 'adj-cover.png', size: png.length },
+    })
+    try {
+      await payload.update({ collection: 'posts', id: a.id, data: { hero: media.id } as never, depth: 0 })
+      const r = await nav(b)
+      expect(r.previous?.image?.alt).toBe('A cover')
+      expect(r.previous?.image?.url).toContain('adj-cover')
+      expect(r.next?.image).toBeNull()
+    } finally {
+      await payload.update({ collection: 'posts', id: a.id, data: { hero: null } as never, depth: 0 })
+      await payload.delete({ collection: 'media', id: media.id }).catch(() => undefined)
+    }
   })
 
   it('excludes drafts, scheduled and trashed posts', async () => {
@@ -119,6 +141,6 @@ describe('loadAdjacentPosts', () => {
   })
 
   it('returns no neighbours without a publishedAt (draft preview)', async () => {
-    expect(await nav({ id: 999999, publishedAt: null })).toEqual({ next: null, previous: null })
+    expect(await nav({ id: '64f0000000000000000fffff', publishedAt: null })).toEqual({ next: null, previous: null })
   })
 })

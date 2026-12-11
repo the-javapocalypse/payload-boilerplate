@@ -9,7 +9,7 @@ export default defineConfig({
   test: {
     // node, not jsdom: jsdom's realm breaks the Uint8Array check in Payload's image resizing.
     environment: 'node',
-    // int specs share one SQLite file (and onInit seeds it), so run files one at a time.
+    // int specs share one MongoDB database (and onInit seeds it), so run files one at a time.
     fileParallelism: false,
     setupFiles: ['./vitest.setup.ts'],
     // The presets plugin does a bare `import ... from '../package.json'`, which Node ESM rejects.
@@ -36,8 +36,6 @@ export default defineConfig({
         '**/*.generated.ts',
         'src/payload-types.ts',
         'src/app/\\(payload\\)/admin/importMap.js',
-        // SQL schema migrations; exercised by `npm run migrate` in global setup and CI.
-        'src/migrations/**',
         // Payload's generated admin shell (layout, admin page/not-found, REST/GraphQL route
         // wrappers, custom.scss). Each file is a "DO NOT MODIFY" one-liner around @payloadcms/next;
         // all of our own admin code lives in src/admin and stays included.

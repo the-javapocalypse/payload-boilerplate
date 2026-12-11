@@ -27,7 +27,7 @@ async function removeHeroPost() {
   expect(post, 'the demo content has hero posts').toBeTruthy()
   const hero = post.hero
   await payload.delete({ collection: 'posts', id: post.id, trash: false })
-  if (typeof hero === 'number') await payload.delete({ collection: 'media', id: hero }).catch(() => undefined)
+  if (typeof hero === 'string') await payload.delete({ collection: 'media', id: hero }).catch(() => undefined)
   return post.slug
 }
 
@@ -94,29 +94,29 @@ describe('seedPatterns', () => {
     expect(before).toBeGreaterThan(0)
   })
 
-  it('fails loudly when the preview image does not get a numeric id', async () => {
+  it('fails loudly when the preview image does not get an id', async () => {
     const created: unknown[] = []
     const fake = {
       create: async (args: { collection: string }) => {
         created.push(args.collection)
-        return { id: 'not-a-number' }
+        return { id: 12345 }
       },
       find: async () => ({ docs: [] }),
     }
-    await expect(seedPatterns(fake as never)).rejects.toThrow(/did not receive a numeric id/)
+    await expect(seedPatterns(fake as never)).rejects.toThrow(/did not receive an id/)
     expect(created).toEqual(['media'])
   })
 
   it('reuses an existing preview image instead of creating a new one', async () => {
     const calls: string[] = []
     const fake = {
-      create: async (args: { collection: string; data: { preview?: number } }) => {
+      create: async (args: { collection: string; data: { preview?: string } }) => {
         calls.push(args.collection)
-        return { id: 1 }
+        return { id: 'img1' }
       },
       find: async (args: { collection: string }) => {
         calls.push(`find:${args.collection}`)
-        return args.collection === 'media' ? { docs: [{ id: 77 }] } : { docs: [] }
+        return args.collection === 'media' ? { docs: [{ id: 'img77' }] } : { docs: [] }
       },
     }
     await seedPatterns(fake as never)

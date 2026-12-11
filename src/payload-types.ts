@@ -114,7 +114,7 @@ export interface Config {
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
   db: {
-    defaultIDType: number;
+    defaultIDType: string;
   };
   fallbackLocale: null;
   globals: {
@@ -168,7 +168,7 @@ export interface UserAuthOperations {
  * via the `definition` "posts".
  */
 export interface Post {
-  id: number;
+  id: string;
   title: string;
   excerpt?: string | null;
   layout?:
@@ -194,7 +194,7 @@ export interface Post {
             blockType: 'text';
           }
         | {
-            image?: (number | null) | Media;
+            image?: (string | null) | Media;
             caption?: string | null;
             width?: ('content' | 'wide' | 'full') | null;
             id?: string | null;
@@ -229,7 +229,7 @@ export interface Post {
             buttonUrl?: string | null;
             images?:
               | {
-                  image?: (number | null) | Media;
+                  image?: (string | null) | Media;
                   caption?: string | null;
                   id?: string | null;
                 }[]
@@ -241,13 +241,13 @@ export interface Post {
         | {
             heading?: string | null;
             standfirst?: string | null;
-            image?: (number | null) | Media;
+            image?: (string | null) | Media;
             id?: string | null;
             blockName?: string | null;
             blockType: 'intro';
           }
         | {
-            image?: (number | null) | Media;
+            image?: (string | null) | Media;
             /**
              * Optional small line above the heading, e.g. "The Magazine".
              */
@@ -272,7 +272,7 @@ export interface Post {
             /**
              * Pick a form. Build forms under Forms in the admin.
              */
-            form?: (number | null) | Form;
+            form?: (string | null) | Form;
             /**
              * Optional text shown above the form.
              */
@@ -305,7 +305,7 @@ export interface Post {
             /**
              * Pick a synced pattern. Manage them under Posts > Synced patterns.
              */
-            pattern?: (number | null) | ReusableBlock;
+            pattern?: (string | null) | ReusableBlock;
             id?: string | null;
             blockName?: string | null;
             blockType: 'reusableBlock';
@@ -327,8 +327,8 @@ export interface Post {
     };
     [k: string]: unknown;
   } | null;
-  hero?: (number | null) | Media;
-  author?: (number | null) | User;
+  hero?: (string | null) | Media;
+  author?: (string | null) | User;
   /**
    * Stick to the top of the blog
    */
@@ -343,8 +343,8 @@ export interface Post {
    */
   password?: string | null;
   publishedAt?: string | null;
-  categories?: (number | Category)[] | null;
-  tags?: (number | Tag)[] | null;
+  categories?: (string | Category)[] | null;
+  tags?: (string | Tag)[] | null;
   slug: string;
   meta?: {
     title?: string | null;
@@ -352,7 +352,7 @@ export interface Post {
     /**
      * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
      */
-    image?: (number | null) | Media;
+    image?: (string | null) | Media;
   };
   updatedAt: string;
   createdAt: string;
@@ -366,10 +366,10 @@ export interface Post {
  * via the `definition` "media".
  */
 export interface Media {
-  id: number;
+  id: string;
   alt: string;
   caption?: string | null;
-  folder?: (number | null) | FolderInterface;
+  folder?: (string | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -421,18 +421,18 @@ export interface Media {
  * via the `definition` "payload-folders".
  */
 export interface FolderInterface {
-  id: number;
+  id: string;
   name: string;
-  folder?: (number | null) | FolderInterface;
+  folder?: (string | null) | FolderInterface;
   documentsAndFolders?: {
     docs?: (
       | {
           relationTo?: 'payload-folders';
-          value: number | FolderInterface;
+          value: string | FolderInterface;
         }
       | {
           relationTo?: 'media';
-          value: number | Media;
+          value: string | Media;
         }
     )[];
     hasNextPage?: boolean;
@@ -447,7 +447,7 @@ export interface FolderInterface {
  * via the `definition` "forms".
  */
 export interface Form {
-  id: number;
+  id: string;
   title: string;
   fields?:
     | (
@@ -596,7 +596,7 @@ export interface Form {
  * via the `definition` "reusable-blocks".
  */
 export interface ReusableBlock {
-  id: number;
+  id: string;
   title: string;
   layout?:
     | (
@@ -621,7 +621,7 @@ export interface ReusableBlock {
             blockType: 'text';
           }
         | {
-            image?: (number | null) | Media;
+            image?: (string | null) | Media;
             caption?: string | null;
             width?: ('content' | 'wide' | 'full') | null;
             id?: string | null;
@@ -656,7 +656,7 @@ export interface ReusableBlock {
             buttonUrl?: string | null;
             images?:
               | {
-                  image?: (number | null) | Media;
+                  image?: (string | null) | Media;
                   caption?: string | null;
                   id?: string | null;
                 }[]
@@ -668,13 +668,13 @@ export interface ReusableBlock {
         | {
             heading?: string | null;
             standfirst?: string | null;
-            image?: (number | null) | Media;
+            image?: (string | null) | Media;
             id?: string | null;
             blockName?: string | null;
             blockType: 'intro';
           }
         | {
-            image?: (number | null) | Media;
+            image?: (string | null) | Media;
             /**
              * Optional small line above the heading, e.g. "The Magazine".
              */
@@ -699,7 +699,7 @@ export interface ReusableBlock {
             /**
              * Pick a form. Build forms under Forms in the admin.
              */
-            form?: (number | null) | Form;
+            form?: (string | null) | Form;
             /**
              * Optional text shown above the form.
              */
@@ -741,12 +741,12 @@ export interface ReusableBlock {
  * via the `definition` "users".
  */
 export interface User {
-  id: number;
+  id: string;
   role: 'administrator' | 'editor' | 'author' | 'contributor';
   displayName?: string | null;
   slug?: string | null;
   bio?: string | null;
-  avatar?: (number | null) | Media;
+  avatar?: (string | null) | Media;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -774,10 +774,10 @@ export interface User {
  * via the `definition` "categories".
  */
 export interface Category {
-  id: number;
+  id: string;
   name: string;
   slug: string;
-  parent?: (number | null) | Category;
+  parent?: (string | null) | Category;
   description?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -789,7 +789,7 @@ export interface Category {
  * via the `definition` "tags".
  */
 export interface Tag {
-  id: number;
+  id: string;
   name: string;
   slug: string;
   description?: string | null;
@@ -803,12 +803,12 @@ export interface Tag {
  * via the `definition` "presets".
  */
 export interface Preset {
-  id: number;
+  id: string;
   name: string;
   /**
    * The preview image for the preset
    */
-  preview?: (number | null) | Media;
+  preview?: (string | null) | Media;
   presetBlock: (
     | {
         content?: {
@@ -831,7 +831,7 @@ export interface Preset {
         blockType: 'text';
       }
     | {
-        image?: (number | null) | Media;
+        image?: (string | null) | Media;
         caption?: string | null;
         width?: ('content' | 'wide' | 'full') | null;
         id?: string | null;
@@ -866,7 +866,7 @@ export interface Preset {
         buttonUrl?: string | null;
         images?:
           | {
-              image?: (number | null) | Media;
+              image?: (string | null) | Media;
               caption?: string | null;
               id?: string | null;
             }[]
@@ -878,13 +878,13 @@ export interface Preset {
     | {
         heading?: string | null;
         standfirst?: string | null;
-        image?: (number | null) | Media;
+        image?: (string | null) | Media;
         id?: string | null;
         blockName?: string | null;
         blockType: 'intro';
       }
     | {
-        image?: (number | null) | Media;
+        image?: (string | null) | Media;
         /**
          * Optional small line above the heading, e.g. "The Magazine".
          */
@@ -909,7 +909,7 @@ export interface Preset {
         /**
          * Pick a form. Build forms under Forms in the admin.
          */
-        form?: (number | null) | Form;
+        form?: (string | null) | Form;
         /**
          * Optional text shown above the form.
          */
@@ -942,7 +942,7 @@ export interface Preset {
         /**
          * Pick a synced pattern. Manage them under Posts > Synced patterns.
          */
-        pattern?: (number | null) | ReusableBlock;
+        pattern?: (string | null) | ReusableBlock;
         id?: string | null;
         blockName?: string | null;
         blockType: 'reusableBlock';
@@ -951,7 +951,7 @@ export interface Preset {
         /**
          * A wide landscape photograph, at least 2000px wide. It is cropped to fill the screen.
          */
-        image?: (number | null) | Media;
+        image?: (string | null) | Media;
         /**
          * Small line above the headline, e.g. "The Winter Issue".
          */
@@ -983,7 +983,7 @@ export interface Preset {
               /**
                * Cropped to a circle around its centre.
                */
-              image?: (number | null) | Media;
+              image?: (string | null) | Media;
               /**
                * Small capitals above the title, e.g. a category.
                */
@@ -1009,7 +1009,7 @@ export interface Preset {
         /**
          * Leave empty for the newest posts from every category.
          */
-        category?: (number | null) | Category;
+        category?: (string | null) | Category;
         limit?: number | null;
         viewAllLabel?: string | null;
         /**
@@ -1031,7 +1031,7 @@ export interface Preset {
  * via the `definition` "pages".
  */
 export interface Page {
-  id: number;
+  id: string;
   title: string;
   layout?:
     | (
@@ -1039,7 +1039,7 @@ export interface Page {
             /**
              * A wide landscape photograph, at least 2000px wide. It is cropped to fill the screen.
              */
-            image?: (number | null) | Media;
+            image?: (string | null) | Media;
             /**
              * Small line above the headline, e.g. "The Winter Issue".
              */
@@ -1071,7 +1071,7 @@ export interface Page {
                   /**
                    * Cropped to a circle around its centre.
                    */
-                  image?: (number | null) | Media;
+                  image?: (string | null) | Media;
                   /**
                    * Small capitals above the title, e.g. a category.
                    */
@@ -1097,7 +1097,7 @@ export interface Page {
             /**
              * Leave empty for the newest posts from every category.
              */
-            category?: (number | null) | Category;
+            category?: (string | null) | Category;
             limit?: number | null;
             viewAllLabel?: string | null;
             /**
@@ -1129,7 +1129,7 @@ export interface Page {
             blockType: 'text';
           }
         | {
-            image?: (number | null) | Media;
+            image?: (string | null) | Media;
             caption?: string | null;
             width?: ('content' | 'wide' | 'full') | null;
             id?: string | null;
@@ -1164,7 +1164,7 @@ export interface Page {
             buttonUrl?: string | null;
             images?:
               | {
-                  image?: (number | null) | Media;
+                  image?: (string | null) | Media;
                   caption?: string | null;
                   id?: string | null;
                 }[]
@@ -1176,13 +1176,13 @@ export interface Page {
         | {
             heading?: string | null;
             standfirst?: string | null;
-            image?: (number | null) | Media;
+            image?: (string | null) | Media;
             id?: string | null;
             blockName?: string | null;
             blockType: 'intro';
           }
         | {
-            image?: (number | null) | Media;
+            image?: (string | null) | Media;
             /**
              * Optional small line above the heading, e.g. "The Magazine".
              */
@@ -1207,7 +1207,7 @@ export interface Page {
             /**
              * Pick a form. Build forms under Forms in the admin.
              */
-            form?: (number | null) | Form;
+            form?: (string | null) | Form;
             /**
              * Optional text shown above the form.
              */
@@ -1240,7 +1240,7 @@ export interface Page {
             /**
              * Pick a synced pattern. Manage them under Posts > Synced patterns.
              */
-            pattern?: (number | null) | ReusableBlock;
+            pattern?: (string | null) | ReusableBlock;
             id?: string | null;
             blockName?: string | null;
             blockType: 'reusableBlock';
@@ -1252,13 +1252,13 @@ export interface Page {
    * Lower numbers come first in page lists.
    */
   menuOrder?: number | null;
-  hero?: (number | null) | Media;
-  author?: (number | null) | User;
+  hero?: (string | null) | Media;
+  author?: (string | null) | User;
   slug: string;
-  parent?: (number | null) | Page;
+  parent?: (string | null) | Page;
   breadcrumbs?:
     | {
-        doc?: (number | null) | Page;
+        doc?: (string | null) | Page;
         url?: string | null;
         label?: string | null;
         id?: string | null;
@@ -1270,7 +1270,7 @@ export interface Page {
     /**
      * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
      */
-    image?: (number | null) | Media;
+    image?: (string | null) | Media;
   };
   updatedAt: string;
   createdAt: string;
@@ -1284,12 +1284,12 @@ export interface Page {
  * via the `definition` "comments".
  */
 export interface Comment {
-  id: number;
-  post: number | Post;
+  id: string;
+  post: string | Post;
   /**
    * The comment this one replies to.
    */
-  parent?: (number | null) | Comment;
+  parent?: (string | null) | Comment;
   authorName: string;
   /**
    * Never shown publicly.
@@ -1301,7 +1301,7 @@ export interface Comment {
   /**
    * Set when a logged-in user commented.
    */
-  user?: (number | null) | User;
+  user?: (string | null) | User;
   /**
    * Salted SHA-256. The address itself is never stored.
    */
@@ -1315,8 +1315,8 @@ export interface Comment {
  * via the `definition` "form-submissions".
  */
 export interface FormSubmission {
-  id: number;
-  form: number | Form;
+  id: string;
+  form: string | Form;
   submissionData?:
     | {
         field: string;
@@ -1335,7 +1335,7 @@ export interface FormSubmission {
  * via the `definition` "menus".
  */
 export interface Menu {
-  id: number;
+  id: string;
   location: 'header' | 'footer';
   /**
    * Every level, in each visitor’s language. Section headings stay in place.
@@ -1358,19 +1358,19 @@ export interface Menu {
         doc?:
           | ({
               relationTo: 'posts';
-              value: number | Post;
+              value: string | Post;
             } | null)
           | ({
               relationTo: 'pages';
-              value: number | Page;
+              value: string | Page;
             } | null)
           | ({
               relationTo: 'categories';
-              value: number | Category;
+              value: string | Category;
             } | null)
           | ({
               relationTo: 'tags';
-              value: number | Tag;
+              value: string | Tag;
             } | null);
         url?: string | null;
         newTab?: boolean | null;
@@ -1392,19 +1392,19 @@ export interface Menu {
               doc?:
                 | ({
                     relationTo: 'posts';
-                    value: number | Post;
+                    value: string | Post;
                   } | null)
                 | ({
                     relationTo: 'pages';
-                    value: number | Page;
+                    value: string | Page;
                   } | null)
                 | ({
                     relationTo: 'categories';
-                    value: number | Category;
+                    value: string | Category;
                   } | null)
                 | ({
                     relationTo: 'tags';
-                    value: number | Tag;
+                    value: string | Tag;
                   } | null);
               url?: string | null;
               newTab?: boolean | null;
@@ -1424,18 +1424,18 @@ export interface Menu {
  * via the `definition` "redirects".
  */
 export interface Redirect {
-  id: number;
+  id: string;
   from: string;
   to?: {
     type?: ('reference' | 'custom') | null;
     reference?:
       | ({
           relationTo: 'posts';
-          value: number | Post;
+          value: string | Post;
         } | null)
       | ({
           relationTo: 'pages';
-          value: number | Page;
+          value: string | Page;
         } | null);
     url?: string | null;
   };
@@ -1448,7 +1448,7 @@ export interface Redirect {
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: number;
+  id: string;
   key: string;
   data:
     | {
@@ -1465,7 +1465,7 @@ export interface PayloadKv {
  * via the `definition` "payload-jobs".
  */
 export interface PayloadJob {
-  id: number;
+  id: string;
   /**
    * Input data provided to the job
    */
@@ -1557,68 +1557,68 @@ export interface PayloadJob {
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: number;
+  id: string;
   document?:
     | ({
         relationTo: 'posts';
-        value: number | Post;
+        value: string | Post;
       } | null)
     | ({
         relationTo: 'categories';
-        value: number | Category;
+        value: string | Category;
       } | null)
     | ({
         relationTo: 'tags';
-        value: number | Tag;
+        value: string | Tag;
       } | null)
     | ({
         relationTo: 'reusable-blocks';
-        value: number | ReusableBlock;
+        value: string | ReusableBlock;
       } | null)
     | ({
         relationTo: 'presets';
-        value: number | Preset;
+        value: string | Preset;
       } | null)
     | ({
         relationTo: 'media';
-        value: number | Media;
+        value: string | Media;
       } | null)
     | ({
         relationTo: 'pages';
-        value: number | Page;
+        value: string | Page;
       } | null)
     | ({
         relationTo: 'comments';
-        value: number | Comment;
+        value: string | Comment;
       } | null)
     | ({
         relationTo: 'forms';
-        value: number | Form;
+        value: string | Form;
       } | null)
     | ({
         relationTo: 'form-submissions';
-        value: number | FormSubmission;
+        value: string | FormSubmission;
       } | null)
     | ({
         relationTo: 'menus';
-        value: number | Menu;
+        value: string | Menu;
       } | null)
     | ({
         relationTo: 'users';
-        value: number | User;
+        value: string | User;
       } | null)
     | ({
         relationTo: 'redirects';
-        value: number | Redirect;
+        value: string | Redirect;
       } | null)
     | ({
         relationTo: 'payload-folders';
-        value: number | FolderInterface;
+        value: string | FolderInterface;
       } | null);
   globalSlug?: string | null;
   user: {
     relationTo: 'users';
-    value: number | User;
+    value: string | User;
   };
   updatedAt: string;
   createdAt: string;
@@ -1628,10 +1628,10 @@ export interface PayloadLockedDocument {
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: number;
+  id: string;
   user: {
     relationTo: 'users';
-    value: number | User;
+    value: string | User;
   };
   key?: string | null;
   value?:
@@ -1651,7 +1651,7 @@ export interface PayloadPreference {
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: number;
+  id: string;
   name?: string | null;
   batch?: number | null;
   updatedAt: string;
@@ -2717,7 +2717,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  * via the `definition` "themes".
  */
 export interface Theme {
-  id: number;
+  id: string;
   activeTheme: 'base' | 'magazine' | 'ooo' | 'twentyfive';
   themeOptions?:
     | {
@@ -2736,7 +2736,7 @@ export interface Theme {
  * via the `definition` "appearance-settings".
  */
 export interface AppearanceSetting {
-  id: number;
+  id: string;
   themeConfiguration: {
     /**
      * Pick a theme to fill in the colours. You can fine-tune them afterwards.
@@ -3119,14 +3119,14 @@ export interface AppearanceSetting {
  * via the `definition` "site-settings".
  */
 export interface SiteSetting {
-  id: number;
+  id: string;
   siteTitle: string;
   tagline?: string | null;
-  logo?: (number | null) | Media;
+  logo?: (string | null) | Media;
   footerText?: string | null;
   showAdminLink?: boolean | null;
   showTaglineInHeader?: boolean | null;
-  siteIcon?: (number | null) | Media;
+  siteIcon?: (string | null) | Media;
   /**
    * IANA name, e.g. UTC, Europe/London, Asia/Tokyo. Used to display dates.
    */
@@ -3137,11 +3137,11 @@ export interface SiteSetting {
    */
   language?: string | null;
   homepageDisplays?: ('latestPosts' | 'staticPage') | null;
-  homepage?: (number | null) | Page;
+  homepage?: (string | null) | Page;
   /**
    * The list of posts is shown at this page's address.
    */
-  postsPage?: (number | null) | Page;
+  postsPage?: (string | null) | Page;
   postsPerPage?: number | null;
   /**
    * Adds noindex to every page and makes robots.txt disallow everything. It is up to search engines to honour this.
@@ -3348,16 +3348,16 @@ export interface TaskSchedulePublish {
     doc?:
       | ({
           relationTo: 'posts';
-          value: number | Post;
+          value: string | Post;
         } | null)
       | ({
           relationTo: 'pages';
-          value: number | Page;
+          value: string | Page;
         } | null);
     global?: string | null;
     user?: {
       relationTo: 'users';
-      value: number | User;
+      value: string | User;
     } | null;
   };
   output?: unknown;

@@ -1397,3 +1397,9 @@ html[data-site-theme='ooo'] .search-form.search-form-page button[data-btn] {
   text-transform: uppercase;
   translate: none !important;
 }
+
+/* Neighbour cover thumbnails (PostNavigation). The image is decorative (the title names the link). */
+html[data-site-theme='ooo'] .post-navigation-media { display: block; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; margin-bottom: 0.9rem; background: var(--muted, color-mix(in srgb, currentColor 8%, transparent)); }
+html[data-site-theme='ooo'] .post-navigation-media img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1); }
+html[data-site-theme='ooo'] .post-navigation-link:hover .post-navigation-media img, html[data-site-theme='ooo'] .post-navigation-link:focus-visible .post-navigation-media img { transform: scale(1.06); }
+html[data-site-theme='ooo'][data-hover-animations='off'] .post-navigation-media img { transform: none !important; transition: none; }

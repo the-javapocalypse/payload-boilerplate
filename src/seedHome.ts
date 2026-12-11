@@ -68,7 +68,7 @@ export const homeImages = {
 } satisfies Record<string, HomeImageSeed>
 
 /** Downloads a remote photograph into Media under `filename`. Returns nothing if it cannot be fetched. */
-export async function storeRemoteImage(payload: Payload, image: HomeImageSeed): Promise<number | undefined> {
+export async function storeRemoteImage(payload: Payload, image: HomeImageSeed): Promise<string | undefined> {
   try {
     const response = await fetch(image.url)
     if (!response.ok) {
@@ -91,7 +91,7 @@ export async function storeRemoteImage(payload: Payload, image: HomeImageSeed): 
 }
 
 /** Reuses a Media document with this filename (or the alt text), otherwise downloads it. */
-export async function ensureImage(payload: Payload, image: HomeImageSeed): Promise<number | undefined> {
+export async function ensureImage(payload: Payload, image: HomeImageSeed): Promise<string | undefined> {
   const existing = await payload.find({
     collection: 'media',
     depth: 0,
@@ -114,7 +114,7 @@ async function findPageBySlug(payload: Payload, slug: string): Promise<Page | un
 }
 
 /** The home page body. Media ids may be missing (offline); the blocks then show their placeholders. */
-export function homeLayout(media: Partial<Record<keyof typeof homeImages, number>>, journalPath: string): NonNullable<Page['layout']> {
+export function homeLayout(media: Partial<Record<keyof typeof homeImages, string>>, journalPath: string): NonNullable<Page['layout']> {
   return [
     {
       blockType: 'hero',
@@ -156,7 +156,7 @@ export function homeLayout(media: Partial<Record<keyof typeof homeImages, number
 }
 
 /** The newsletter sign-up form (email, optional name). Reuses an existing form with that title. */
-async function ensureNewsletterForm(payload: Payload, editorConfig: EditorConfig): Promise<number> {
+async function ensureNewsletterForm(payload: Payload, editorConfig: EditorConfig): Promise<string> {
   const existing = await payload.find({
     collection: 'forms',
     depth: 0,
@@ -185,7 +185,7 @@ async function ensureNewsletterForm(payload: Payload, editorConfig: EditorConfig
   return form.id
 }
 
-export type FrontPageResult = { created: boolean; homeId: number; journalId: number; newsletterId: number }
+export type FrontPageResult = { created: boolean; homeId: string; journalId: string; newsletterId: string }
 
 /**
  * Creates the Home, Journal and Newsletter pages when they are missing, and only for a Home page
@@ -195,7 +195,7 @@ export type FrontPageResult = { created: boolean; homeId: number; journalId: num
 export async function seedFrontPage(
   payload: Payload,
   editorConfig: EditorConfig,
-  authorId: number | undefined,
+  authorId: string | undefined,
 ): Promise<FrontPageResult> {
   const author = authorId === undefined ? {} : { author: authorId }
 
@@ -243,7 +243,7 @@ export async function seedFrontPage(
   const existingHome = await findPageBySlug(payload, 'home')
   if (existingHome) return { created: false, homeId: existingHome.id, journalId: journal.id, newsletterId: newsletter.id }
 
-  const media: Partial<Record<keyof typeof homeImages, number>> = {}
+  const media: Partial<Record<keyof typeof homeImages, string>> = {}
   for (const key of Object.keys(homeImages) as (keyof typeof homeImages)[]) {
     const id = await ensureImage(payload, homeImages[key])
     if (id !== undefined) media[key] = id

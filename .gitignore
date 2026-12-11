@@ -38,7 +38,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# env files hold secrets (the MongoDB connection string, PAYLOAD_SECRET); only .env.example is tracked
 .env
+.env.*
+!.env.example
 
 # local sqlite database (contains the admin user)
 *.db

@@ -5,11 +5,11 @@ Vitest 4 (node environment) for unit and int specs, Playwright for e2e. npm only
 | Kind | Path | Name | Needs |
 | --- | --- | --- | --- |
 | unit | `tests/unit/` | `*.spec.ts(x)` | nothing (no DB) |
-| int | `tests/int/` | `*.int.spec.ts(x)` | throwaway SQLite DB (migrated in global setup) |
+| int | `tests/int/` | `*.int.spec.ts(x)` | MongoDB (throwaway `ooo-int-test` database, dropped in global setup) |
 | e2e | `tests/e2e/` | `*.e2e.spec.ts` | running dev server on :3000. Do not run casually. |
 | helpers | `tests/helpers/` | | shared by the above |
 
-Rules: never touch `ooo.db` (int tests use a temp DB; `INT_DB_NAME=ooo.db` is refused). Every test
+Rules: never point int tests at your dev database (they use the throwaway `ooo-int-test` database on the same cluster as `INT_DATABASE_URL` or `DATABASE_URL`). Every test
 cleans what it creates (`setupSeed()` does it for you). Use `.tsx` for specs that contain JSX.
 
 ## Running
@@ -23,19 +23,18 @@ npm run coverage:files                # only the "95% of files touched" gate
 ```
 
 Coverage (`vitest.config.mts`): v8, every `src/**/*.{ts,tsx}` counts (untouched files are 0%),
-except generated files, `src/migrations/**`, and Payload's generated `src/app/(payload)/**` shell.
+except generated files and Payload's generated `src/app/(payload)/**` shell.
 Thresholds: lines/functions/statements 95; branches 0 for now (set it once the area work is done).
 Reports: `coverage/` (gitignored): `index.html`, `lcov.info`, `coverage-summary.json`.
 
 ### Concurrency: one DB per run (important when several runs happen at once)
 
-The int DB is a SQLite file that global setup deletes and re-migrates, so two runs sharing it
-corrupt each other. Give every run its own:
+The int DB is a Mongo database (`ooo-int-test`) that global setup drops at the start and end, so two
+runs sharing it corrupt each other. Give every run its own name:
 
 ```bash
-TMPDIR=$(mktemp -d) npm run test:int -- tests/int/foo.int.spec.ts
-TMPDIR=$(mktemp -d) npm run test:coverage
-# or, equivalently: INT_DB_NAME=my-agent.db npm run test:int -- ...
+INT_DB_NAME=ooo-int-$RANDOM npm run test:int -- tests/int/foo.int.spec.ts
+INT_DB_NAME=ooo-int-$RANDOM npm run test:coverage
 ```
 
 Note `coverage/` is shared too: concurrent `--coverage` runs overwrite each other's report. For a

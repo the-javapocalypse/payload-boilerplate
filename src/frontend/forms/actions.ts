@@ -20,8 +20,8 @@ export async function submitFormAction(_prev: FormState, formData: FormData): Pr
   const h = await headers()
 
   const rawId = formData.get('__formId')
-  const formId = typeof rawId === 'string' ? Number(rawId) : NaN
-  if (!Number.isInteger(formId)) return { message: 'This form is no longer available.', ok: false }
+  const formId = typeof rawId === 'string' ? rawId : ''
+  if (!/^[a-f\d]{24}$/i.test(formId)) return { message: 'This form is no longer available.', ok: false }
 
   const values: Record<string, unknown> = {}
   for (const [key, value] of formData.entries()) {

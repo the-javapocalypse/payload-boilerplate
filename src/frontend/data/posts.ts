@@ -3,6 +3,7 @@ import type { Payload, Where } from 'payload'
 
 import { getCurrentUser } from '@/frontend/data/currentUser'
 import type { Post, SiteSetting } from '@/payload-types'
+import { mediaImage, type ResolvedImage } from '@/utilities/mediaSize'
 import { stickyFirst } from '@/utilities/stickySort'
 
 export const DEFAULT_POSTS_PER_PAGE = 10
@@ -111,7 +112,7 @@ export async function loadLatestPosts({
   limit,
   payload,
 }: {
-  category?: number | { id: number } | null
+  category?: string | { id: string } | null
   limit?: number | null
   payload: Payload
 }): Promise<Post[]> {
@@ -190,7 +191,7 @@ async function findDraftById(id: string, payload: Payload): Promise<Post | undef
     limit: 1,
     where: {
       id: {
-        equals: Number(id),
+        equals: id,
       },
     },
   })
@@ -211,7 +212,8 @@ export async function resolvePost(
   return findDraftById(id, payload)
 }
 
-export type PostLink = { href: string; title: string }
+/** `image` is the neighbour's cover (medium size) when it has one. */
+export type PostLink = { href: string; image?: ResolvedImage | null; title: string }
 export type AdjacentPosts = { next: PostLink | null; previous: PostLink | null }
 
 const NO_ADJACENT: AdjacentPosts = { next: null, previous: null }
@@ -221,7 +223,7 @@ const NO_ADJACENT: AdjacentPosts = { next: null, previous: null }
  * next-newer. Ordered by `publishedAt` then `id` (tiebreak). Same visibility rules as lists:
  * published only, trashed excluded by Payload, private posts only when `canSeePrivate` (logged in), future
  * dated posts excluded. Password posts are returned as "Protected: <title>" (as in lists). Two
- * indexed queries, `limit: 1`, `depth: 0`, three selected fields. Returns no neighbours when the
+ * indexed queries, `limit: 1`, `depth: 1` (cover only), five selected fields. Returns no neighbours when the
  * post has no `publishedAt` (unsaved draft previews).
  */
 export async function loadAdjacentPosts({
@@ -249,10 +251,12 @@ export async function loadAdjacentPosts({
     const older = direction === 'previous'
     const found = await payload.find({
       collection: 'posts',
-      depth: 0,
+      depth: 1,
       limit: 1,
       pagination: false,
-      select: { publishedAt: true, slug: true, title: true, visibility: true },
+      // Only the cover's image fields are populated, not the whole media document.
+      populate: { media: { alt: true, filename: true, height: true, sizes: true, updatedAt: true, url: true, width: true } },
+      select: { hero: true, publishedAt: true, slug: true, title: true, visibility: true },
       sort: older ? ['-publishedAt', '-id'] : ['publishedAt', 'id'],
       where: {
         and: [
@@ -275,6 +279,7 @@ export async function loadAdjacentPosts({
     if (!doc?.slug) return null
     return {
       href: `/posts/${doc.slug}`,
+      image: mediaImage(doc.hero, 'medium'),
       title: doc.visibility === 'password' ? `Protected: ${doc.title}` : doc.title,
     }
   }

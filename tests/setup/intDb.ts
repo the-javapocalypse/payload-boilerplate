@@ -1,20 +1,27 @@
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
+import { config as loadEnv } from 'dotenv'
+
+loadEnv()
+
 /**
- * Throwaway SQLite file for int tests; never the real ooo.db.
+ * Throwaway MongoDB database for int tests; never the real one.
  *
- * Concurrent vitest runs (several agents, or a watcher plus a CI-style run) must not share this
- * file: the global setup deletes and re-migrates it. Give each run its own, either with
- * `TMPDIR=$(mktemp -d)` (the default location follows os.tmpdir()) or `INT_DB_NAME=my-run.db`
- * (a bare name lands in the temp dir; an absolute path is used as is).
+ * The server comes from `INT_DATABASE_URL`, falling back to `DATABASE_URL` (.env). Only the
+ * database name is replaced, so the same cluster and credentials are used. Concurrent runs must not
+ * share a database: the global setup drops it. Give each run its own name with `INT_DB_NAME=my-run`
+ * (default: `ooo-int-test`).
  */
-const name = process.env.INT_DB_NAME || 'ooo-int-test.db'
-export const intDbPath = path.isAbsolute(name) ? name : path.join(tmpdir(), name)
-if (path.basename(intDbPath) === 'ooo.db') {
-  throw new Error('INT_DB_NAME must never point at the real ooo.db')
+const base = process.env.INT_DATABASE_URL || process.env.DATABASE_URL || 'mongodb://127.0.0.1:27017/ooo'
+const match = /^(mongodb(?:\+srv)?:\/\/[^/?]+)(?:\/([^?]*))?(\?.*)?$/.exec(base)
+if (!match) throw new Error('DATABASE_URL must be a mongodb:// or mongodb+srv:// connection string')
+
+export const intDbName = process.env.INT_DB_NAME || 'ooo-int-test'
+if (intDbName === (match[2] || '')) {
+  throw new Error('INT_DB_NAME must never equal the database in DATABASE_URL')
 }
-export const intDbUrl = `file:${intDbPath}`
+export const intDbUrl = `${match[1]}/${intDbName}${match[3] ?? ''}`
 
 /** Uploads from int tests (and the init seed's hero downloads) go here, never into the real ./media. */
-export const intMediaDir = path.join(tmpdir(), `${path.basename(name, '.db')}-media`)
+export const intMediaDir = path.join(tmpdir(), `${intDbName}-media`)

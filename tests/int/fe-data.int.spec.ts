@@ -124,11 +124,11 @@ describe('loadChrome', () => {
     const page = await seed.page()
     await signInAs(user)
     setDraftMode(true)
-    setOverride(user.id, { homepage: page.id, logo: media.id, postsPage: null, siteIcon: 987654321, siteTitle: 'Unsaved Title' })
+    setOverride(user.id, { homepage: page.id, logo: media.id, postsPage: null, siteIcon: '64f0000000000000000fffff', siteTitle: 'Unsaved Title' })
     const { chrome, settings } = await loadChrome()
     expect(chrome.siteTitle).toBe('Unsaved Title')
     expect(chrome.logo?.url).toBe(media.url)
-    expect((settings.homepage as { id: number }).id).toBe(page.id)
+    expect((settings.homepage as { id: string }).id).toBe(page.id)
     expect(settings.postsPage).toBeNull()
     // an id that no longer exists resolves to null instead of throwing
     expect(settings.siteIcon).toBeNull()
@@ -204,9 +204,12 @@ describe('themeTokens', () => {
 })
 
 describe('pages loader', () => {
-  it('firstSearchParam accepts digits only', () => {
-    expect(firstSearchParam('12')).toBe('12')
-    expect(firstSearchParam(['7', '8'])).toBe('7')
+  it('firstSearchParam accepts 24-char hex object ids only', () => {
+    const a = '64f0000000000000000000a1'
+    const b = '64f0000000000000000000b2'
+    expect(firstSearchParam(a)).toBe(a)
+    expect(firstSearchParam([a, b])).toBe(a)
+    expect(firstSearchParam('12')).toBeNull()
     expect(firstSearchParam('7a')).toBeNull()
     expect(firstSearchParam('')).toBeNull()
     expect(firstSearchParam(undefined)).toBeNull()
@@ -265,7 +268,7 @@ describe('posts loader', () => {
     expect(slugs).not.toContain(priv.slug)
     expect(slugs).not.toContain(draft.slug)
 
-    const viewer = await queryPosts({ payload, user: { id: 1 }, where })
+    const viewer = await queryPosts({ payload, user: { id: '1' }, where })
     expect(viewer.docs.map((p) => p.slug)).toContain(priv.slug)
     expect(viewer.totalDocs).toBe(3)
   })
@@ -360,8 +363,8 @@ describe('archives loader', () => {
   })
 
   it('taxonomyWhere builds filters', () => {
-    expect(taxonomyWhere.author(3)).toEqual({ author: { equals: 3 } })
-    expect(taxonomyWhere.tag(4)).toEqual({ tags: { equals: 4 } })
+    expect(taxonomyWhere.author('3')).toEqual({ author: { equals: '3' } })
+    expect(taxonomyWhere.tag('4')).toEqual({ tags: { equals: '4' } })
     const w = taxonomyWhere.date(new Date('2026-01-01T00:00:00Z'), new Date('2026-02-01T00:00:00Z')) as { and: unknown[] }
     expect(w.and).toHaveLength(2)
   })
@@ -398,7 +401,7 @@ describe('archives loader', () => {
     // multiple terms are ANDed
     expect((await searchContent({ limit: 10, payload, query: `${word} nomatchterm` })).totalDocs).toBe(0)
     // signed-in viewers also find private posts
-    const viewer = await searchContent({ limit: 10, payload, query: word, user: { id: 1 } })
+    const viewer = await searchContent({ limit: 10, payload, query: word, user: { id: '1' } })
     expect(viewer.results.map((r) => r.id)).toContain(`post-${priv.id}`)
     // pagination
     const p2 = await searchContent({ limit: 2, page: 2, payload, query: word })

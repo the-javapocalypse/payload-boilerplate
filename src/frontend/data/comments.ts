@@ -15,8 +15,8 @@ export type PublicComment = {
   authorUrl: string | null
   body: string
   createdAt: string
-  id: number
-  parent: number | null
+  id: string
+  parent: string | null
 }
 
 export type CommentThread = ThreadedComment<PublicComment>
@@ -34,8 +34,8 @@ export type CommentsData = {
   threads: CommentThread[]
 }
 
-const parentId = (value: unknown): number | null =>
-  typeof value === 'number' ? value : value && typeof value === 'object' && 'id' in value ? Number((value as { id: unknown }).id) : null
+const parentId = (value: unknown): string | null =>
+  typeof value === 'string' ? value : value && typeof value === 'object' && 'id' in value ? String((value as { id: unknown }).id) : null
 
 /**
  * Approved comments of a post, threaded, plus the open/closed state. Returns null when comments

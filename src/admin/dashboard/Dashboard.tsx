@@ -2,6 +2,9 @@ import { Gutter } from '@payloadcms/ui'
 import type { AdminViewServerProps, Where } from 'payload'
 import React from 'react'
 
+import { getAnalyticsService } from '@/analytics/server'
+
+import { AnalyticsDashboardCard } from '../analytics/DashboardCard'
 import { requireAdminUser } from '../requireUser'
 import { createQuickDraft } from './actions'
 
@@ -104,6 +107,8 @@ export async function Dashboard(props: AdminViewServerProps) {
             ))}
           </ul>
         </section>
+
+        <AnalyticsDashboardCard service={getAnalyticsService()} user={user} />
 
         <section className="ooo-dash__card" data-testid="quick-draft">
           <h2>Quick Draft</h2>

@@ -1,7 +1,7 @@
 /**
  * DB-free user stand-ins for access/loader tests.
  *
- *   fakeUser('editor')          -> { id: 2, role: 'editor', email, collection: 'users', ... }
+ *   fakeUser('editor')          -> { id: '<objectId>', role: 'editor', email, collection: 'users', ... }
  *   fakeReq(fakeUser('author')) -> `{ req: { user } }` shaped like Payload access-function args
  *
  * For real users stored in the test DB use `seed.loginAs(role)` from ./payload.
@@ -9,7 +9,12 @@
 export const ROLES = ['administrator', 'editor', 'author', 'contributor'] as const
 export type Role = (typeof ROLES)[number]
 
-const ROLE_IDS: Record<Role, number> = { administrator: 9001, author: 9003, contributor: 9004, editor: 9002 }
+const ROLE_IDS: Record<Role, string> = {
+  administrator: '64f000000000000000009001',
+  author: '64f000000000000000009003',
+  contributor: '64f000000000000000009004',
+  editor: '64f000000000000000009002',
+}
 
 export function fakeUser(role: Role, extra: Record<string, unknown> = {}) {
   return {

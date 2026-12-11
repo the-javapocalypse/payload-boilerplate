@@ -4,7 +4,7 @@ A reusable Payload CMS + Next.js starter for people who know WordPress: posts, c
 
 ## Stack
 
-Payload 3.94.2, Next.js 16 (App Router), React 19, SQLite (`@payloadcms/db-sqlite`) with versioned migrations. Plugins: SEO, redirects, form builder, nested docs, menus, theme management (Appearance), presets, inline visual editor.
+Payload 3.94.2, Next.js 16 (App Router), React 19, MongoDB (`@payloadcms/db-mongodb`; no schema migrations). Plugins: SEO, redirects, form builder, nested docs, menus, theme management (Appearance), presets, inline visual editor.
 
 ## Quick start
 
@@ -13,10 +13,7 @@ cp .env.example .env      # set PAYLOAD_SECRET and PREVIEW_SECRET; optionally SI
 npm install
 ```
 
-Then pick the database case (details in [docs/database.md](docs/database.md)):
-
-- Fresh database: `npm run migrate`
-- Existing `ooo.db` that predates migrations: back it up, then `npm run db:mark-baseline`
+Set `DATABASE_URL` in `.env` to a MongoDB connection string (local `mongod`, `docker compose up mongo`, or Atlas; details in [docs/database.md](docs/database.md)). There is no migrate step.
 
 ```bash
 npm run dev               # http://localhost:3000, admin at /admin
@@ -40,6 +37,7 @@ The first start seeds demo posts, categories, menus and site settings only where
 | Globals > Site settings > Reading | Homepage shows your latest posts, or a static page. With a static page you can also pick a Posts page, where the post list (and its `?category=` / `?tag=` filters) appears. Posts per page limits the list (pagination comes later) |
 | Globals > Appearance | Colors, fonts, navbar and footer styles |
 | Appearance > Themes | Pick, preview and activate a frontend theme (Twenty Twenty-Five, Magazine, Base). Write your own: [docs/themes.md](docs/themes.md) |
+| Analytics (sidebar, administrators and editors) | Most read articles, trending, reading time and scroll depth, journeys, read-together, categories, interests, traffic sources and locations. Off until `ANALYTICS_PROVIDER` is set; `ANALYTICS_PROVIDER=demo` previews it with sample data ([docs/analytics.md](docs/analytics.md)) |
 
 ## Roles
 
@@ -78,6 +76,7 @@ Everyone can edit their own profile (display name, slug, bio, avatar) but not th
 | Roles | Administrator, Editor, Author, Contributor |
 | SEO, sitemap, robots, RSS, redirects | Yes ([docs/seo.md](docs/seo.md)) |
 | Search | Title and excerpt search (`/search`), not full text |
+| Site stats (Jetpack) | Analytics view and Dashboard card; cookieless collection, PostHog or demo data ([docs/analytics.md](docs/analytics.md)) |
 | Plugin marketplace, multisite, translations | No |
 
 ## Layout
@@ -89,27 +88,26 @@ Everyone can edit their own profile (display name, slug, bio, avatar) but not th
 - `src/themes/`: theme packages and the generated registry (`npm run themes:sync`)
 - `src/admin/`: custom admin UI (dashboard, nav)
 - `src/access/`, `src/utilities/`: roles and shared helpers
-- `src/migrations/`: versioned DB migrations
 - `src/seed.ts`, `src/seedPatterns.ts`: idempotent demo content
 - `src/site.config.ts`: branding defaults
-- `scripts/`: `themes-sync`, `mark-baseline`, `backup-db.sh`, screenshot tools
+- `scripts/`: `themes-sync`, `backup-db.sh` (mongodump), screenshot tools
 - `tests/`: Vitest (`unit/`, `int/`) and Playwright (`e2e/`, shared `helpers/`); `docs/`: guides
 
 ## Scripts
 
-`dev`, `build` (runs `themes:sync` first), `start`, `lint`, `generate:types`, `generate:importmap`, `migrate`, `migrate:create`, `migrate:status`, `db:mark-baseline`, `themes:sync`, `test:int`, `test:e2e`, `test`. In production-style runs, `npm run migrate` before `npm run start`. Deployment is out of scope for now.
+`dev`, `build` (runs `themes:sync` first), `start`, `lint`, `generate:types`, `generate:importmap`, `themes:sync`, `test:int`, `test:e2e`, `test`. There is no migrate step. Deployment is out of scope for now.
 
 ## Testing
 
 - `npm run lint` runs ESLint 9 with the native flat configs from `eslint-config-next`. Generated files are ignored.
-- `npm run test:int` runs Vitest: pure-function tests in `tests/unit/` and Payload local API tests in `tests/int/`, against a throwaway SQLite file in the OS temp dir (never `ooo.db`).
+- `npm run test:int` runs Vitest: pure-function tests in `tests/unit/` and Payload local API tests in `tests/int/`, against a throwaway MongoDB database (`ooo-int-test`, dropped by global setup) on the cluster from `INT_DATABASE_URL` or `DATABASE_URL`.
 - `npm run test:e2e` runs Playwright against http://localhost:3000. It reuses a running server, otherwise starts `npm run dev` (`npm run start` when `CI` is set). A global setup creates one shared test user and logs in once; specs reuse that session. Locally it drives the system Chrome (`PW_CHANNEL` to change); with `CI=true` it uses Playwright's chromium (`npx playwright install chromium`).
-- CI (`.github/workflows/ci.yml`) checks the theme registry is up to date, then typecheck, lint, int tests, migrates a fresh `ci.db`, builds and runs e2e.
+- CI (`.github/workflows/ci.yml`) checks the theme registry is up to date, then typecheck, lint, int tests (against a mongo:7 service container), builds and runs e2e.
 
 ## Creating a new site from this boilerplate
 
-1. Copy `.env.example` to `.env`; set `SITE_NAME`, `SITE_TAGLINE`, `SITE_FOOTER_TEXT`, `SITE_LOCALE` before the first migrate, and generate `PAYLOAD_SECRET` and `PREVIEW_SECRET` (for example `openssl rand -hex 32`).
-2. `npm install`, `npm run migrate`, `npm run dev`; create the first user at `/admin` (it becomes the administrator).
+1. Copy `.env.example` to `.env`; set `SITE_NAME`, `SITE_TAGLINE`, `SITE_FOOTER_TEXT`, `SITE_LOCALE` before the first start, and generate `PAYLOAD_SECRET` and `PREVIEW_SECRET` (for example `openssl rand -hex 32`).
+2. `npm install`, `npm run dev`; create the first user at `/admin` (it becomes the administrator).
 3. Delete the demo posts, categories and media in the admin, and remove or edit the seed in `src/seed.ts` so it is not recreated on a fresh DB.
 4. Pick a theme in Appearance > Themes and tune Appearance; edit menus and Site settings.
 5. Set the `SMTP_*` and `EMAIL_FROM_*` variables in `.env` ([docs/operations.md](docs/operations.md#email)). Without `SMTP_HOST` mail is only printed to the log, so password resets and form notifications reach nobody.
@@ -118,11 +116,12 @@ Everyone can edit their own profile (display name, slug, bio, avatar) but not th
 
 ## Docs
 
-- [docs/database.md](docs/database.md): migrations, baseline, backups
+- [docs/database.md](docs/database.md): MongoDB connection, data scripts, backups
 - [docs/themes.md](docs/themes.md): theme system and writing a theme
 - [docs/seo.md](docs/seo.md): feeds, sitemap, robots, redirects
 - [docs/security.md](docs/security.md): hardening, rate limiting, proxy headers
-- [docs/operations.md](docs/operations.md): backups, restore, WAL, secrets, performance notes
+- [docs/operations.md](docs/operations.md): backups, restore, secrets, performance notes
+- [docs/analytics.md](docs/analytics.md): analytics architecture, providers (PostHog, demo), privacy, metric definitions
 - [.claude/agents/README.md](.claude/agents/README.md): project subagents
 - [HANDOFF.md](HANDOFF.md): current state and gotchas
 

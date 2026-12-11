@@ -189,7 +189,7 @@ To change markup, override one template (copy the matching file from `base/templ
 
 ## Forms (form builder)
 
-`@payloadcms/plugin-form-builder` (pinned 3.94.2) provides the Forms and Submissions collections (admin group "Forms"). The `formBlock` body block renders through `FormBlockServer` in `src/frontend/forms/`; base ships the renderer, so every theme inherits it and only needs CSS: `.form-block`, `.form-block-intro`, `.form-block-form`, `.form-block-field`, `.form-block-required`, `.form-block-field-error`, `.form-block-error`, `.form-block-submit`, `.form-block-success`. Keep the hidden `__formId`/`__token` inputs and the `website_url_confirm` honeypot if you ever replace the markup. The server action validates against the form's own field definitions, then applies the honeypot, signed time token (`src/frontend/antispam.ts`, shared with comments) and a DB-backed rate limit (5 per 10 minutes per IP hash). Submissions have no public create access. Upgrade risk: the plugin's field/collection shapes (`forms_blocks_*` tables) change with plugin versions; always pin it to the Payload version and generate a migration.
+`@payloadcms/plugin-form-builder` (pinned 3.94.2) provides the Forms and Submissions collections (admin group "Forms"). The `formBlock` body block renders through `FormBlockServer` in `src/frontend/forms/`; base ships the renderer, so every theme inherits it and only needs CSS: `.form-block`, `.form-block-intro`, `.form-block-form`, `.form-block-field`, `.form-block-required`, `.form-block-field-error`, `.form-block-error`, `.form-block-submit`, `.form-block-success`. Keep the hidden `__formId`/`__token` inputs and the `website_url_confirm` honeypot if you ever replace the markup. The server action validates against the form's own field definitions, then applies the honeypot, signed time token (`src/frontend/antispam.ts`, shared with comments) and a DB-backed rate limit (5 per 10 minutes per IP hash). Submissions have no public create access. Upgrade risk: the plugin's field/collection shapes (`forms_blocks_*` tables) change with plugin versions; always pin it to the Payload version (no migration needed on MongoDB; data-shape changes need a script).
 
 Email: no email adapter is configured, so Payload logs "No email adapter provided" and the plugin's notification emails are only written to the console. Configure an adapter (`email` in `payload.config.ts`) to actually send them.
 
@@ -333,6 +333,10 @@ Elements core renders (`.comment-submit`, `.form-block-submit`, rich text links)
 
 Run `buildLivePreviewThemeRuntime(config)` from `@kilivi/payloadcms-theme-management/utils/livePreviewThemeRuntime` to get exactly the attributes and CSS the live preview applies, set them on a static render of your templates, and probe `getComputedStyle` for each value above.
 
+## Analytics
+
+Core, no theme work needed. The root layout mounts the tracker and the post route mounts `TrackArticle`; themes neither render nor import analytics code (an architecture test enforces it). Scroll depth is measured against the first match of `[data-analytics-article]`, `main article`, `article`, `main`, `body`. If your single template does not wrap the post in an `<article>` inside `<main>` (or renders another `<article>` first), add `data-analytics-article` to the post's root element. See [docs/analytics.md](analytics.md).
+
 ## Post navigation
 
 WordPress-style "Previous post" / "Next post" links under a single post. Previous is the next-older published post, next the next-newer.
@@ -364,7 +368,7 @@ Three page-only blocks (`pageBlocks` in `src/blocks/index.ts`, group "Sections";
 | `featureCircles` | heading, items (1 to 4: image, label, title, url) | Titles are `h3` under a heading, `h2` without one. |
 | `latestPosts` | eyebrow, heading, category (optional), limit (1 to 12, default 4), viewAllLabel, viewAllUrl | Data stays in core: `<LatestPostsQuery block>{(posts) => ...}</LatestPostsQuery>` (`src/frontend/LatestPostsQuery.tsx`, `loadLatestPosts` in `src/frontend/data/posts.ts`, same visibility rules as every list). |
 
-`coverBanner` gained an optional `eyebrow`. Base ships neutral renderers (`src/themes/base/blocks/Landing.tsx`, helpers in `base/postParts.ts`) and base, twentyfive and magazine have a small "Landing sections" block at the end of their `styles.css`. Migration: `20261210_103808_home_blocks` (new block tables for pages, page versions and presets; `eyebrow` column on every cover banner table; no table rebuilds).
+`coverBanner` gained an optional `eyebrow`. Base ships neutral renderers (`src/themes/base/blocks/Landing.tsx`, helpers in `base/postParts.ts`) and base, twentyfive and magazine have a small "Landing sections" block at the end of their `styles.css`. (Historical SQLite migration `20261210_103808_home_blocks` is gone; MongoDB needs none.)
 
 ## OOO
 

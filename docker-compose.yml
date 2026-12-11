@@ -1,20 +1,29 @@
 services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo_data:/data/db
+
   payload:
     image: node:22-alpine
     ports:
       - '3000:3000'
     working_dir: /home/node/app
+    depends_on:
+      - mongo
     volumes:
       - .:/home/node/app
       - node_modules:/home/node/app/node_modules
-      - db_data:/home/node/app/data
-    environment:
-      # SQLite file lives on the db_data volume so it survives container rebuilds.
-      DATABASE_URL: file:./data/payload.db
     env_file:
       - .env
-    command: sh -c "npm ci && npm run migrate && npm run dev"
+    environment:
+      # Overrides DATABASE_URL from .env: the mongo service above, data on the mongo_data volume.
+      DATABASE_URL: mongodb://mongo:27017/ooo
+    command: sh -c "npm ci && npm run dev"
 
 volumes:
-  db_data:
+  mongo_data:
   node_modules:

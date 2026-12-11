@@ -8,7 +8,7 @@ import { loadComments } from '@/frontend/data/comments'
 import { signCommentToken } from '@/utilities/comments'
 
 let payload: Payload
-const created = { comments: [] as number[], posts: [] as number[], users: [] as number[] }
+const created = { comments: [] as string[], posts: [] as string[], users: [] as string[] }
 let ipCounter = 0
 const freshIp = () => `198.51.100.${(ipCounter += 1)}`
 
@@ -29,7 +29,7 @@ async function publishedPost(data: Record<string, unknown> = {}) {
 }
 
 const NOW = Date.now()
-function input(postId: number, extra: Partial<CommentInput> = {}): CommentInput {
+function input(postId: string, extra: Partial<CommentInput> = {}): CommentInput {
   return {
     body: 'A perfectly nice comment.',
     email: 'reader@example.test',
@@ -40,7 +40,7 @@ function input(postId: number, extra: Partial<CommentInput> = {}): CommentInput 
   }
 }
 
-async function submit(postId: number, extra: Partial<CommentInput> = {}, ip = freshIp()) {
+async function submit(postId: string, extra: Partial<CommentInput> = {}, ip = freshIp()) {
   const result = await submitComment(payload, input(postId, extra), { ip, now: NOW })
   return result
 }

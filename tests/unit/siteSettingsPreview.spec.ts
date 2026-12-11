@@ -29,9 +29,9 @@ describe('sanitizeOverride', () => {
   })
 
   it('accepts relation ids or objects and null to clear', () => {
-    expect(sanitizeOverride({ homepage: { id: 7 }, logo: '12', siteIcon: null, postsPage: 'x' })).toEqual({
-      homepage: 7,
-      logo: 12,
+    expect(sanitizeOverride({ homepage: { id: '64f0000000000000000000a7' }, logo: '64f0000000000000000000b8', siteIcon: null, postsPage: 'x' })).toEqual({
+      homepage: '64f0000000000000000000a7',
+      logo: '64f0000000000000000000b8',
       siteIcon: null,
     })
   })

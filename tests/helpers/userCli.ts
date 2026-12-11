@@ -14,7 +14,7 @@ async function main() {
   const payload = await getPayload({ config })
 
   async function findBoth(collection: 'pages' | 'posts', where: Where) {
-    const byId = new Map<number, Record<string, unknown> & { id: number }>()
+    const byId = new Map<string, Record<string, unknown> & { id: string }>()
     for (const draft of [true, false]) {
       const res = await payload.find({
         collection,
@@ -26,20 +26,20 @@ async function main() {
         trash: true,
         where,
       })
-      for (const d of res.docs as unknown as (Record<string, unknown> & { id: number })[]) byId.set(d.id, d)
+      for (const d of res.docs as unknown as (Record<string, unknown> & { id: string })[]) byId.set(d.id, d)
     }
     return [...byId.values()]
   }
 
   if (action === 'sweep-empty') {
     // Hard-delete untouched drafts (no title AND no slug) that opening "create new" autosaved,
-    // created at/after the given ISO timestamp. Id 6 is a real pre-existing user draft: never touched.
+    // created at/after the given ISO timestamp.
     const since = process.argv[3]
     if (!since || Number.isNaN(Date.parse(since))) throw new Error('usage: sweep-empty <iso-since>')
-    const PROTECTED_IDS = new Set([6])
+    const PROTECTED_IDS = new Set<string>()
     for (const collection of ['posts', 'pages'] as const) {
       const docs = await findBoth(collection, { createdAt: { greater_than_equal: since } })
-      for (const doc of docs as unknown as { id: number; title?: string; slug?: string }[]) {
+      for (const doc of docs as unknown as { id: string; title?: string; slug?: string }[]) {
         if (PROTECTED_IDS.has(doc.id) || doc.title || doc.slug) continue
         await payload.delete({ collection, id: doc.id, overrideAccess: true, trash: true })
       }
@@ -57,8 +57,8 @@ async function main() {
       // to `draft: true`, and a draft-only doc is invisible to `draft: false`.
       const found = { docs: await findBoth(collection, where) }
       const docs = found.docs.filter((d) => String(d.slug).startsWith('e2e-')) as unknown as {
-        id: number
-        parent?: number | { id: number } | null
+        id: string
+        parent?: string | { id: string } | null
       }[]
       const isChild = (d: (typeof docs)[number]) => d.parent != null
       for (const doc of [...docs.filter(isChild), ...docs.filter((d) => !isChild(d))]) {

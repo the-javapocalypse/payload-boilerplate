@@ -6,13 +6,13 @@ import type { Category, Page, Post, Tag, User } from '@/payload-types'
 import { mediaImage, type ResolvedImage } from '@/utilities/mediaSize'
 import { pagePathFromDoc } from '@/utilities/pages'
 
-type Viewer = { id: number | string } | null | undefined
+type Viewer = { id: string } | null | undefined
 
 /** A category plus the ids of itself and every descendant (WordPress lists child-category posts too). */
 export async function findCategoryTree(
   payload: Payload,
   slug: string,
-): Promise<{ category: Category; ids: number[] } | null> {
+): Promise<{ category: Category; ids: string[] } | null> {
   const category = (
     await payload.find({
       collection: 'categories',
@@ -24,7 +24,7 @@ export async function findCategoryTree(
   ).docs[0]
   if (!category) return null
 
-  const ids = new Set<number>([category.id])
+  const ids = new Set<string>([category.id])
   let frontier = [category.id]
   while (frontier.length) {
     const children = await payload.find({
@@ -59,7 +59,7 @@ export async function findTag(payload: Payload, slug: string): Promise<Tag | nul
 export type PublicAuthor = {
   avatar: ResolvedImage | null
   bio: string | null
-  id: number
+  id: string
   name: string
   slug: string
 }
@@ -84,15 +84,15 @@ export async function findAuthor(payload: Payload, slug: string): Promise<Public
 }
 
 export const taxonomyWhere = {
-  author: (id: number): Where => ({ author: { equals: id } }),
-  category: (ids: number[]): Where => ({ categories: { in: ids } }),
+  author: (id: string): Where => ({ author: { equals: id } }),
+  category: (ids: string[]): Where => ({ categories: { in: ids } }),
   date: (start: Date, end: Date): Where => ({
     and: [
       { publishedAt: { greater_than_equal: start.toISOString() } },
       { publishedAt: { less_than: end.toISOString() } },
     ],
   }),
-  tag: (id: number): Where => ({ tags: { equals: id } }),
+  tag: (id: string): Where => ({ tags: { equals: id } }),
 }
 
 /** Whitespace-separated terms, at most 6, each at least one character. */

@@ -25,7 +25,7 @@ const patterns: PatternSeed[] = [...classicPresets, ...catalogPresets].map((pres
   name: preset.name,
 }))
 
-async function previewId(payload: Payload, pattern: PatternSeed): Promise<number> {
+async function previewId(payload: Payload, pattern: PatternSeed): Promise<string> {
   const existing = await payload.find({
     collection: 'media',
     depth: 0,
@@ -33,7 +33,7 @@ async function previewId(payload: Payload, pattern: PatternSeed): Promise<number
     where: { filename: { equals: pattern.filename } },
   })
   const found = existing.docs[0]
-  if (found && typeof found.id === 'number') return found.id
+  if (found && typeof found.id === 'string') return found.id
 
   const png = await pattern.image()
   const created = await payload.create({
@@ -47,8 +47,8 @@ async function previewId(payload: Payload, pattern: PatternSeed): Promise<number
     },
   })
 
-  if (typeof created.id !== 'number') {
-    throw new Error(`Preview image for ${pattern.name} did not receive a numeric id`)
+  if (typeof created.id !== 'string') {
+    throw new Error(`Preview image for ${pattern.name} did not receive an id`)
   }
 
   return created.id

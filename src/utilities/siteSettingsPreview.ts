@@ -41,10 +41,9 @@ export const MEDIA_KEYS = ['logo', 'siteIcon'] as const
 
 export type SettingsOverride = Record<string, string | number | boolean | null>
 
-function relationId(value: unknown): number | string | null {
+function relationId(value: unknown): string | null {
   const raw = value && typeof value === 'object' && 'id' in value ? (value as { id: unknown }).id : value
-  if (typeof raw === 'number' && Number.isInteger(raw) && raw > 0) return raw
-  if (typeof raw === 'string' && /^\d{1,12}$/.test(raw)) return Number(raw)
+  if (typeof raw === 'string' && /^[a-f\d]{24}$/i.test(raw)) return raw
   return null
 }
 
@@ -70,7 +69,7 @@ export function sanitizeOverride(input: unknown): SettingsOverride {
         if (value === null || value === undefined || value === '') out[key] = null
         else {
           const id = relationId(value)
-          if (id !== null) out[key] = id as number
+          if (id !== null) out[key] = id
         }
         break
       }

@@ -7,8 +7,8 @@ import { signFormToken } from '@/frontend/antispam'
 import { FORM_TOKEN_SCOPE, submitForm } from '@/frontend/forms/submit'
 
 let payload: Payload
-let formId: number
-const created = { forms: [] as number[], submissions: [] as number[] }
+let formId: string
+const created = { forms: [] as string[], submissions: [] as string[] }
 let ipCounter = 0
 const freshIp = () => `203.0.113.${(ipCounter += 1)}`
 const NOW = Date.now()
@@ -108,7 +108,7 @@ describe('form builder submissions', () => {
   })
 
   it('refuses an unknown form', async () => {
-    expect((await submitForm(payload, { formId: 999999, token: token(), values }, { ip: freshIp(), now: NOW })).ok).toBe(false)
+    expect((await submitForm(payload, { formId: '64f0000000000000000fffff', token: token(), values }, { ip: freshIp(), now: NOW })).ok).toBe(false)
   })
 
   it('keeps submissions and forms away from anonymous callers', async () => {

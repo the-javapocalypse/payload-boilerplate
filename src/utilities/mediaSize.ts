@@ -14,10 +14,10 @@ export type ResolvedImage = {
  * image sizes existed has null size URLs, so the fallback matters.
  */
 export function mediaImage(
-  media: number | Media | null | undefined,
+  media: string | Media | null | undefined,
   size: MediaSizeName = 'large',
 ): ResolvedImage | null {
-  if (!media || typeof media === 'number') return null
+  if (!media || typeof media === 'string') return null
   const variant = media.sizes?.[size]
   if (variant?.url) {
     return {
@@ -41,8 +41,8 @@ export function mediaImage(
  * browser can fetch the smallest file that fills the slot. Null without a usable image. The `og`
  * crop is skipped: it has a different aspect ratio.
  */
-export function mediaSrcSet(media: number | Media | null | undefined): string | null {
-  if (!media || typeof media === 'number') return null
+export function mediaSrcSet(media: string | Media | null | undefined): string | null {
+  if (!media || typeof media === 'string') return null
   const candidates = new Map<number, string>()
   for (const name of ['thumbnail', 'medium', 'large'] as const) {
     const variant = media.sizes?.[name]

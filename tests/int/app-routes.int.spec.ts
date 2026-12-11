@@ -19,7 +19,7 @@ import { callRoute } from '../helpers/routes'
 
 const seed = setupSeed()
 const ORIGIN = 'http://localhost:3000'
-const redirectIds: (number | string)[] = []
+const redirectIds: (string)[] = []
 
 beforeEach(() => {
   resetNextMocks()

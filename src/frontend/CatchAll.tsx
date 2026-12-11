@@ -22,8 +22,8 @@ export type CatchAllArgs = {
 }
 type Args = CatchAllArgs
 
-function mediaImage(media: number | Media | null | undefined): { alt: string; url: string } | null {
-  if (!media || typeof media === 'number' || !media.url) return null
+function mediaImage(media: string | Media | null | undefined): { alt: string; url: string } | null {
+  if (!media || typeof media === 'string' || !media.url) return null
   return { alt: media.alt, url: media.url }
 }
 

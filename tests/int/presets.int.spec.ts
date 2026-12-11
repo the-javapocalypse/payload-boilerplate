@@ -65,7 +65,7 @@ describe('seeded presets', () => {
     const found = await payload.find({ collection: 'presets', depth: 0, limit: 1, where: { name: { equals: first.name } } })
     const preview = found.docs[0].preview
     await payload.delete({ collection: 'presets', id: found.docs[0].id })
-    if (typeof preview === 'number') await payload.delete({ collection: 'media', id: preview })
+    if (typeof preview === 'string') await payload.delete({ collection: 'media', id: preview })
 
     await seedPatterns(payload)
     await seedPatterns(payload)

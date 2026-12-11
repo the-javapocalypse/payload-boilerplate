@@ -22,7 +22,7 @@ const lexical = (text: string) => ({
     version: 1,
   },
 })
-const created = { forms: [] as number[], users: [] as number[] }
+const created = { forms: [] as string[], users: [] as string[] }
 
 type JsonMail = { message: string }
 

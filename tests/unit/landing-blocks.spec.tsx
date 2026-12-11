@@ -77,8 +77,8 @@ describe('post parts and image helpers', () => {
     expect(postTitle({ title: 'T', visibility: 'password' })).toBe('Protected: T')
     expect(postTitle({ title: 'T', visibility: 'public' })).toBe('T')
     expect(postHref({ slug: 'a' })).toBe('/posts/a')
-    expect(primaryCategory({ categories: [3, { id: 1, name: 'Hotels' } as never] })).toBe('Hotels')
-    expect(primaryCategory({ categories: [3] })).toBeNull()
+    expect(primaryCategory({ categories: ['3', { id: '1', name: 'Hotels' } as never] })).toBe('Hotels')
+    expect(primaryCategory({ categories: ['3'] })).toBeNull()
     expect(primaryCategory({})).toBeNull()
     expect(captionLines(' A \r\n\n B ')).toEqual(['A', 'B'])
     expect(captionLines(null)).toEqual([])
@@ -88,7 +88,7 @@ describe('post parts and image helpers', () => {
     expect(mediaSrcSet(media())).toBe('/m.png 768w, /l.png 1280w, /o.png 2000w')
     expect(mediaSrcSet(media({ sizes: {}, width: 640 }))).toBe('/o.png 640w')
     expect(mediaSrcSet(media({ sizes: {}, url: null, width: null }))).toBeNull()
-    expect(mediaSrcSet(4)).toBeNull()
+    expect(mediaSrcSet('4')).toBeNull()
     expect(mediaSrcSet(null)).toBeNull()
   })
 })
@@ -145,8 +145,8 @@ describe('base landing renderers', () => {
 
   it('latestPosts: head, cards with label and image, or the empty message', async () => {
     latest.posts = [
-      { categories: [{ id: 1, name: 'Hotels' }], hero: media(), id: 1, slug: 'a', title: 'A' },
-      { id: 2, slug: 'b', title: 'B', visibility: 'password' },
+      { categories: [{ id: '1', name: 'Hotels' }], hero: media(), id: '1', slug: 'a', title: 'A' },
+      { id: '2', slug: 'b', title: 'B', visibility: 'password' },
     ] as Post[]
     const doc = parseHtml(await render('latestPosts', { eyebrow: 'E', heading: 'H', viewAllUrl: '/journal' }))
     expect(doc.querySelector('.latest-posts-eyebrow')!.textContent).toBe('E')
@@ -173,7 +173,7 @@ describe('base landing renderers', () => {
 })
 
 describe('front page title', () => {
-  const page = { id: 3, layout: [], title: 'Home' } as never
+  const page = { id: '3', layout: [], title: 'Home' } as never
   it('renders the site title as the hidden index h1 on the front page', () => {
     const doc = parseHtml(renderHtml(<LandingPage blocks={baseBlocks} frontPage={{ siteTitle: 'My Site' }} hero={null} isDraft={false} page={page} />))
     expect(doc.querySelectorAll('h1')).toHaveLength(1)
@@ -188,10 +188,10 @@ describe('sitemap front page', () => {
       authors: [],
       base: 'https://x.test',
       categories: [],
-      frontPageId: 5,
+      frontPageId: '5',
       pages: [
-        { _status: 'published', id: 5, slug: 'home' },
-        { _status: 'published', id: 6, slug: 'journal' },
+        { _status: 'published', id: '5', slug: 'home' },
+        { _status: 'published', id: '6', slug: 'journal' },
       ],
       posts: [],
       tags: [],

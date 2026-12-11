@@ -85,7 +85,7 @@ describe('mediaImage', () => {
   })
 
   it('returns null for ids and empty values', () => {
-    expect(mediaImage(5)).toBeNull()
+    expect(mediaImage('5')).toBeNull()
     expect(mediaImage(null)).toBeNull()
   })
 })

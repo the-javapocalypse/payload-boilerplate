@@ -14,6 +14,11 @@ jobs:
     timeout-minutes: 30
     env:
       CI: 'true'
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
     steps:
       - uses: actions/checkout@v4
 
@@ -37,19 +42,17 @@ jobs:
         run: npm run lint
 
       - name: Unit and integration tests
-        # Uses a throwaway SQLite file under the OS temp dir (see vitest.config.mts).
+        # Uses a throwaway database (ooo-int-test) on the mongo service, dropped by global setup.
+        env:
+          DATABASE_URL: mongodb://127.0.0.1:27017/ooo-ci
         run: npm run test:int
 
       - name: Create .env for the app
         run: |
           cp .env.example .env
-          sed -i "s|^DATABASE_URL=.*|DATABASE_URL=file:./ci.db|" .env
+          sed -i "s|^DATABASE_URL=.*|DATABASE_URL=mongodb://127.0.0.1:27017/ooo-ci|" .env
           sed -i "s|^PAYLOAD_SECRET=.*|PAYLOAD_SECRET=$(openssl rand -hex 32)|" .env
           sed -i "s|^PREVIEW_SECRET=.*|PREVIEW_SECRET=$(openssl rand -hex 32)|" .env
-
-      - name: Migrate database (fresh ci.db)
-        # e2e globalSetup reads DATABASE_URL from .env (dotenv) to create the shared test user and log in once.
-        run: npm run migrate
 
       - name: Build
         run: npm run build

@@ -17,7 +17,7 @@ import { getTestPayload, setupSeed } from '../helpers/payload'
 import { parseHtml, renderServer, textOf } from '../helpers/render'
 
 const seed = setupSeed()
-const formIds: number[] = []
+const formIds: string[] = []
 
 beforeEach(() => {
   resetNextMocks()
@@ -122,7 +122,7 @@ describe('submitFormAction', () => {
 
 describe('FormBlockServer', () => {
   it('renders a placeholder when no form (or a missing one) is chosen', async () => {
-    for (const form of [null, undefined, 987654321]) {
+    for (const form of [null, undefined, '64f0000000000000000fffff']) {
       const out = await renderServer(FormBlockServer, { form, path: 'layout.1' })
       expect(textOf(out)).toBe('Choose a form for this block.')
     }
@@ -168,11 +168,11 @@ describe('FormBlockServer', () => {
 })
 
 describe('submitCommentAction', () => {
-  const tokenFor = (postId: number) => signCommentToken(postId, Date.now() - 10_000)
-  const fields = (postId: number, extra: Record<string, string> = {}) =>
+  const tokenFor = (postId: string) => signCommentToken(postId, Date.now() - 10_000)
+  const fields = (postId: string, extra: Record<string, string> = {}) =>
     formData({ body: 'A thoughtful comment', email: 'reader@example.test', name: 'Reader', postId: String(postId), token: tokenFor(postId), ...extra })
 
-  async function trackComments(postId: number) {
+  async function trackComments(postId: string) {
     const payload = await getTestPayload()
     const found = await payload.find({ collection: 'comments', depth: 0, overrideAccess: true, pagination: false, where: { post: { equals: postId } } })
     for (const doc of found.docs) seed.track('comments', doc.id)
@@ -246,6 +246,6 @@ describe('submitCommentAction', () => {
   })
 
   it('unknown posts are refused', async () => {
-    expect(await submitCommentAction(null, fields(987654321))).toMatchObject({ message: 'This post is not open for comments.', ok: false })
+    expect(await submitCommentAction(null, fields('64f0000000000000000fffff'))).toMatchObject({ message: 'This post is not open for comments.', ok: false })
   })
 })

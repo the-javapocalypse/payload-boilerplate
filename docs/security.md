@@ -43,6 +43,17 @@ Behind a reverse proxy that appends to `x-forwarded-for`, set `TRUST_PROXY_HEADE
 
 The comment and form tokens (minimum 3 seconds, honeypot) still apply either way.
 
+## Analytics and privacy
+
+Details and rationale: [docs/analytics.md](analytics.md#privacy-and-consent).
+
+- First-party endpoint `POST /next/events`: Origin must be the site (or `CSRF_ORIGINS`), otherwise 403; body capped at 32 KB and 25 events; strict schema validation (unknown fields and events are dropped, strings capped, ids and slugs restricted to safe characters); in-memory rate limit per client IP (60/min, shared bucket 600/min when the IP is unknown). It writes nothing to the database.
+- Not tracked: signed-in users (tracker not rendered; requests carrying the Payload cookie are dropped), draft/preview mode, `DNT: 1`, `Sec-GPC: 1`, bots and headless browsers.
+- No cookies, no localStorage, no user ids, no fingerprinting. Default session id is random per tab in `sessionStorage`. Referrers are reduced to their host on the server; query strings are never stored.
+- IP addresses are forwarded to PostHog (`$ip`) only when the client IP is trusted (`TRUST_PROXY_HEADERS`), for GeoIP; otherwise GeoIP is disabled per event. Turn on "Discard client IP data" in PostHog so only the derived country/city is kept. We never store IPs.
+- `POSTHOG_PERSONAL_API_KEY` is server-only; HogQL values are validated and escaped (no user input reaches a query unvalidated); the browser never talks to PostHog.
+- The admin view and dashboard card are administrator/editor only (`canViewAnalytics`); the data service enforces the same check.
+
 ## Preview
 
 `/next/preview` always required a valid login (`payload.auth`), then enables draft mode, so the secret was a second factor that only protected against a cross-site link flipping draft mode on in the victim's own browser (no data is exposed to the attacker). That is not worth putting a secret in URLs, browser history, referrers and iframes, so preview URLs now carry only `path` (and `theme`). A `previewSecret` parameter from old links is ignored. `PREVIEW_SECRET` is no longer read; the variable can be removed.
@@ -68,4 +79,3 @@ Payload (`useSessions: true`, the default) stores sessions on the user row and a
 
 - `sharp < 0.35.5` (high, librsvg CVE): relevant if untrusted SVGs are processed on upload. Uploads need an author or above. Upgrade sharp to 0.35.6 when Payload permits it.
 - `happy-dom <= 21.0.3` via `@lexical/headless` via `@payloadcms/richtext-lexical` (high): used for server-side Lexical HTML conversion; this app does not feed it untrusted HTML. Fix arrives with a Payload update.
-- `esbuild` / `@esbuild-kit/*` / `drizzle-kit` via `@payloadcms/db-sqlite` (moderate): dev-server and migration tooling only.

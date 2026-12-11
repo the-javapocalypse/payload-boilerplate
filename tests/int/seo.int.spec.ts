@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildFeed, loadSitemap } from '@/frontend/data/seo'
 
 let payload: Payload
-const created: { pages: (number | string)[]; posts: (number | string)[] } = { pages: [], posts: [] }
+const created: { pages: (string)[]; posts: (string)[] } = { pages: [], posts: [] }
 
 async function publish(collection: 'pages' | 'posts', data: Record<string, unknown>) {
   const doc = await payload.create({ collection, data: { _status: 'draft', ...data } as never, depth: 0, draft: true })

@@ -13,7 +13,7 @@ import { FORM_TOKEN_SCOPE } from './submit'
 
 type Props = {
   /** The block's `form` value: an id or an already populated document. */
-  form: Form | number | null | undefined
+  form: Form | string | null | undefined
   intro?: string | null
   /** Inline-editor path of the block, e.g. `layout.2`. */
   path: string

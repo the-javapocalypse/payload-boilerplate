@@ -4,7 +4,7 @@ import React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/frontend/comments/CommentForm', () => ({
-  CommentForm: (p: { parentName: string | null; postId: number }) => (
+  CommentForm: (p: { parentName: string | null; postId: string }) => (
     <form data-testid="comment-form" data-parent={p.parentName ?? ''} data-post={p.postId} />
   ),
 }))

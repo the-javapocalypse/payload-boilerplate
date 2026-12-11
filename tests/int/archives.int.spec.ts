@@ -8,10 +8,10 @@ import { parseDateArchive } from '@/utilities/archives'
 
 let payload: Payload
 const created = {
-  categories: [] as (number | string)[],
-  pages: [] as (number | string)[],
-  posts: [] as (number | string)[],
-  users: [] as (number | string)[],
+  categories: [] as (string)[],
+  pages: [] as (string)[],
+  posts: [] as (string)[],
+  users: [] as (string)[],
 }
 const TOKEN = 'zxqarchtoken'
 
@@ -27,16 +27,16 @@ async function publish(data: Record<string, unknown>) {
 }
 
 describe('archive queries', () => {
-  let parent: { id: number; slug: string }
-  let child: { id: number }
-  let author: { id: number }
-  let inParent: { id: number }
-  let inChild: { id: number }
-  let privatePost: { id: number }
+  let parent: { id: string; slug: string }
+  let child: { id: string }
+  let author: { id: string }
+  let inParent: { id: string }
+  let inChild: { id: string }
+  let privatePost: { id: string }
 
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
-    const mk = async (name: string, parentId?: number) => {
+    const mk = async (name: string, parentId?: string) => {
       const doc = await payload.create({
         collection: 'categories',
         data: { name, slug: '', ...(parentId ? { parent: parentId } : {}) },

@@ -1,6 +1,5 @@
-# SQLite: mount a volume for the database file and set DATABASE_URL (e.g. file:/data/payload.db).
-# Run `npm run migrate` against it before starting (from a dev/CI image with the full source,
-# since the standalone runner image does not ship the migration CLI).
+# Database: MongoDB. Set DATABASE_URL (mongodb://... or mongodb+srv://...) at runtime; there are no schema
+# migrations to run. Keep the connection string out of the image (env var or secret).
 # To use this Dockerfile, you have to set `output: 'standalone'` in your next.config.mjs file.
 # From https://github.com/vercel/next.js/blob/canary/examples/with-docker/Dockerfile
 

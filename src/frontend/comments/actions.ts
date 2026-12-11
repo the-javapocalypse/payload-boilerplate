@@ -12,6 +12,8 @@ import { submitComment, type CommentResult } from './submit'
 
 export type CommentFormState = CommentResult | null
 
+const OBJECT_ID = /^[a-f\d]{24}$/i
+
 const text = (data: FormData, key: string) => {
   const value = data.get(key)
   return typeof value === 'string' ? value : ''
@@ -22,8 +24,8 @@ export async function submitCommentAction(_prev: CommentFormState, formData: For
   const payload = await getPayload({ config: await config })
   const h = await headers()
   const { user } = await payload.auth({ headers: h })
-  const postId = Number(text(formData, 'postId'))
-  if (!Number.isInteger(postId)) return { message: 'This post is not open for comments.', ok: false }
+  const postId = text(formData, 'postId')
+  if (!OBJECT_ID.test(postId)) return { message: 'This post is not open for comments.', ok: false }
 
   let postUnlocked = false
   const post = await payload
@@ -41,7 +43,7 @@ export async function submitCommentAction(_prev: CommentFormState, formData: For
       email: text(formData, 'email'),
       honeypot: text(formData, 'website_url_confirm'),
       name: text(formData, 'name'),
-      parentId: parent ? Number(parent) : null,
+      parentId: OBJECT_ID.test(parent) ? parent : null,
       postId,
       token: text(formData, 'token'),
       url: text(formData, 'url'),

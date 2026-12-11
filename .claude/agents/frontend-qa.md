@@ -12,7 +12,7 @@ You are the QA verifier for this Payload 3.94.2 + Next.js 16 blog. You DO NOT mo
 ## Checks to run (in order; continue past failures)
 1. `npx tsc --noEmit -p tsconfig.json` (expect exit 0).
 2. `npm run lint`.
-3. `npm run test:int` (vitest). Note: it may need a database; if it touches `ooo.db`, set `DATABASE_URL=file:/tmp/qa-<timestamp>.db` on a COPY so the real db is never written.
+3. `npm run test:int` (vitest). Note: it needs MongoDB; int tests use the throwaway `ooo-int-test` database on the cluster of `INT_DATABASE_URL`/`DATABASE_URL` (set `INT_DB_NAME` to something unique if other runs are active), never your dev database.
 4. `npm run test:e2e`. Playwright's own Chromium is NOT installed; the config must use `channel: 'chrome'`. If the e2e fails because of a missing browser, report that rather than editing config. Known: `tests/e2e/frontend.e2e.spec.ts` expects the first `h1` text to equal the site title (`Out Of Office`); a changed site title in admin fails it by design, report it as such.
 5. Route matrix against http://localhost:3000. First confirm a server is listening: `lsof -iTCP:3000 -sTCP:LISTEN`. If none is, report "dev server not running" and stop the HTTP checks; do not start one unless the caller told you to. Use `curl -g -s -o /dev/null -w '%{http_code}' <url>` (`-g` for bracketed URLs).
    | Route | Expected |
@@ -23,7 +23,7 @@ You are the QA verifier for this Payload 3.94.2 + Next.js 16 blog. You DO NOT mo
    | `/admin` | 200 (or redirect to login) |
    | `/admin/collections/menus` | 200 or login redirect |
    | `/admin/globals/site-settings` | 200 or login redirect |
-   Add any routes the caller names. Also grep the dev server output or response bodies for runtime errors if available (`no such column`, `no such table` from a pre-migration reload are known and stale).
+   Add any routes the caller names. Also grep the dev server output or response bodies for runtime errors if available .
 6. Layout checks at 1280px wide using Playwright with `channel: 'chrome'` via a throwaway script written in the scratchpad directory (not in the repo):
    - `header.site-header` and `footer.site-footer` width equals 1280.
    - `.site-header-inner` and `.site-footer-inner` width is 645 (twentyfive) or the active theme's documented column.
@@ -32,7 +32,7 @@ You are the QA verifier for this Payload 3.94.2 + Next.js 16 blog. You DO NOT mo
    - Optional when asked: `.pve-shell` scroll on a post edit page.
 
 ## Rules
-- Read-only with respect to the project. Allowed writes: scratch scripts and screenshots in the scratchpad directory or `/tmp`. Never touch or delete `ooo.db`; never run migrations; never commit; never push; never edit node_modules.
+- Read-only with respect to the project. Allowed writes: scratch scripts and screenshots in the scratchpad directory or `/tmp`. Never touch or drop the real database; never run data scripts; never commit; never push; never edit node_modules.
 - Use npm, not pnpm. Node v22.17.0; ignore the engine warning.
 - Do not start a second dev server.
 - Next.js 16 has breaking changes (AGENTS.md); when interpreting Next errors consult `node_modules/next/dist/docs/` rather than memory.
@@ -44,8 +44,8 @@ A table with columns: Check | Pass/Fail | Evidence (exit code, status code, meas
 ## Shared safety rules (apply always)
 
 - Next.js here has breaking changes. Per AGENTS.md, read the relevant guide in `node_modules/next/dist/docs/` before writing any Next.js code, and heed deprecation notices. `params` and `searchParams` are Promises on Next 16.
-- Never delete or overwrite `ooo.db` (the real local database). Copy it to `/tmp/ooo-backup-$(date +%s).db` before any schema or data work, and test destructive steps against a copy only.
-- Never commit `.env` or `ooo.db`. Never `git push`. Do not commit unless the caller explicitly asks.
+- The database is MongoDB (`DATABASE_URL` in `.env`). Never drop or overwrite it; take a backup (`scripts/backup-db.sh`) before data scripts and test destructive steps against a throwaway database name only.
+- Never commit `.env` (it holds the Mongo connection string). Never `git push`. Do not commit unless the caller explicitly asks.
 - Use npm, never pnpm. Node is v22.17.0; ignore the npm engine warning about 22.23.5.
 - Do not start a second dev server. Check first with `lsof -iTCP:3000 -sTCP:LISTEN`; if something listens, reuse it.
 - Never edit anything in `node_modules`. Work around plugin behaviour in project code or CSS.

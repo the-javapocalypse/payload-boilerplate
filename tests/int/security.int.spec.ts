@@ -9,20 +9,20 @@ import { resetUnlockAttempts, unlockAttemptAllowed } from '@/utilities/postPassw
 
 let payload: Payload
 const ids = {
-  comments: [] as number[],
-  forms: [] as number[],
-  posts: [] as number[],
-  presets: [] as number[],
-  submissions: [] as number[],
-  patterns: [] as number[],
-  users: [] as number[],
+  comments: [] as string[],
+  forms: [] as string[],
+  posts: [] as string[],
+  presets: [] as string[],
+  submissions: [] as string[],
+  patterns: [] as string[],
+  users: [] as string[],
 }
 const SECRET_PW = 'int-sec-post-password'
-let passwordPostId: number
-let authorId: number
+let passwordPostId: string
+let authorId: string
 const actors: Record<string, never> = {} as never
 
-const asUser = (u: { id: number | string; role?: string | null }) => ({ ...u, collection: 'users' as const }) as never
+const asUser = (u: { id: string; role?: string | null }) => ({ ...u, collection: 'users' as const }) as never
 
 /** Every response key set of a document, nested, as dotted paths (to assert a field never appears). */
 const deepKeys = (value: unknown, out = new Set<string>()): Set<string> => {
@@ -242,7 +242,7 @@ describe('security: access matrix', () => {
   })
 
   it('users: a non-admin cannot change their own role or read others', async () => {
-    const self = actors.contributor as unknown as { id: number }
+    const self = actors.contributor as unknown as { id: string }
     const updated = await payload.update({
       collection: 'users',
       data: { role: 'administrator' } as never,
@@ -276,8 +276,8 @@ describe('security: access matrix', () => {
       })
       .catch((error) => ({ error }))
     if ('id' in preset) {
-      ids.presets.push(preset.id as number)
-      const row = await payload.findByID({ collection: 'presets', id: preset.id as number, overrideAccess: true })
+      ids.presets.push(preset.id)
+      const row = await payload.findByID({ collection: 'presets', id: preset.id, overrideAccess: true })
       expect(JSON.stringify(row)).not.toContain('<script>')
     }
   })

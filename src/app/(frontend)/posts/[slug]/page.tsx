@@ -4,6 +4,9 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import React from 'react'
 
+import { articleMeta } from '@/analytics/article'
+import { TrackArticle } from '@/analytics/client/TrackArticle'
+import { trackerConfig } from '@/analytics/config'
 import { submitCommentAction } from '@/frontend/comments/actions'
 import { loadChrome } from '@/frontend/data/chrome'
 import { loadComments, type CommentThread } from '@/frontend/data/comments'
@@ -33,7 +36,7 @@ type Args = {
   }>
 }
 
-function findThread(threads: CommentThread[], id: number): CommentThread | null {
+function findThread(threads: CommentThread[], id: string | null): CommentThread | null {
   for (const thread of threads) {
     if (thread.id === id) return thread
     const nested = findThread(thread.children, id)
@@ -125,7 +128,7 @@ export default async function PostPage({ params, searchParams }: Args) {
     if (data && (data.open || data.count > 0)) {
       const { comments: Comments } = theme.templates
       const user = await getCurrentUser()
-      const parent = findThread(data.threads, Number(firstSearchParam(replyTo)))
+      const parent = findThread(data.threads, firstSearchParam(replyTo))
       const postPath = `/posts/${encodeURIComponent(post.slug)}`
       commentsSlot = (
         <Comments
@@ -152,21 +155,26 @@ export default async function PostPage({ params, searchParams }: Args) {
   }
 
   const adjacent = isDraft ? undefined : await loadAdjacentPosts({ canSeePrivate: loggedIn, payload, post })
+  const author = authorName(post.author) || siteConfig.name
+  const minutes = readingTime(post)
+  // Core analytics for anonymous readers (the layout mounts the tracker itself); never in draft/preview.
+  const track = !isDraft && !loggedIn && trackerConfig() !== null
 
   return (
     <>
       <PreviewTools isDraft={isDraft} visualEditing />
+      {track ? <TrackArticle article={articleMeta(post, { author, readingTime: minutes })} /> : null}
       <Single
         adjacent={adjacent}
         commentsSlot={commentsSlot}
-        author={authorName(post.author) || siteConfig.name}
+        author={author}
         blocks={blocks}
         categories={termNames(post.categories)}
         date={formatDate(post.publishedAt, settings)}
         hero={mediaImage(post.hero, 'large')}
         isDraft={isDraft}
         post={post}
-        readingTime={readingTime(post)}
+        readingTime={minutes}
         settings={settings}
       />
     </>

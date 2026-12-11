@@ -214,25 +214,25 @@ describe('ReplyLink', () => {
     document.body.append(respond)
     const heard = vi.fn()
     window.addEventListener('comment-reply', heard)
-    renderClient(<ReplyLink authorName="Bob" href="/posts/x?replyTo=5#respond" id={5} />)
+    renderClient(<ReplyLink authorName="Bob" href="/posts/x?replyTo=5#respond" id="5" />)
     const link = screen.getByRole('link', { name: 'Reply to Bob' })
     expect(link.getAttribute('href')).toBe('/posts/x?replyTo=5#respond')
     const notPrevented = fireEvent.click(link)
     expect(notPrevented).toBe(false)
-    expect((heard.mock.calls[0][0] as CustomEvent).detail).toEqual({ id: 5, name: 'Bob' })
+    expect((heard.mock.calls[0][0] as CustomEvent).detail).toEqual({ id: '5', name: 'Bob' })
     expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' })
     window.removeEventListener('comment-reply', heard)
     respond.remove()
   })
 
   it('works when the form is not on the page', () => {
-    renderClient(<ReplyLink authorName="Bob" href="#" id={1} />)
+    renderClient(<ReplyLink authorName="Bob" href="#" id="1" />)
     expect(() => fireEvent.click(screen.getByRole('link'))).not.toThrow()
   })
 })
 
 describe('CommentForm', () => {
-  const base = { loggedInAs: null, parentId: null, parentName: null, postId: 7, requireNameEmail: true, token: 'tok.en' }
+  const base = { loggedInAs: null, parentId: null, parentName: null, postId: '7', requireNameEmail: true, token: 'tok.en' }
   const ok = { message: 'Thanks. Your comment has been posted.', ok: true, outcome: 'approved' as const }
 
   it('renders the fields, hidden ids and an inert honeypot', () => {
@@ -323,7 +323,7 @@ describe('CommentForm', () => {
   })
 
   it('starts as a reply from ?replyTo and can cancel it', () => {
-    renderClient(<CommentForm {...base} action={vi.fn()} parentId={5} parentName="Bob" />)
+    renderClient(<CommentForm {...base} action={vi.fn()} parentId="5" parentName="Bob" />)
     expect(screen.getByText(/Replying to Bob\./)).toBeTruthy()
     expect((document.querySelector('input[name="parent"]') as HTMLInputElement).value).toBe('5')
     fireEvent.click(screen.getByRole('button', { name: 'Cancel reply' }))
@@ -332,7 +332,7 @@ describe('CommentForm', () => {
   })
 
   it('falls back to "a comment" when the parent has no name', () => {
-    renderClient(<CommentForm {...base} action={vi.fn()} parentId={5} parentName={null} />)
+    renderClient(<CommentForm {...base} action={vi.fn()} parentId="5" parentName={null} />)
     expect(screen.getByText(/Replying to a comment\./)).toBeTruthy()
   })
 

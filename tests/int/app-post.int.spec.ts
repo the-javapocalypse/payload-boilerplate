@@ -20,6 +20,15 @@ vi.mock('@kilivi/payloadcms-theme-management/server', () => ({
     React.createElement('style', { 'data-injector': themeConfiguration ? 'configured' : 'empty' }),
 }))
 
+// Core analytics mounts are client components that render nothing; stand in with markers.
+vi.mock('@/analytics/client/AnalyticsRoot', () => ({
+  AnalyticsRoot: ({ config }: { config: { consent: string } }) => React.createElement('i', { 'data-analytics-root': config.consent }),
+}))
+vi.mock('@/analytics/client/TrackArticle', () => ({
+  TrackArticle: ({ article }: { article: { id: string; title: string } }) =>
+    React.createElement('i', { 'data-track-article': article.id, 'data-title': article.title }),
+}))
+
 const seed = setupSeed()
 beforeEach(() => {
   resetNextMocks()
@@ -29,7 +38,7 @@ afterEach(() => vi.unstubAllEnvs())
 
 const render = (slug: string, searchParams: Record<string, string> = {}) => renderPage(PostPage, { params: { slug }, searchParams })
 
-async function addComment(postId: number, data: Record<string, unknown> = {}) {
+async function addComment(postId: string, data: Record<string, unknown> = {}) {
   const payload = await getTestPayload()
   const doc = await payload.create({
     collection: 'comments',
@@ -319,5 +328,44 @@ describe('root layout', () => {
         slug: 'site-settings',
       })
     }
+  })
+})
+
+describe('core analytics mounts', () => {
+  const child = React.createElement('main', null, 'x')
+  const tracked = (html: string, attr: string) => parseHtml(html).querySelector(`[${attr}]`)
+
+  it('mounts nothing while analytics is not configured', async () => {
+    const post = await seed.post()
+    expect(tracked(await renderServer(RootLayout, { children: child }), 'data-analytics-root')).toBeNull()
+    expect(tracked(await render(post.slug), 'data-track-article')).toBeNull()
+  })
+
+  it('tracks anonymous readers: tracker in the layout, article metadata on the post route', async () => {
+    vi.stubEnv('ANALYTICS_PROVIDER', 'demo')
+    vi.stubEnv('ANALYTICS_CONSENT', 'memory')
+    const post = await seed.post({ title: 'Tracked Post' })
+    expect(tracked(await renderServer(RootLayout, { children: child }), 'data-analytics-root')?.getAttribute('data-analytics-root')).toBe('memory')
+    const marker = tracked(await render(post.slug), 'data-track-article')
+    expect(marker?.getAttribute('data-track-article')).toBe(String(post.id))
+    expect(marker?.getAttribute('data-title')).toBe('Tracked Post')
+  })
+
+  it('never tracks signed-in users, draft/preview mode or locked posts', async () => {
+    vi.stubEnv('ANALYTICS_PROVIDER', 'demo')
+    const post = await seed.post()
+    const locked = await seed.post({ password: 'pw', visibility: 'password' })
+    expect(tracked(await render(locked.slug), 'data-track-article')).toBeNull()
+
+    setDraftMode(true)
+    expect(tracked(await renderServer(RootLayout, { children: child }), 'data-analytics-root')).toBeNull()
+    expect(tracked(await render(post.slug), 'data-track-article')).toBeNull()
+    setDraftMode(false)
+
+    const { headers, token } = await authHeaders(seed, 'editor')
+    setHeaders(headers)
+    setCookies({ 'payload-token': token })
+    expect(tracked(await renderServer(RootLayout, { children: child }), 'data-analytics-root')).toBeNull()
+    expect(tracked(await render(post.slug), 'data-track-article')).toBeNull()
   })
 })

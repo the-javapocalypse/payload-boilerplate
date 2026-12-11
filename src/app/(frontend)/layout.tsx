@@ -4,6 +4,8 @@ import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
 import React from 'react'
 
+import { AnalyticsRoot } from '@/analytics/client/AnalyticsRoot'
+import { trackerConfig } from '@/analytics/config'
 import { AdminBar, getAdminBarUser } from '@/frontend/AdminBar'
 import { loadChrome, logoFrom } from '@/frontend/data/chrome'
 import { loadThemeTokens } from '@/frontend/data/themeTokens'
@@ -39,6 +41,8 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   // Signed-in users get the admin bar; anonymous visitors (no auth cookie) skip this entirely. Never in draft/preview mode.
   const adminBarUser = isDraft ? null : await getAdminBarUser(payload)
   const { Layout } = theme
+  // Core analytics: anonymous visitors only, never in draft/preview (docs/analytics.md).
+  const analytics = isDraft || adminBarUser ? null : trackerConfig()
 
   return (
     <html lang={chrome.language} data-site-theme={theme.slug} {...htmlAttributes}>
@@ -59,6 +63,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
           <style>{`html[data-theme-mode="light"]{--background:#fff;--foreground:#1c1c1c;--card:#fff;--muted:#f4f4f5;--border:#e4e4e7;color-scheme:light}`}</style>
         ) : null}
         <Layout {...chrome} showSearch={theme.supports.search}>{children}</Layout>
+        {analytics ? <AnalyticsRoot config={analytics} /> : null}
       </body>
     </html>
   )
