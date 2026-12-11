@@ -12,8 +12,6 @@ const devOrigins = (process.env.DEV_ORIGINS ?? '').split(',').map((entry) => ent
 const nextConfig: NextConfig = {
   allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.*.*.*', '*.local', ...devOrigins],
   images: {
-    // Vercel Blob public URLs (uploads on serverless hosts).
-    remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }],
     localPatterns: [
       {
         pathname: '/api/media/file/**',

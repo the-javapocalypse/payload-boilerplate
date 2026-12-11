@@ -100,3 +100,13 @@ Top three, by impact:
 3. **Remove repeated per-request work in the post page.** (a) `src/app/(frontend)/posts/[slug]/page.tsx` re-reads `site-settings` (line 83) although `loadChrome()` already returns `settings` in the same request; reuse it. (b) `payload.auth({ headers })` runs separately in `getViewer`, the admin bar and the comments section (each does JWT verification plus a user lookup); wrap it in a React `cache()` helper so it runs once. (c) `ReusableBlockRenderer` does one `find` per reusable-block instance (an N+1 when a post embeds several, or the same pattern repeatedly); wrap `loadReusablePattern` in `cache()` keyed by id and draft flag.
 
 Other notes: `findCategoryTree` issues one query per tree level (fine for shallow trees); `searchContent` fetches up to 500 rows per collection and merges in memory, so deep search pages are slow and there is no full-text index; comments load up to 1000 approved rows per post unpaginated; `sitemap` and `robots` are `force-dynamic`, so crawlers cause DB reads each time (a short `revalidate` is enough).
+
+## Media storage (S3)
+
+Local development stores uploads in `./media`. Serverless hosts such as Vercel have no durable disk, so set `S3_BUCKET` (plus `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`) and the `media` collection stores its files in S3 instead (`@payloadcms/storage-s3`, wired in `src/payload.config.ts`). Any S3-compatible service works through `S3_ENDPOINT` (Cloudflare R2: `https://<account>.r2.cloudflarestorage.com`, `S3_REGION=auto`; MinIO: also `S3_FORCE_PATH_STYLE=true`).
+
+- The bucket stays private. Files are served through Payload at `/api/media/file/<name>`, so the URLs stored in the database never change and access rules still apply.
+- The IAM user needs `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` on `arn:aws:s3:::<bucket>/*` and `s3:ListBucket` on the bucket.
+- Object keys are the file names (including the generated size variants).
+- Moving existing files: `npx tsx scripts/upload-media-to-s3.ts` uploads everything in `./media` (set `MEDIA_DIR` to use another folder). Re-running is safe.
+- Backups: enable bucket versioning in S3; MongoDB backups (see above) do not include media files.
