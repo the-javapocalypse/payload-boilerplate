@@ -1,12 +1,9 @@
 import { expect, test } from '@playwright/test'
 
+import { authHeaders } from '../helpers/session'
+
 const BASE = 'http://localhost:3000'
 
-async function firstUserSlug(): Promise<string> {
-  const res = await fetch(`${BASE}/api/users?limit=1&sort=id&depth=0`)
-  const data = (await res.json()) as { docs: { slug?: string }[] }
-  return data.docs[0]?.slug ?? 'mira-chen'
-}
 
 test.describe('Archives, search and pagination', () => {
   test('old ?category= URL redirects to /category/<slug> and lists only that category', async ({
@@ -41,11 +38,26 @@ test.describe('Archives, search and pagination', () => {
     await expect(page.getByRole('search').first()).toBeVisible()
   })
 
-  test('author archive of the first user renders', async ({ page }) => {
-    const slug = await firstUserSlug()
-    const response = await page.goto(`/author/${slug}`)
-    expect(response?.status()).toBe(200)
-    await expect(page.locator('h1')).toBeVisible()
+  test('author archive of a user with a published post renders', async ({ page }) => {
+    // Like WordPress, an author with no published posts has no page, and the seeded demo posts
+    // have no author. Publish one as the e2e user, open that user's page, then remove the post.
+    const headers = authHeaders()
+    const res = await fetch(`${BASE}/api/posts?depth=1`, {
+      body: JSON.stringify({ _status: 'published', slug: `e2e-author-${Date.now()}`, title: 'E2E author archive' }),
+      headers: { 'Content-Type': 'application/json', ...headers },
+      method: 'POST',
+    })
+    expect(res.status).toBe(201)
+    const post = (await res.json()).doc as { author?: { slug?: string } | string | null; id: string }
+    try {
+      const slug = typeof post.author === 'object' ? post.author?.slug : undefined
+      expect(slug, 'the post is authored by the e2e user').toBeTruthy()
+      const response = await page.goto(`/author/${slug}`)
+      expect(response?.status()).toBe(200)
+      await expect(page.locator('h1')).toBeVisible()
+    } finally {
+      await fetch(`${BASE}/api/posts/${post.id}?trash=true`, { headers, method: 'DELETE' })
+    }
   })
 
   test('date archive lists November posts', async ({ page }) => {

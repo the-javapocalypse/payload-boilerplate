@@ -40,19 +40,19 @@ test.describe('Admin Panel', () => {
     const onPageError = (error: Error) => errors.push(error.message)
     page.on('pageerror', onPageError)
 
-    let createdId: number | null = null
+    let createdId: string | null = null
     try {
       await page.goto('/admin/collections/posts/create')
-      // Opening "create" autosaves an empty draft and redirects to /posts/<id>.
-      await page.waitForURL(/\/admin\/collections\/posts\/\d+/)
-      createdId = Number(page.url().match(/posts\/(\d+)/)?.[1])
+      // Opening "create" autosaves an empty draft and redirects to /posts/<id> (a MongoDB ObjectID).
+      await page.waitForURL(/\/admin\/collections\/posts\/[0-9a-f]{24}/)
+      createdId = page.url().match(/posts\/([0-9a-f]{24})/)?.[1] ?? null
 
       await expect(page.locator('.live-preview-window')).toBeVisible()
       const iframe = page.locator('iframe.iframe-loader__iframe')
       await expect(iframe).toBeAttached()
       const src = (await iframe.getAttribute('src')) ?? ''
       const previewPath = new URL(src, 'http://localhost:3000').searchParams.get('path')
-      expect(previewPath).toMatch(/^\/posts\/untitled(\?id=\d+)?$/)
+      expect(previewPath).toMatch(/^\/posts\/untitled(\?id=[0-9a-f]{24})?$/)
 
       // The preview itself must render without a server error.
       const frame = page.frameLocator('iframe.iframe-loader__iframe')
@@ -64,8 +64,7 @@ test.describe('Admin Panel', () => {
       if (createdId) {
         // Navigate away first so autosave cannot recreate or touch the doc while we delete it.
         await page.goto('/admin')
-        // Delete through the running server (as the logged-in e2e user) instead of a second
-        // process, which would fight the server for the SQLite lock.
+        // Delete through the running server, as the logged-in e2e user.
         const res = await page.request.delete(`/api/posts/${createdId}?trash=true`, { headers: { Origin: AUTH_ORIGIN } })
         if (!res.ok() && res.status() !== 404) console.warn(`cleanup: DELETE /api/posts/${createdId} -> ${res.status()}`)
       }
