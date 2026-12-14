@@ -2,7 +2,7 @@ import '../helpers/nextMocks'
 import '../helpers/frontend'
 
 import * as nextHeaders from 'next/headers'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getAdminBarUser } from '@/frontend/AdminBar'
 import { findAuthor, findCategoryTree, findTag, searchContent, searchTerms, taxonomyWhere } from '@/frontend/data/archives'
@@ -28,6 +28,11 @@ import { resetNextMocks, setDraftMode } from '../helpers/nextMocks'
 import { getTestPayload, setupSeed } from '../helpers/payload'
 
 const seed = setupSeed()
+
+// The first Payload start (connect, indexes, onInit seed) can take more than a test's 5 s on a CI runner.
+beforeAll(async () => {
+  await getTestPayload()
+}, 60_000)
 
 beforeEach(() => {
   resetNextMocks()
