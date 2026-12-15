@@ -1,0 +1,476 @@
+import { expect, test as base, type APIRequestContext, type Page } from '@playwright/test'
+
+import { authedRequest } from '../helpers/session'
+
+/**
+ * Ads (Google Ad Manager via GPT). Google is never contacted: every request to the GPT host is
+ * answered with a stub that records the googletag calls on `window.__gptCalls`, and every other
+ * non-localhost request is aborted. Ads are switched on through the REST API in `beforeAll` and the
+ * previous settings are restored in `afterAll`. This file runs in the serial `ads` project (see
+ * playwright.config.ts) because it toggles a site-wide setting.
+ */
+
+const GPT_HOST = 'securepubads.g.doubleclick.net'
+const GPT_PATH = 'test/ads_e2e'
+const PARENT = { name: 'E2E ads parent', slug: 'e2e-ap' }
+const CHILD = { name: 'E2E ads child', slug: 'e2e-ac' }
+const LONG_SLUG = 'e2e-ads-long'
+const SHORT_SLUG = 'e2e-ads-short'
+
+/** Served in place of gpt.js. Drains the `googletag.cmd` queue the inline bootstrap created. */
+const GPT_STUB = `
+(function () {
+  var calls = (window.__gptCalls = window.__gptCalls || [])
+  var errors = (window.__gptErrors = window.__gptErrors || [])
+  var live = {}
+  var listeners = []
+  var queue = (window.googletag && window.googletag.cmd) || []
+  function rec(fn, data) { calls.push(Object.assign({ fn: fn }, data || {})) }
+  function pick(mapping) {
+    var w = window.innerWidth
+    for (var i = 0; i < mapping.length; i++) if (w >= mapping[i][0][0]) return mapping[i][1]
+    return []
+  }
+  function makeSlot(path, sizes, id) {
+    var slot = { id: id, mapping: [], sizes: sizes, targeting: {} }
+    slot.getSlotElementId = function () { return id }
+    slot.defineSizeMapping = function (m) { slot.mapping = m; return slot }
+    slot.setCollapseEmptyDiv = function (a, b) { rec('slot.setCollapseEmptyDiv', { id: id, args: [a, b] }); return slot }
+    slot.setTargeting = function (k, v) { slot.targeting[k] = v; rec('slot.setTargeting', { id: id, key: k, value: v }); return slot }
+    slot.addService = function () { rec('slot.addService', { id: id }); return slot }
+    return slot
+  }
+  var pubads = {
+    addEventListener: function (type, cb) { listeners.push(cb); rec('addEventListener', { type: type }); return pubads },
+    clearTargeting: function () { rec('clearTargeting'); return pubads },
+    enableLazyLoad: function (c) { rec('enableLazyLoad', { config: c }) },
+    enableSingleRequest: function () { rec('enableSingleRequest'); return true },
+    refresh: function (slots) { rec('refresh', { ids: (slots || []).map(function (s) { return s.id }) }) },
+    setPrivacySettings: function (s) { rec('setPrivacySettings', { settings: s }); return pubads },
+    setTargeting: function (k, v) { rec('setTargeting', { key: k, value: v }); return pubads },
+  }
+  var api = {
+    cmd: { push: function (fn) { try { fn() } catch (e) { errors.push(String(e && e.message || e)) } return 1 } },
+    defineSlot: function (path, sizes, id) {
+      if (live[id]) { errors.push('duplicate slot id ' + id); return null }
+      var slot = makeSlot(path, sizes, id)
+      live[id] = slot
+      rec('defineSlot', { id: id, path: path, sizes: sizes })
+      return slot
+    },
+    sizeMapping: function () {
+      var entries = []
+      var builder = { addSize: function (vp, sizes) { entries.push([vp, sizes]); return builder }, build: function () { return entries } }
+      return builder
+    },
+    destroySlots: function (slots) {
+      var ids = (slots || Object.keys(live).map(function (k) { return live[k] })).map(function (s) { return s.id })
+      ids.forEach(function (id) { delete live[id] })
+      rec('destroySlots', { ids: ids })
+      return true
+    },
+    enableServices: function () { rec('enableServices') },
+    pubads: function () { return pubads },
+    display: function (id) {
+      var slot = live[id]
+      if (!slot) { errors.push('display of unknown slot ' + id); return }
+      var size = pick(slot.mapping)
+      rec('display', { id: id, size: size })
+      if (!window.__gptRender) return
+      // Optional creative: a coloured iframe of the first allowed size, so layouts can be seen.
+      var el = document.getElementById(id)
+      var first = size[0] || slot.sizes[0]
+      if (!el || !first) return
+      var frame = document.createElement('iframe')
+      frame.width = String(first[0]); frame.height = String(first[1])
+      frame.style.cssText = 'border:0;display:block;margin:0 auto;max-width:100%'
+      frame.srcdoc = '<body style="margin:0;display:flex;align-items:center;justify-content:center;background:#c2410c;color:#fff;font:600 14px system-ui;height:100vh">' + id + ' ' + first[0] + 'x' + first[1] + '</body>'
+      el.appendChild(frame)
+      setTimeout(function () { listeners.forEach(function (cb) { cb({ isEmpty: false, slot: slot }) }) }, 0)
+    },
+  }
+  window.googletag = api
+  window.__gptLive = function () { return Object.keys(live) }
+  queue.forEach(function (fn) { api.cmd.push(fn) })
+})()
+`
+
+type Call = {
+  fn: string
+  id?: string
+  ids?: string[]
+  key?: string
+  sizes?: number[][]
+  size?: number[]
+  value?: unknown
+}
+
+const test = base.extend({
+  page: async ({ page }, provide) => {
+    await page.context().route(/^https?:\/\//, async (route) => {
+      const url = new URL(route.request().url())
+      if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return route.continue()
+      if (url.hostname === GPT_HOST) {
+        return route.fulfill({ body: GPT_STUB, contentType: 'application/javascript', status: 200 })
+      }
+      return route.abort()
+    })
+    await provide(page)
+  },
+})
+
+const calls = (page: Page): Promise<Call[]> =>
+  page.evaluate(() => (window as unknown as { __gptCalls?: Call[] }).__gptCalls ?? [])
+const errorsOf = (page: Page): Promise<string[]> =>
+  page.evaluate(() => (window as unknown as { __gptErrors?: string[] }).__gptErrors ?? [])
+const liveIds = (page: Page): Promise<string[]> =>
+  page.evaluate(() => (window as unknown as { __gptLive?: () => string[] }).__gptLive?.() ?? [])
+const domIds = (page: Page): Promise<string[]> =>
+  page.evaluate(() => Array.from(document.querySelectorAll('.googleAds')).map((el) => el.id))
+
+const ids = (...names: string[]) => names.map((name) => `ad-slot-${name}`).sort()
+
+/** Waits until GPT has displayed exactly `expected` slots (ids sorted) since the last `reset`. */
+async function expectDisplayed(page: Page, expected: string[]) {
+  await expect
+    .poll(async () => (await calls(page)).filter((c) => c.fn === 'display').map((c) => c.id as string).sort(), {
+      message: 'displayed slots',
+      timeout: 30_000,
+    })
+    .toEqual(expected)
+}
+
+/** The page-level targeting of the most recent route (calls after the last `clearTargeting`). */
+async function lastTargeting(page: Page): Promise<Record<string, unknown>> {
+  const all = await calls(page)
+  const start = all.map((c) => c.fn).lastIndexOf('clearTargeting')
+  const out: Record<string, unknown> = {}
+  for (const call of all.slice(start + 1)) if (call.fn === 'setTargeting') out[call.key as string] = call.value
+  return out
+}
+
+const paragraphs = (prefix: string, count: number) =>
+  Array.from({ length: count }, (_, index) => ({
+    children: [{ detail: 0, format: 0, mode: 'normal', style: '', text: `${prefix} paragraph ${index + 1}.`, type: 'text', version: 1 }],
+    direction: 'ltr',
+    format: '',
+    indent: 0,
+    type: 'paragraph',
+    version: 1,
+  }))
+
+const textBlock = (prefix: string, count: number) => ({
+  blockType: 'text',
+  content: { root: { children: paragraphs(prefix, count), direction: 'ltr', format: '', indent: 0, type: 'root', version: 1 } },
+})
+
+type Created = { collection: string; id: string }
+
+test.describe('Ads (stubbed GPT)', () => {
+  test.describe.configure({ mode: 'serial' })
+
+  let api: APIRequestContext
+  let previous: { enabled?: boolean; gptPath?: string } = {}
+  const created: Created[] = []
+  let childId = ''
+  let longPostId = ''
+
+  async function make(collection: string, data: Record<string, unknown>): Promise<string> {
+    const res = await api.post(`/api/${collection}`, { data })
+    expect(res.ok(), `${collection} create: ${await res.text()}`).toBe(true)
+    const id = String(((await res.json()) as { doc: { id: string } }).doc.id)
+    created.push({ collection, id })
+    return id
+  }
+
+  test.beforeAll(async () => {
+    test.setTimeout(120_000)
+    api = await authedRequest()
+    const current = (await (await api.get('/api/globals/ad-settings')).json()) as { enabled?: boolean; gptPath?: string }
+    previous = { enabled: Boolean(current.enabled), gptPath: current.gptPath ?? '' }
+    const set = await api.post('/api/globals/ad-settings', { data: { enabled: true, gptPath: GPT_PATH } })
+    expect(set.ok(), await set.text()).toBe(true)
+
+    // Leftovers of a crashed run.
+    for (const slug of [CHILD.slug, PARENT.slug]) {
+      const found = (await (await api.get(`/api/categories?where[slug][equals]=${slug}&limit=1`)).json()) as { docs: { id: string }[] }
+      for (const doc of found.docs) await api.delete(`/api/categories/${doc.id}`)
+    }
+    const parentId = await make('categories', PARENT)
+    childId = await make('categories', { ...CHILD, parent: parentId })
+    longPostId = await make('posts', {
+      _status: 'published',
+      categories: [childId],
+      layout: [textBlock('Long A', 10), textBlock('Long B', 10)],
+      slug: LONG_SLUG,
+      title: 'E2E ads long post',
+    })
+    const banner = (await (await api.get('/api/ad-slot-types?where[name][equals]=banner320x50&limit=1')).json()) as { docs: { id: string }[] }
+    await make('posts', {
+      _status: 'published',
+      categories: [childId],
+      layout: [textBlock('Short', 5), { blockType: 'adSlot', slotIndex: 'e2e-block', slotType: banner.docs[0].id }],
+      slug: SHORT_SLUG,
+      title: 'E2E ads short post',
+    })
+  })
+
+  test.afterAll(async () => {
+    test.setTimeout(60_000)
+    for (const item of [...created].reverse()) {
+      await api.delete(`/api/${item.collection}/${item.id}${item.collection === 'posts' ? '?trash=true' : ''}`).catch(() => undefined)
+    }
+    await api
+      .post('/api/globals/ad-settings', { data: { enabled: previous.enabled ?? false, gptPath: previous.gptPath ?? '' } })
+      .catch(() => undefined)
+    await api.dispose()
+  })
+
+  test.describe('desktop 1440px', () => {
+    test.use({ viewport: { height: 900, width: 1440 } })
+
+    test('home: billboard and interstitial, no sidebar, no sticky banner', async ({ page }) => {
+      await page.goto('/')
+      // 970x250 billboard (1) and interstitial (3). The 320x50 sticky banner (2) has no desktop size.
+      await expectDisplayed(page, ids('1', '3'))
+      expect(await errorsOf(page)).toEqual([])
+      expect(await domIds(page)).toEqual(expect.arrayContaining(ids('1', '2', '3')))
+      expect(await domIds(page)).not.toContain('ad-slot-6')
+      expect(await domIds(page)).not.toContain('ad-slot-4')
+
+      expect(await lastTargeting(page)).toEqual({ artid: '00000', cat: 'home-home', parent: '', sect: 'home', sub: '', url: '/' })
+
+      const all = await calls(page)
+      expect(all.filter((c) => c.fn === 'enableServices')).toHaveLength(1)
+      const enable = all.findIndex((c) => c.fn === 'enableServices')
+      const firstDisplay = all.findIndex((c) => c.fn === 'display')
+      expect(enable).toBeGreaterThan(-1)
+      expect(enable).toBeLessThan(firstDisplay)
+      const billboard = all.find((c) => c.fn === 'defineSlot' && c.id === 'ad-slot-1')
+      expect(billboard?.sizes).toEqual([[970, 250], [320, 150]])
+      expect(billboard && (billboard as unknown as { path: string }).path).toBe(`/${GPT_PATH}`)
+      // 'immediate' slots carry no loading=lazy; the interstitial does.
+      const lazyFor = (id: string) => all.some((c) => c.fn === 'slot.setTargeting' && c.id === id && c.key === 'loading' && c.value === 'lazy')
+      expect(lazyFor('ad-slot-1')).toBe(false)
+      expect(lazyFor('ad-slot-3')).toBe(true)
+      expect(all.some((c) => c.fn === 'enableLazyLoad')).toBe(true)
+    })
+
+    test('long post: billboard, interstitial, in-read 1-5, sidebar 6 and 4', async ({ page }) => {
+      await page.goto(`/posts/${LONG_SLUG}`)
+      await expectDisplayed(page, ids('1', '3', 'inread1', 'inread2', 'inread3', 'inread4', 'inread5', '4', '6'))
+      expect(await errorsOf(page)).toEqual([])
+
+      // Two text blocks of ten paragraphs: ads after paragraphs 1, 3, 9, 12 and 15 (positions 1, 3, 9, 12, 15).
+      const order = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('.entry-content p, article p, .googleAds[data-adtype^="inread"]'))
+          .map((el) => (el.matches('.googleAds') ? el.id : (el.textContent ?? '').match(/paragraph (\d+)/)?.[1] ?? ''))
+          .filter(Boolean),
+      )
+      const afterParagraph = (id: string) => {
+        const at = order.indexOf(id)
+        return at > 0 ? order[at - 1] : null
+      }
+      expect(order.filter((v) => v.startsWith('ad-slot-inread'))).toEqual(
+        ['inread1', 'inread2', 'inread3', 'inread4', 'inread5'].map((n) => `ad-slot-${n}`),
+      )
+      expect(['1', '2', '3', '4', '5'].map((n) => afterParagraph(`ad-slot-inread${n}`))).toEqual(['1', '3', '9', '2', '5'])
+
+      // Targeting: category chain (parent first), first category slug, post id, path.
+      const targeting = await lastTargeting(page)
+      expect(targeting).toEqual({
+        artid: longPostId,
+        cat: CHILD.slug,
+        parent: '',
+        sect: `${PARENT.slug} ${CHILD.slug}`,
+        sub: '',
+        url: `/posts/${LONG_SLUG}`,
+      })
+
+      // In-read sizes on desktop: 700x400, 1x1 and 300x251 for the first, 300x25n for the rest.
+      const displays = (await calls(page)).filter((c) => c.fn === 'display')
+      const size = (id: string) => displays.find((c) => c.id === id)?.size
+      expect(size('ad-slot-inread1')).toEqual([[700, 400], [1, 1], [300, 251]])
+      expect(size('ad-slot-inread2')).toEqual([[300, 252]])
+      expect(size('ad-slot-inread5')).toEqual([[300, 255]])
+      expect(size('ad-slot-4')).toEqual([[300, 600]])
+      expect(size('ad-slot-6')).toEqual([[300, 250]])
+
+      // Sidebar sits in the rail, in placement order (6 then 4).
+      const rail = await page.evaluate(() => Array.from(document.querySelectorAll('.ad-rail .googleAds')).map((el) => el.id))
+      expect(rail).toEqual(['ad-slot-6', 'ad-slot-4'])
+    })
+
+    test('short post: the last-two rule leaves only in-read 1 and 2', async ({ page }) => {
+      await page.goto(`/posts/${SHORT_SLUG}`)
+      await expectDisplayed(page, ids('1', '3', 'inread1', 'inread2', '4', '6'))
+    })
+
+    test('category archive: 1, 3, 6, 4 with category targeting', async ({ page }) => {
+      await page.goto(`/category/${CHILD.slug}`)
+      await expectDisplayed(page, ids('1', '3', '4', '6'))
+      expect(await errorsOf(page)).toEqual([])
+      expect(await domIds(page)).not.toContain('ad-slot-inread1')
+      expect(await lastTargeting(page)).toEqual({
+        artid: childId,
+        cat: CHILD.slug,
+        parent: '',
+        sect: `${PARENT.slug} ${CHILD.slug}`,
+        sub: '',
+        url: `/category/${CHILD.slug}`,
+      })
+    })
+
+    test('client-side navigation destroys the old slots and defines the new ones once', async ({ page }) => {
+      await page.goto('/')
+      await expectDisplayed(page, ids('1', '3'))
+      const startCalls = (await calls(page)).length
+
+      // home -> a category archive through the app router (the demo themes use plain anchors, which reload the document).
+      const push = (to: string) =>
+        page.evaluate((target) => (window as unknown as { next: { router: { push(href: string): void } } }).next.router.push(target), to)
+      await page.evaluate(() => ((window as unknown as { __marker?: string }).__marker = 'same-document'))
+      const href = `/category/${CHILD.slug}`
+      await push(href)
+      await expect(page).toHaveURL(new RegExp(`${href}$`))
+      const settled = async (expected: string[]) =>
+        expect
+          .poll(async () => {
+            const live = (await liveIds(page)).sort()
+            const dom = (await domIds(page)).filter((id) => id !== 'ad-slot-2').sort()
+            return JSON.stringify(live) === JSON.stringify(dom) ? live : dom
+          })
+          .toEqual(expected)
+      await settled(ids('1', '3', '4', '6'))
+
+      expect(await page.evaluate(() => (window as unknown as { __marker?: string }).__marker)).toBe('same-document')
+      const afterNav = (await calls(page)).slice(startCalls)
+      // The first thing after the click is the old route's slots going away (dev's strict mode then mounts the new route twice).
+      expect(afterNav.find((c) => c.fn === 'destroySlots')?.ids?.sort()).toEqual(ids('1', '3'))
+      expect(new Set(afterNav.filter((c) => c.fn === 'defineSlot').map((c) => c.id as string))).toEqual(new Set(ids('1', '3', '4', '6')))
+      // enableServices only once per page life; the targeting was cleared and set again.
+      expect(afterNav.some((c) => c.fn === 'enableServices')).toBe(false)
+      expect(afterNav.some((c) => c.fn === 'clearTargeting')).toBe(true)
+      const targeting = await lastTargeting(page)
+      expect(targeting.url).toBe(href)
+      expect(targeting.artid).not.toBe('00000')
+      expect(await errorsOf(page)).toEqual([])
+
+      // category -> the long post.
+      const mark = (await calls(page)).length
+      await push(`/posts/${LONG_SLUG}`)
+      await expect(page).toHaveURL(new RegExp(`/posts/${LONG_SLUG}$`))
+      await settled(ids('1', '3', 'inread1', 'inread2', 'inread3', 'inread4', 'inread5', '4', '6'))
+      const second = (await calls(page)).slice(mark)
+      expect(second.find((c) => c.fn === 'destroySlots')?.ids?.sort()).toEqual(ids('1', '3', '4', '6'))
+      expect((await lastTargeting(page)).url).toBe(`/posts/${LONG_SLUG}`)
+      expect((await lastTargeting(page)).artid).toBe(longPostId)
+      expect(await page.evaluate(() => (window as unknown as { __marker?: string }).__marker)).toBe('same-document')
+
+      // Over the whole page life no id was ever defined twice without being destroyed first.
+      const live = new Set<string>()
+      for (const call of await calls(page)) {
+        if (call.fn === 'defineSlot') {
+          expect(live.has(call.id as string), `duplicate live id ${call.id}`).toBe(false)
+          live.add(call.id as string)
+        }
+        if (call.fn === 'destroySlots') for (const id of call.ids ?? []) live.delete(id)
+      }
+      expect(await errorsOf(page)).toEqual([])
+    })
+
+    test('rendered creatives: interstitial opens over the viewport and Escape closes it', async ({ page }) => {
+      await page.addInitScript(() => ((window as unknown as { __gptRender?: boolean }).__gptRender = true))
+      await page.goto('/')
+      await expectDisplayed(page, ids('1', '3'))
+      const interstitial = page.locator('.code-block.ads-role-interstitial')
+      await expect(interstitial).toHaveClass(/active/, { timeout: 15_000 })
+      const box = await interstitial.boundingBox()
+      expect(box).toMatchObject({ height: 900, width: 1440, x: 0, y: 0 })
+      await expect(page.locator('.ads-interstitial-header')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(interstitial).not.toHaveClass(/active/)
+      // Billboard got its rendered class, and the desktop view has no sticky mobile banner.
+      await expect(page.locator('#ad-slot-1')).toHaveClass(/gpt-slot-rendered/)
+      await expect(page.locator('.ads-region-sticky-footer')).toBeHidden()
+    })
+  })
+
+  test.describe('mobile 390px', () => {
+    test.use({ viewport: { height: 844, width: 390 } })
+
+    test('home: billboard, sticky banner and interstitial; no sidebar', async ({ page }) => {
+      await page.goto('/')
+      await expectDisplayed(page, ids('1', '2', '3'))
+      expect(await errorsOf(page)).toEqual([])
+      const defines = (await calls(page)).filter((c) => c.fn === 'defineSlot')
+      // 320x50 exists only on mobile.
+      expect(defines.find((c) => c.id === 'ad-slot-2')?.sizes).toEqual([[320, 50]])
+      const displays = (await calls(page)).filter((c) => c.fn === 'display')
+      expect(displays.find((c) => c.id === 'ad-slot-1')?.size).toEqual([[320, 150]])
+      expect(displays.find((c) => c.id === 'ad-slot-3')?.size).toEqual([[320, 480]])
+      expect(displays.find((c) => c.id === 'ad-slot-2')?.size).toEqual([[320, 50]])
+    })
+
+    test('long post: in-read mobile sizes and the sidebar after the article', async ({ page }) => {
+      await page.goto(`/posts/${LONG_SLUG}`)
+      await expectDisplayed(page, ids('1', '2', '3', 'inread1', 'inread2', 'inread3', 'inread4', 'inread5', '4', '6'))
+      expect(await errorsOf(page)).toEqual([])
+      const displays = (await calls(page)).filter((c) => c.fn === 'display')
+      const size = (id: string) => displays.find((c) => c.id === id)?.size
+      expect(size('ad-slot-inread1')).toEqual([[320, 500], [1, 1], [300, 251]])
+      expect(size('ad-slot-inread3')).toEqual([[300, 253]])
+      // Below 1200px the rail flows after the article instead of sitting beside it.
+      const layout = await page.evaluate(() => {
+        const rail = document.querySelector('.ad-rail')?.getBoundingClientRect()
+        const article = document.querySelector('article')?.getBoundingClientRect()
+        return { articleBottom: article?.bottom ?? 0, railTop: rail?.top ?? 0, scrollX: document.documentElement.scrollWidth - window.innerWidth }
+      })
+      expect(layout.railTop).toBeGreaterThanOrEqual(layout.articleBottom - 1)
+      expect(layout.scrollX).toBeLessThanOrEqual(0)
+    })
+
+    test('an adSlot block with the 320x50 type stays in the flow and visible', async ({ page }) => {
+      await page.addInitScript(() => ((window as unknown as { __gptRender?: boolean }).__gptRender = true))
+      await page.goto(`/posts/${SHORT_SLUG}`)
+      await expect(page.locator('#ad-slot-e2e-block iframe')).toBeAttached({ timeout: 30_000 })
+      const style = await page.locator('.code-block-e2e-block').evaluate((el) => {
+        const css = getComputedStyle(el)
+        return { opacity: css.opacity, position: css.position, pointer: css.pointerEvents }
+      })
+      expect(style).toEqual({ opacity: '1', pointer: 'auto', position: 'static' })
+    })
+
+    test('the sticky banner is fixed to the bottom once it holds a creative', async ({ page }) => {
+      await page.addInitScript(() => ((window as unknown as { __gptRender?: boolean }).__gptRender = true))
+      await page.goto('/')
+      await expectDisplayed(page, ids('1', '2', '3'))
+      const sticky = page.locator('.ads-region-sticky-footer')
+      await expect(sticky).toHaveCSS('opacity', '1')
+      // The creative inside the region is visible and clickable, not a second fixed, transparent layer.
+      await expect(page.locator('#ad-slot-2 iframe')).toBeVisible()
+      await expect(page.locator('.ads-region-sticky-footer .code-block')).toHaveCSS('opacity', '1')
+      await expect(page.locator('.ads-region-sticky-footer .code-block')).toHaveCSS('position', 'static')
+      await page.keyboard.press('Escape') // close the interstitial first
+      const box = await sticky.boundingBox()
+      expect(box).not.toBeNull()
+      expect(Math.round(box!.y + box!.height)).toBe(844)
+    })
+  })
+
+  test('ads off: no gpt.js, no slot markup', async ({ page, request }) => {
+    const off = await api.post('/api/globals/ad-settings', { data: { enabled: false } })
+    expect(off.ok()).toBe(true)
+    try {
+      const html = await (await request.get('/')).text()
+      expect(html).not.toContain('securepubads')
+      expect(html).not.toContain('googleAds')
+      await page.goto(`/posts/${LONG_SLUG}`)
+      expect(await page.locator('.googleAds').count()).toBe(0)
+      expect(await page.evaluate(() => Boolean((window as unknown as { __gptCalls?: unknown }).__gptCalls))).toBe(false)
+    } finally {
+      const on = await api.post('/api/globals/ad-settings', { data: { enabled: true, gptPath: GPT_PATH } })
+      expect(on.ok()).toBe(true)
+    }
+  })
+})

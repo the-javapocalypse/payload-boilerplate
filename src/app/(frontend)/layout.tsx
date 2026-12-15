@@ -4,6 +4,8 @@ import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
 import React from 'react'
 
+import { AdsScripts } from '@/ads/AdsScripts'
+import { loadAds } from '@/ads/data'
 import { AnalyticsRoot } from '@/analytics/client/AnalyticsRoot'
 import { trackerConfig } from '@/analytics/config'
 import { AdminBar, getAdminBarUser } from '@/frontend/AdminBar'
@@ -16,6 +18,7 @@ import { absoluteUrl, serverUrl } from '@/utilities/seo'
 import { getActiveTheme } from '@/themes/resolve'
 // Every installed theme's stylesheet is bundled; each is scoped under html[data-site-theme="<slug>"].
 import '@/themes/registry.styles.generated'
+import '@/ads/ads.css'
 
 export async function generateMetadata(): Promise<Metadata> {
   const { chrome, settings } = await loadChrome()
@@ -41,6 +44,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   // Signed-in users get the admin bar; anonymous visitors (no auth cookie) skip this entirely. Never in draft/preview mode.
   const adminBarUser = isDraft ? null : await getAdminBarUser(payload)
   const { Layout } = theme
+  const ads = await loadAds()
   // Core analytics: anonymous visitors only, never in draft/preview (docs/analytics.md).
   const analytics = isDraft || adminBarUser ? null : trackerConfig()
 
@@ -49,7 +53,18 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
       <head>
         <ServerThemeInjector themeConfiguration={appearance.themeConfiguration} />
       </head>
-      <body className={adminBarUser ? 'has-admin-bar' : undefined}>
+      <body
+        className={
+          [
+            adminBarUser ? 'has-admin-bar' : '',
+            ads?.settings.stickySidebar !== false && ads ? 'has-sticky-ad-sidebar' : '',
+            ads?.settings.inread?.sticky && ads ? 'has-sticky-inread-ads' : '',
+          ]
+            .filter(Boolean)
+            .join(' ') || undefined
+        }
+        data-ads-draft={isDraft ? 'true' : undefined}
+      >
         {adminBarUser ? <AdminBar adminPath={chrome.adminPath} siteTitle={chrome.siteTitle} user={adminBarUser} /> : null}
         {isDraft ? <RefreshRouteOnSave /> : null}
         {isDraft ? <SiteSettingsLivePreview /> : null}
@@ -64,6 +79,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         ) : null}
         <Layout {...chrome} showSearch={theme.supports.search}>{children}</Layout>
         {analytics ? <AnalyticsRoot config={analytics} /> : null}
+        <AdsScripts ads={ads} isDraft={isDraft} />
       </body>
     </html>
   )

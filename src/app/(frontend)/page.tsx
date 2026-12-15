@@ -2,6 +2,7 @@ import { draftMode } from 'next/headers'
 import { permanentRedirect } from 'next/navigation'
 import React from 'react'
 
+import { AdsAround, adsProp, resolvePageAds, withAdsBody } from '@/ads/resolve'
 import { PreviewTools } from '@/frontend/PreviewTools'
 import { loadChrome } from '@/frontend/data/chrome'
 import { findPageById } from '@/frontend/data/pages'
@@ -30,16 +31,20 @@ export default async function HomePage({
     const page = homepageId === null ? undefined : await findPageById(homepageId, payload, isDraft)
     // A missing or unpublished homepage falls back to the post list instead of a 404.
     if (page) {
+      const ads = await resolvePageAds({ doc: page, pageType: 'home', path: '/' })
       return (
         <>
           <PreviewTools isDraft={isDraft} visualEditing />
-          {renderPageTemplate(theme, page.template, {
-            blocks,
-            frontPage: { siteTitle: chrome.siteTitle },
-            hero: mediaImage(page.hero),
-            isDraft,
-            page,
-          })}
+          <AdsAround ads={ads}>
+            {renderPageTemplate(theme, page.template, {
+              ...adsProp(ads),
+              blocks,
+              frontPage: { siteTitle: chrome.siteTitle },
+              hero: mediaImage(page.hero),
+              isDraft,
+              page: withAdsBody(page, ads),
+            })}
+          </AdsAround>
         </>
       )
     }
@@ -48,18 +53,22 @@ export default async function HomePage({
   const posts = await loadPostsIndex({ payload, settings })
   const pagination = buildPagination(posts.page, posts.totalPages, (n) => pageHref('/', n))
   const { home: Home } = theme.templates
+  const ads = await resolvePageAds({ pageType: 'home', path: '/' })
 
   return (
     <>
       <PreviewTools isDraft={isDraft} />
-      <Home
-        blocks={blocks}
-        heading={{ href: '/', text: chrome.siteTitle }}
-        isDraft={isDraft}
-        pagination={pagination.totalPages > 1 ? pagination : null}
-        posts={posts.docs}
-        settings={settings}
-      />
+      <AdsAround ads={ads}>
+        <Home
+          {...adsProp(ads)}
+          blocks={blocks}
+          heading={{ href: '/', text: chrome.siteTitle }}
+          isDraft={isDraft}
+          pagination={pagination.totalPages > 1 ? pagination : null}
+          posts={posts.docs}
+          settings={settings}
+        />
+      </AdsAround>
     </>
   )
 }

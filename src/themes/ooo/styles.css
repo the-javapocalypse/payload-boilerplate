@@ -187,6 +187,8 @@ html:where([data-site-theme="ooo"]),
   transition: color 0.5s var(--ooo-ease);
 }
 :where(html[data-site-theme="ooo"]) body.has-admin-bar .site-header { top: 32px; }
+/* The masthead is fixed, so the sticky ad rail (src/ads/ads.css) and sticky in-read slots start below it. */
+:where(html[data-site-theme="ooo"]) { --mast-depth: 7rem; }
 :where(html[data-site-theme="ooo"]) .ooo-masthead-backdrop {
   position: absolute;
   inset: 0;

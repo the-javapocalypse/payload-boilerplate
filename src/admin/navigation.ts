@@ -9,7 +9,7 @@ import type { Config, Plugin } from 'payload'
  */
 
 /** Group order in the sidebar. Groups not listed here land just before Users. */
-export const NAV_GROUP_ORDER = ['Posts', 'Media', 'Pages', 'Comments', 'Forms', 'Appearance', 'Users', 'Settings'] as const
+export const NAV_GROUP_ORDER = ['Posts', 'Media', 'Pages', 'Comments', 'Forms', 'Appearance', 'Ads', 'Users', 'Settings'] as const
 
 type Entry = { group: string; label?: string; slug: string }
 
@@ -26,6 +26,8 @@ const COLLECTION_ENTRIES: Entry[] = [
   { group: 'Forms', slug: 'forms' },
   { group: 'Forms', slug: 'form-submissions' },
   { group: 'Appearance', slug: 'menus' },
+  { group: 'Ads', slug: 'ad-slot-types' },
+  { group: 'Ads', slug: 'ad-placements' },
   { group: 'Users', slug: 'users' },
   { group: 'Settings', slug: 'redirects' },
 ]
@@ -34,6 +36,7 @@ const GLOBAL_ENTRIES: Entry[] = [
   // "Themes" opens the theme picker (its edit view redirects to /admin/themes).
   { group: 'Appearance', label: 'Themes', slug: 'themes' },
   { group: 'Appearance', label: 'Customize', slug: 'appearance-settings' },
+  { group: 'Ads', slug: 'ad-settings' },
   { group: 'Settings', slug: 'site-settings' },
 ]
 

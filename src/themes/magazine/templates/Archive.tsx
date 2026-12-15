@@ -1,11 +1,13 @@
 import React from 'react'
 
+import { WithAdRail } from '../../base/AdRail'
 import { Pagination } from '../../base/Pagination'
 import type { ArchiveTemplateProps } from '../../contract'
 import { Card } from '../Card'
 
 /** Archives as a card grid under a large term heading. */
 export function Archive({
+  ads,
   author,
   description,
   kind,
@@ -16,6 +18,7 @@ export function Archive({
   title,
 }: ArchiveTemplateProps) {
   return (
+    <WithAdRail ads={ads}>
     <div className={`index mag-archive archive-${kind}`}>
       <div className="mag-archive-header">
         <p className="mag-kicker">{label}</p>
@@ -42,5 +45,6 @@ export function Archive({
       )}
       <Pagination pagination={pagination} />
     </div>
+    </WithAdRail>
   )
 }

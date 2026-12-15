@@ -3,6 +3,7 @@ import { draftMode } from 'next/headers'
 import { notFound, permanentRedirect } from 'next/navigation'
 import React from 'react'
 
+import { AdsAround, adsProp, resolvePageAds } from '@/ads/resolve'
 import { PreviewTools } from '@/frontend/PreviewTools'
 import { loadChrome } from '@/frontend/data/chrome'
 import { loadPostsIndex } from '@/frontend/data/posts'
@@ -33,18 +34,22 @@ export default async function PostsIndexPage({ params }: Args) {
   const pagination = buildPagination(posts.page, posts.totalPages, (n) => pageHref('/', n))
   const theme = await getActiveTheme()
   const { home: Home } = theme.templates
+  const ads = await resolvePageAds({ pageType: 'posts-index', path: `/page/${pageNumber}` })
 
   return (
     <>
       <PreviewTools isDraft={isDraft} />
-      <Home
-        blocks={theme.blocks}
-        heading={{ href: '/', text: chrome.siteTitle }}
-        isDraft={isDraft}
-        pagination={pagination}
-        posts={posts.docs}
-        settings={settings}
-      />
+      <AdsAround ads={ads}>
+        <Home
+          {...adsProp(ads)}
+          blocks={theme.blocks}
+          heading={{ href: '/', text: chrome.siteTitle }}
+          isDraft={isDraft}
+          pagination={pagination}
+          posts={posts.docs}
+          settings={settings}
+        />
+      </AdsAround>
     </>
   )
 }

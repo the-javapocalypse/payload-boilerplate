@@ -122,6 +122,7 @@ Everyone can edit their own profile (display name, slug, bio, avatar) but not th
 - [docs/security.md](docs/security.md): hardening, rate limiting, proxy headers
 - [docs/operations.md](docs/operations.md): backups, restore, secrets, performance notes
 - [docs/analytics.md](docs/analytics.md): analytics architecture, providers (PostHog, demo), privacy, metric definitions
+- [docs/ads.md](docs/ads.md): Google Ad Manager ads: editor guide, placements, targeting, consent API, testing with the GPT stub
 - [.claude/agents/README.md](.claude/agents/README.md): project subagents
 - [HANDOFF.md](HANDOFF.md): current state and gotchas
 

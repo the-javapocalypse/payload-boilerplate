@@ -65,7 +65,19 @@ export type LayoutProps = ChromeProps & {
   showSearch?: boolean
 }
 
+/**
+ * Ad regions core hands to a template. Only the sidebar is the theme's to place: render it with
+ * `base/AdRail` (wrap the page content in `base/WithAdRail`). The other regions (top, after content,
+ * sticky footer, interstitial, skin) are rendered by core around the template. Absent or `sidebar: null`
+ * when ads are off or no sidebar placement matches the page: then nothing is rendered.
+ */
+export type TemplateAds = {
+  sidebar: ReactNode | null
+}
+
 type TemplateBase = {
+  /** Ad regions for this page (see `TemplateAds`). Optional: a template that never renders it still works. */
+  ads?: TemplateAds
   blocks: ResolvedBlockRenderers
   isDraft: boolean
 }

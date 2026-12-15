@@ -12,13 +12,16 @@ import { clearOverrides } from './utilities/siteSettingsPreview'
 
 /** Globals and collections whose reads are cached across requests, and the tag each one clears. */
 const GLOBAL_TAGS: Record<string, string[]> = {
+  'ad-settings': [CACHE_TAGS.ads],
   'appearance-settings': [CACHE_TAGS.appearance],
   'site-settings': [CACHE_TAGS.settings],
   themes: [CACHE_TAGS.themes],
 }
 const COLLECTION_TAGS: Record<string, string[]> = {
+  'ad-placements': [CACHE_TAGS.ads],
+  'ad-slot-types': [CACHE_TAGS.ads],
   // The logo and site icon are media documents read through site settings.
-  media: [CACHE_TAGS.settings],
+  media: [CACHE_TAGS.settings, CACHE_TAGS.ads],
   menus: [CACHE_TAGS.menus],
 }
 /** Docs a menu can link to: a changed title, slug, status or page path changes the resolved menu. */
