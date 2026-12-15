@@ -171,10 +171,14 @@ type BodyDoc = { content?: unknown; layout?: InreadBlock[] | null }
 /**
  * Prepares a post/page body for ads. Ads off (public): editor-placed `adSlot` blocks are dropped so
  * nothing ad related is output. Ads on and `inread` (public post route only): in-read slots are
- * injected. Draft mode never touches the body (inline-editor paths must stay intact).
+ * injected. Draft mode never touches the body, ads on or off (inline-editor `layout.N` paths must stay intact); pass `isDraft` from the route.
  */
-export function withAdsBody<T extends BodyDoc>(doc: T, ads: PageAds | null, { inread = false }: { inread?: boolean } = {}): T {
-  if (ads?.isDraft) return doc
+export function withAdsBody<T extends BodyDoc>(
+  doc: T,
+  ads: PageAds | null,
+  { inread = false, isDraft = false }: { inread?: boolean; /** Draft state from the route; `ads` is null when ads are off, so it cannot carry it. */ isDraft?: boolean } = {},
+): T {
+  if (isDraft || ads?.isDraft) return doc
   if (!ads) {
     if (!doc.layout?.some((block) => block.blockType === 'adSlot')) return doc
     return { ...doc, layout: doc.layout.filter((block) => block.blockType !== 'adSlot') }

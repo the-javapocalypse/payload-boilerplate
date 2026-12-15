@@ -182,7 +182,7 @@ export default async function PostPage({ params, searchParams }: Args) {
           date={formatDate(post.publishedAt, settings)}
           hero={mediaImage(post.hero, 'large')}
           isDraft={isDraft}
-          post={withAdsBody(post, ads, { inread: true })}
+          post={withAdsBody(post, ads, { inread: true, isDraft })}
           readingTime={minutes}
           settings={settings}
         />

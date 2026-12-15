@@ -66,20 +66,44 @@ const placementSeeds: PlacementSeed[] = [
 ]
 
 /**
+ * Creates a document unless one with the same unique key exists. Two instances starting on an empty
+ * database at once both try to create the same seeds: the loser's duplicate-key error (E11000, which
+ * Payload reports as a ValidationError for unique fields) is swallowed when the document now exists.
+ */
+async function createOnce(
+  payload: Payload,
+  collection: 'ad-placements' | 'ad-slot-types',
+  where: { name: { equals: string } } | { slotIndex: { equals: string } },
+  data: Record<string, unknown>,
+): Promise<void> {
+  const exists = async () =>
+    (await payload.count({ collection, where: where as never })).totalDocs > 0
+  if (await exists()) return
+  try {
+    await payload.create({ collection, data: data as never })
+  } catch (error) {
+    if (await exists()) return
+    throw error
+  }
+}
+
+/**
  * Ads seed. Idempotent and non-overwriting: slot types are created only when the collection is empty
- * (an admin who deleted one does not get it back), placements likewise. `ad-settings` is left to its
+ * (an admin who deleted one does not get it back), placements likewise; "empty" is decided once, up
+ * front. Safe when several instances start on an empty database at once: every document is
+ * find-or-create by its unique key and a duplicate-key loss is tolerated. `ad-settings` is left to its
  * defaults (ads off).
  */
 export async function seedAds(payload: Payload): Promise<void> {
-  const slotCount = await payload.count({ collection: 'ad-slot-types' })
-  if (slotCount.totalDocs === 0) {
+  const slotsEmpty = (await payload.count({ collection: 'ad-slot-types' })).totalDocs === 0
+  const placementsEmpty = (await payload.count({ collection: 'ad-placements' })).totalDocs === 0
+
+  if (slotsEmpty) {
     for (const { name, ...rest } of slotTypeSeeds) {
-      await payload.create({ collection: 'ad-slot-types', data: { name, ...rest } })
+      await createOnce(payload, 'ad-slot-types', { name: { equals: name } }, { name, ...rest })
     }
   }
-
-  const placements = await payload.count({ collection: 'ad-placements' })
-  if (placements.totalDocs > 0) return
+  if (!placementsEmpty) return
 
   const slotIds = new Map<string, string>()
   const slots = await payload.find({ collection: 'ad-slot-types', depth: 0, limit: 0, pagination: false })
@@ -88,9 +112,11 @@ export async function seedAds(payload: Payload): Promise<void> {
   for (const seed of placementSeeds) {
     const slotType = slotIds.get(seed.slot)
     if (!slotType) continue
-    await payload.create({
-      collection: 'ad-placements',
-      data: {
+    await createOnce(
+      payload,
+      'ad-placements',
+      { slotIndex: { equals: seed.index } },
+      {
         title: seed.title,
         enabled: seed.enabled ?? true,
         slotType,
@@ -101,6 +127,6 @@ export async function seedAds(payload: Payload): Promise<void> {
         order: seed.order,
         wrapperStyle: seed.wrapperStyle,
       },
-    })
+    )
   }
 }

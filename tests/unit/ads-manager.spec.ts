@@ -27,7 +27,7 @@ function config(over: Partial<AdsClientConfig> = {}): AdsClientConfig {
     },
     gptPath: PATH,
     inreadSticky: false,
-    interstitial: { autoCloseSeconds: 10, logoAlt: 'Logo', logoUrl: '/logo.png', skipSeconds: 5 },
+    interstitial: { autoCloseSeconds: 10, logoAlt: 'Logo', logoUrl: '/logo.png', oncePerSession: true, skipSeconds: 5 },
     lazyLoad: { enabled: true, fetchMarginPercent: 200, mobileScaling: 2, renderMarginPercent: 0 },
     refresh: { checkMs: 1000, enabled: false, intervalMs: 30000, max: 3 },
     singleRequest: false,
@@ -142,6 +142,9 @@ beforeEach(() => {
   win.googletag = stub.googletag as never
   document.body.className = ''
   document.body.innerHTML = ''
+  document.documentElement.style.removeProperty('--mast-depth')
+  window.sessionStorage.clear()
+  document.body.style.overflow = ''
   delete win.gtag
   win.dataLayer = []
 })
@@ -420,7 +423,8 @@ describe('AdManager: interstitial', () => {
   it('closes on Escape and auto-closes after the countdown plus the auto-close seconds', () => {
     vi.useFakeTimers()
     let { iframe, wrapper } = renderInterstitial()
-    const manager = boot()
+    // Shown twice in one test: the once-per-session cap would suppress the second.
+    const manager = boot({ interstitial: { ...config().interstitial, oncePerSession: false } })
     manager.mount({ pageType: 'post', pathname: '/', targeting })
     stub.listeners[0]({ isEmpty: false, slot: stub.live.get('ad-slot-3')! })
     iframe.dispatchEvent(new Event('load'))
@@ -446,6 +450,122 @@ describe('AdManager: interstitial', () => {
     stub.listeners[0]({ isEmpty: false, slot: stub.live.get('ad-slot-3')! })
     vi.advanceTimersByTime(3000)
     expect(wrapper.classList.contains('active')).toBe(true)
+  })
+
+  const showInterstitial = (manager: AdManager) => {
+    manager.mount({ pageType: 'post', pathname: '/', targeting })
+    stub.listeners[0]({ isEmpty: false, slot: stub.live.get('ad-slot-3')! })
+  }
+
+  it('closes an open interstitial on a route change: scroll restored, key listeners removed', () => {
+    vi.useFakeTimers()
+    const { iframe, wrapper } = renderInterstitial()
+    const manager = boot()
+    showInterstitial(manager)
+    iframe.dispatchEvent(new Event('load'))
+    expect(wrapper.classList.contains('active')).toBe(true)
+    expect(document.body.style.overflow).toBe('hidden')
+
+    manager.unmount()
+    expect(wrapper.classList.contains('active')).toBe(false)
+    expect(document.body.style.overflow).toBe('')
+    expect(document.body.classList.contains('ads-interstitial-open')).toBe(false)
+    expect(wrapper.getAttribute('role')).toBeNull()
+    // The auto-close timer was cleared with it: advancing does not throw or reopen anything.
+    vi.advanceTimersByTime(60000)
+    expect(wrapper.classList.contains('active')).toBe(false)
+  })
+
+  it('cancels a pending build (grace timer and iframe load) when the route changes', () => {
+    vi.useFakeTimers()
+    const { iframe, wrapper } = renderInterstitial()
+    const manager = boot()
+    showInterstitial(manager)
+    manager.unmount()
+    iframe.dispatchEvent(new Event('load'))
+    vi.advanceTimersByTime(5000)
+    expect(wrapper.querySelector('.ads-interstitial-header')).toBeNull()
+    expect(wrapper.classList.contains('active')).toBe(false)
+  })
+
+  it('never builds on a detached element', () => {
+    vi.useFakeTimers()
+    const { element, wrapper } = renderInterstitial()
+    showInterstitial(boot())
+    wrapper.remove()
+    vi.advanceTimersByTime(3000)
+    expect(element.querySelector('.ads-interstitial-header')).toBeNull()
+    expect(wrapper.querySelector('.ads-interstitial-header')).toBeNull()
+    expect(document.body.style.overflow).toBe('')
+    expect(document.body.classList.contains('ads-interstitial-open')).toBe(false)
+  })
+
+  it('shows at most once per session by default', () => {
+    vi.useFakeTimers()
+    let { iframe, wrapper } = renderInterstitial()
+    const manager = boot()
+    showInterstitial(manager)
+    iframe.dispatchEvent(new Event('load'))
+    expect(wrapper.classList.contains('active')).toBe(true)
+    expect(window.sessionStorage.getItem('ads:interstitial-seen')).toBe('1')
+
+    manager.unmount()
+    ;({ iframe, wrapper } = renderInterstitial())
+    manager.mount({ pageType: 'post', pathname: '/', targeting })
+    // Not even requested again.
+    expect(stub.live.has('ad-slot-3')).toBe(false)
+    vi.advanceTimersByTime(5000)
+    expect(wrapper.querySelector('.ads-interstitial-header')).toBeNull()
+    iframe.dispatchEvent(new Event('load'))
+    expect(wrapper.classList.contains('active')).toBe(false)
+  })
+
+  it('shows on every page view when once per session is off', () => {
+    vi.useFakeTimers()
+    const manager = boot({ interstitial: { ...config().interstitial, oncePerSession: false } })
+    for (const path of ['/a', '/b']) {
+      const { iframe, wrapper } = renderInterstitial()
+      manager.mount({ pageType: 'post', pathname: path, targeting })
+      stub.listeners[0]({ isEmpty: false, slot: stub.live.get('ad-slot-3')! })
+      iframe.dispatchEvent(new Event('load'))
+      expect(wrapper.classList.contains('active')).toBe(true)
+      manager.unmount()
+    }
+    expect(window.sessionStorage.getItem('ads:interstitial-seen')).toBeNull()
+  })
+
+  it('tolerates sessionStorage errors', () => {
+    vi.useFakeTimers()
+    const spies = [
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('blocked')
+      }),
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('blocked')
+      }),
+    ]
+    try {
+      const { iframe, wrapper } = renderInterstitial()
+      showInterstitial(boot())
+      iframe.dispatchEvent(new Event('load'))
+      expect(wrapper.classList.contains('active')).toBe(true)
+    } finally {
+      for (const spy of spies) spy.mockRestore()
+    }
+  })
+
+  it('stops the creative on close: the GPT slot is destroyed and the iframe removed', () => {
+    vi.useFakeTimers()
+    const { element, iframe, wrapper } = renderInterstitial()
+    const manager = boot()
+    showInterstitial(manager)
+    const slot = stub.live.get('ad-slot-3')!
+    iframe.dispatchEvent(new Event('load'))
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(wrapper.classList.contains('active')).toBe(false)
+    expect(stub.googletag.destroySlots).toHaveBeenCalledWith([slot])
+    expect(stub.live.has('ad-slot-3')).toBe(false)
+    expect(element.querySelector('iframe')).toBeNull()
   })
 
   it('does not build for an empty slot', () => {
@@ -553,12 +673,15 @@ describe('AdManager: refresh', () => {
 })
 
 describe('AdManager: consent', () => {
-  it('exposes window.adsConsent.update, which updates Consent Mode, flips personalisation and refreshes', () => {
-    document.body.innerHTML = slotHtml({ id: '6', type: 'banner300x250' })
+  it('exposes window.adsConsent.update, which updates Consent Mode, flips personalisation and refreshes rendered slots', () => {
+    document.body.innerHTML = slotHtml({ id: '6', type: 'banner300x250' }, { id: '1', type: 'banner970x250' }, { id: '4', type: 'banner300x600' })
     const gtag = vi.fn()
     win.gtag = gtag
     boot().mount({ pageType: 'post', pathname: '/', targeting })
     expect(stub.pubads.setPrivacySettings).toHaveBeenLastCalledWith({ nonPersonalizedAds: true })
+    // 6 rendered an ad, 1 came back empty, 4 has not rendered yet: only 6 is re-requested.
+    stub.listeners[0]({ isEmpty: false, slot: stub.live.get('ad-slot-6')! })
+    stub.listeners[0]({ isEmpty: true, slot: stub.live.get('ad-slot-1')! })
 
     win.adsConsent!.update({ ad_personalization: 'granted', ad_storage: 'granted' })
     expect(gtag).toHaveBeenCalledWith('consent', 'update', {
@@ -568,7 +691,41 @@ describe('AdManager: consent', () => {
       analytics_storage: 'denied',
     })
     expect(stub.pubads.setPrivacySettings).toHaveBeenLastCalledWith({ nonPersonalizedAds: false })
+    expect(stub.pubads.refresh).toHaveBeenCalledTimes(1)
     expect(stub.pubads.refresh).toHaveBeenCalledWith([stub.live.get('ad-slot-6')])
+  })
+
+  it('does not refresh when the personalisation state did not flip, but still applies privacy', () => {
+    document.body.innerHTML = slotHtml({ id: '6', type: 'banner300x250' })
+    boot().mount({ pageType: 'post', pathname: '/', targeting })
+    stub.listeners[0]({ isEmpty: false, slot: stub.live.get('ad-slot-6')! })
+    stub.pubads.setPrivacySettings.mockClear()
+
+    // Still denied (only analytics changes, and ad_storage alone is not enough).
+    win.adsConsent!.update({ analytics_storage: 'granted' })
+    win.adsConsent!.update({ ad_storage: 'granted' })
+    expect(stub.pubads.setPrivacySettings).toHaveBeenCalledTimes(2)
+    expect(stub.pubads.setPrivacySettings).toHaveBeenLastCalledWith({ nonPersonalizedAds: true })
+    expect(stub.pubads.refresh).not.toHaveBeenCalled()
+
+    // Flips to personalised: one refresh. Granting again changes nothing.
+    win.adsConsent!.update({ ad_personalization: 'granted' })
+    expect(stub.pubads.refresh).toHaveBeenCalledTimes(1)
+    win.adsConsent!.update({ ad_personalization: 'granted' })
+    expect(stub.pubads.refresh).toHaveBeenCalledTimes(1)
+
+    // Revoking flips back: another refresh of the rendered slot.
+    win.adsConsent!.update({ ad_personalization: 'denied' })
+    expect(stub.pubads.refresh).toHaveBeenCalledTimes(2)
+    expect(stub.pubads.setPrivacySettings).toHaveBeenLastCalledWith({ nonPersonalizedAds: true })
+  })
+
+  it('does not refresh when nothing has rendered yet', () => {
+    document.body.innerHTML = slotHtml({ id: '6', type: 'banner300x250' })
+    boot().mount({ pageType: 'post', pathname: '/', targeting })
+    win.adsConsent!.update({ ad_personalization: 'granted', ad_storage: 'granted' })
+    expect(stub.pubads.setPrivacySettings).toHaveBeenLastCalledWith({ nonPersonalizedAds: false })
+    expect(stub.pubads.refresh).not.toHaveBeenCalled()
   })
 
   it('falls back to the data layer when there is no gtag', () => {
@@ -599,5 +756,55 @@ describe('AdManager: consent', () => {
     document.body.innerHTML = slotHtml({ id: '6', type: 'banner300x250' })
     boot({ consent: { ...config().consent, nonPersonalizedUntilConsent: false } }).mount({ pageType: 'post', pathname: '/', targeting })
     expect(stub.pubads.setPrivacySettings).toHaveBeenCalledWith({ nonPersonalizedAds: false })
+  })
+})
+
+describe('AdManager: sticky header offset (--mast-depth)', () => {
+  const header = (position: string, top: string, height: number) => {
+    document.body.innerHTML = `<header class="site-header" style="position:${position};top:${top}"></header>` + slotHtml({ id: '6', type: 'banner300x250' })
+    const element = document.querySelector('.site-header') as HTMLElement
+    element.getBoundingClientRect = () => ({ height }) as DOMRect
+    return element
+  }
+  const depth = () => document.documentElement.style.getPropertyValue('--mast-depth')
+
+  it('sets the header height plus its top offset when the header is sticky', () => {
+    header('sticky', '32px', 88)
+    boot().mount({ pageType: 'post', pathname: '/', targeting })
+    expect(depth()).toBe('120px')
+  })
+
+  it('handles a fixed header and follows resizes', () => {
+    const element = header('fixed', '0px', 100)
+    const observers: Array<() => void> = []
+    ;(win as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
+      constructor(callback: () => void) {
+        observers.push(callback)
+      }
+      observe() {}
+      disconnect() {}
+    }
+    try {
+      boot().mount({ pageType: 'post', pathname: '/', targeting })
+      expect(depth()).toBe('100px')
+      element.getBoundingClientRect = () => ({ height: 70 }) as DOMRect
+      observers[0]()
+      expect(depth()).toBe('70px')
+    } finally {
+      delete (win as unknown as { ResizeObserver?: unknown }).ResizeObserver
+    }
+  })
+
+  it('leaves it unset for a header that scrolls away, and clears it on unmount', () => {
+    header('static', 'auto', 88)
+    const manager = boot()
+    manager.mount({ pageType: 'post', pathname: '/', targeting })
+    expect(depth()).toBe('')
+
+    header('sticky', '0px', 60)
+    manager.mount({ pageType: 'post', pathname: '/', targeting })
+    expect(depth()).toBe('60px')
+    manager.unmount()
+    expect(depth()).toBe('')
   })
 })

@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdmin } from '../access'
+import { validateSlotIndex } from '../ads/validation'
 
 export const AD_PAGE_TYPES = ['home', 'post', 'page', 'posts-index', 'category', 'tag', 'author', 'date', 'search'] as const
 
@@ -29,7 +30,11 @@ export const AdPlacements: CollectionConfig = {
       required: true,
       unique: true,
       index: true,
-      admin: { description: 'Unique id. The slot DOM id becomes ad-slot-<index>.' },
+      validate: validateSlotIndex,
+      admin: {
+        description:
+          'Unique id. The slot DOM id becomes ad-slot-<index>. Letters, numbers, hyphens and underscores only; must not start with "inread" or "b-" (reserved for automatic slots).',
+      },
     },
     {
       name: 'region',

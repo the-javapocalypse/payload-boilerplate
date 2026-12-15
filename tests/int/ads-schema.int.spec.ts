@@ -88,4 +88,71 @@ describe('ads schema', () => {
       payload.updateGlobal({ slug: 'ad-settings', data: { inread: { positions: '1, 3, 9' } } }),
     ).resolves.toBeTruthy()
   })
+
+  it('validates slot type names and slot indexes', async () => {
+    const payload = await getTestPayload()
+    const [slotType] = (await payload.find({ collection: 'ad-slot-types', limit: 1 })).docs
+    const createType = (name: string) => payload.create({ collection: 'ad-slot-types', data: { name } })
+    const createPlacement = (slotIndex: string) =>
+      payload.create({ collection: 'ad-placements', data: { title: 'V', slotType: slotType.id, slotIndex, region: 'top' } })
+
+    for (const name of ['has space', 'a"b', 'a]b', 'ünï', 'a.b']) await expect(createType(name)).rejects.toThrow()
+    const ok = await createType('Custom_type-2')
+    await payload.delete({ collection: 'ad-slot-types', id: ok.id })
+
+    for (const index of ['has space', 'a.b', 'a/b', 'inread1', 'inread', 'b-1', 'B-x', 'Inread9']) {
+      await expect(createPlacement(index)).rejects.toThrow()
+    }
+    for (const index of ['7', 'my_slot-1', 'binread', 'b1', 'ad']) {
+      const doc = await createPlacement(index)
+      await payload.delete({ collection: 'ad-placements', id: doc.id })
+    }
+  })
+
+  it('validates the Ad slot block slotIndex but allows it to be empty', async () => {
+    const payload = await getTestPayload()
+    const [slotType] = (await payload.find({ collection: 'ad-slot-types', limit: 1 })).docs
+    const make = (slotIndex?: string) =>
+      payload.create({
+        collection: 'pages',
+        data: { title: `Ad block ${Math.random()}`, _status: 'published', layout: [{ blockType: 'adSlot', slotType: slotType.id, slotIndex }] } as never,
+      })
+    await expect(make('inread3')).rejects.toThrow()
+    await expect(make('b-abc')).rejects.toThrow()
+    await expect(make('bad id')).rejects.toThrow()
+    for (const index of [undefined, '', 'home-mpu']) {
+      const page = await make(index)
+      await payload.delete({ collection: 'pages', id: page.id })
+    }
+  })
+
+  it('the seeded values satisfy the validation', async () => {
+    const payload = await getTestPayload()
+    const placements = (await payload.find({ collection: 'ad-placements', limit: 0, depth: 0 })).docs
+    expect(placements.length).toBeGreaterThan(0)
+    // An unchanged re-save runs the validators over every seeded value.
+    for (const doc of placements) {
+      await expect(payload.update({ collection: 'ad-placements', id: doc.id, data: { title: doc.title } })).resolves.toBeTruthy()
+    }
+    const types = (await payload.find({ collection: 'ad-slot-types', limit: 0, depth: 0 })).docs
+    for (const doc of types) {
+      await expect(payload.update({ collection: 'ad-slot-types', id: doc.id, data: { role: doc.role } })).resolves.toBeTruthy()
+    }
+  })
+
+  it('seeds safely when two instances start on an empty database at once', async () => {
+    const payload = await getTestPayload()
+    for (const collection of ['ad-placements', 'ad-slot-types'] as const) {
+      const docs = (await payload.find({ collection, limit: 0, depth: 0 })).docs
+      for (const doc of docs) await payload.delete({ collection, id: doc.id })
+    }
+    await Promise.all([seedAds(payload), seedAds(payload)])
+    const names = (await payload.find({ collection: 'ad-slot-types', limit: 0, depth: 0 })).docs.map((doc) => doc.name).sort()
+    expect(names).toEqual(slotTypeSeeds.map((seed) => seed.name).sort())
+    const indexes = (await payload.find({ collection: 'ad-placements', limit: 0, depth: 0 })).docs.map((doc) => doc.slotIndex).sort()
+    expect(indexes).toEqual(['1', '12', '2', '3', '4', '6'])
+    await Promise.all([seedAds(payload), seedAds(payload), seedAds(payload)])
+    expect((await payload.count({ collection: 'ad-slot-types' })).totalDocs).toBe(slotTypeSeeds.length)
+    expect((await payload.count({ collection: 'ad-placements' })).totalDocs).toBe(6)
+  })
 })

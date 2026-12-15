@@ -79,7 +79,7 @@ describe('config', () => {
   it('builds the client config from settings and slot types', () => {
     const config = toClientConfig(settings, types)
     expect(config.gptPath).toBe('21817151130/esquire_en')
-    expect(config.interstitial).toEqual({ autoCloseSeconds: 12, logoAlt: 'Logo', logoUrl: '/m/logo.png', skipSeconds: 4 })
+    expect(config.interstitial).toEqual({ autoCloseSeconds: 12, logoAlt: 'Logo', logoUrl: '/m/logo.png', oncePerSession: true, skipSeconds: 4 })
     expect(config.billboardPullup).toEqual({ paths: ['/', '/about'], timeoutMs: 3000 })
     expect(config.slotTypes.banner970x250).toMatchObject({ desktop: [[970, 250]], immediate: true, mobile: [[320, 150]], refreshable: false })
     expect(config.slotTypes.banner320x50).toMatchObject({ desktop: [], immediate: true, refreshable: true, role: 'sticky-footer' })
@@ -100,6 +100,12 @@ describe('config', () => {
     expect(css).toContain(':root{--interstitial-header-bg:#ffd300;--interstitial-header-text:#fff}')
     expect(css).toContain('.googleAds[data-adtype="banner970x250"].gpt-slot-rendered{min-width:970px;min-height:250px}')
     expect(css).toMatch(/@media \(max-width:991px\)\{[^}]*banner970x250"\]\.gpt-slot-rendered\{min-width:320px;min-height:150px\}/)
+  })
+
+  it('defaults the interstitial header text to a dark colour that reads on the yellow, and once per session to on', () => {
+    expect(slotSizeCss([], {} as never)).toContain('--interstitial-header-text:#111111')
+    expect(toClientConfig(settings, types).interstitial.oncePerSession).toBe(true)
+    expect(toClientConfig({ interstitial: { oncePerSession: false } } as never, types).interstitial.oncePerSession).toBe(false)
   })
 
   it('ignores unsafe slot names and colours', () => {
@@ -225,6 +231,12 @@ describe('route helpers', () => {
     expect(injected.layout.filter((block) => block.blockType === 'adSlot')).toHaveLength(2)
     expect(withAdsBody(doc as never, pageAds())).toBe(doc)
     expect(withAdsBody(doc as never, pageAds({ isDraft: true }), { inread: true })).toBe(doc)
+  })
+
+  it('withAdsBody keeps the draft body intact when ads are off (isDraft), so inline-editor layout paths do not shift', () => {
+    const doc = { layout: [{ blockType: 'adSlot', id: 'a' }, { blockType: 'text', id: 'b' }] } as never
+    expect(withAdsBody(doc, null, { isDraft: true })).toBe(doc)
+    expect((withAdsBody(doc, null, { isDraft: false }) as { layout: unknown[] }).layout).toHaveLength(1)
   })
 
   it('withAdsBody keeps the draft body intact even when it has ad slot blocks', () => {

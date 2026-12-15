@@ -1,6 +1,6 @@
 import type { AdPageType, AdsClientConfig, ConsentState, Targeting } from '../types'
 import type { AdsWindow, Googletag, GptSlot, GptSlotRenderEvent } from './gpt'
-import { buildInterstitial } from './interstitial'
+import { buildInterstitial, type InterstitialHandle } from './interstitial'
 import { buildSizeMapping, DESKTOP_MIN_WIDTH, sizesForViewport } from './sizeMapping'
 
 export const BODY_CLASSES = {
@@ -15,6 +15,8 @@ type SlotState = {
   element: HTMLElement
   id: string
   lastRefresh: number
+  /** A non-empty creative has rendered in this slot. */
+  rendered: boolean
   slot: GptSlot
   visible: boolean
 }
@@ -26,6 +28,7 @@ export type MountOptions = {
 }
 
 const REFRESH_DESKTOP_MIN = 1024
+const INTERSTITIAL_SEEN_KEY = 'ads:interstitial-seen'
 
 /**
  * Drives GPT for one browser window. `mount` runs on every route (destroy the previous route's slots,
@@ -42,6 +45,9 @@ export class AdManager {
   private pullupTimers: Array<ReturnType<typeof setTimeout>> = []
   private consent: ConsentState
   private generation = 0
+  private stopMastTracking: (() => void) | null = null
+  private interstitial: InterstitialHandle | null = null
+  private cancelInterstitialBuild: (() => void) | null = null
 
   constructor(
     private config: AdsClientConfig,
@@ -84,6 +90,7 @@ export class AdManager {
     const generation = (this.generation += 1)
     this.pageType = options.pageType
     this.setBodyClasses(options.pathname)
+    this.trackMastDepth()
     this.run(() => {
       // A newer mount or an unmount already replaced this one.
       if (generation !== this.generation) return
@@ -94,10 +101,17 @@ export class AdManager {
   unmount(): void {
     this.generation += 1
     this.clearBodyClasses()
+    this.stopMastTracking?.()
+    this.stopMastTracking = null
     this.run(() => this.teardown())
   }
 
   private teardown(): void {
+    this.cancelInterstitialBuild?.()
+    this.cancelInterstitialBuild = null
+    // A route change closes an open interstitial (scroll, key listeners); its onClose destroys the slot.
+    this.interstitial?.close()
+    this.interstitial = null
     this.stopRefresh()
     for (const timer of this.pullupTimers) clearTimeout(timer)
     this.pullupTimers = []
@@ -137,6 +151,7 @@ export class AdManager {
       const adType = element.dataset.adtype ?? ''
       const type = this.config.slotTypes[adType]
       if (!id || !type || this.slots.has(id)) continue
+      if (type.role === 'interstitial' && this.interstitialSeen()) continue
       const device = element.dataset.device
       if ((device === 'desktop' && width < DESKTOP_MIN_WIDTH) || (device === 'mobile' && width >= DESKTOP_MIN_WIDTH)) continue
       // No size on this device (e.g. the 320x50 banner on desktop): no slot.
@@ -153,7 +168,7 @@ export class AdManager {
       if (!type.immediate) slot.setTargeting('loading', 'lazy')
       slot.addService(pubads)
 
-      const state: SlotState = { adType, count: 0, element, id, lastRefresh: Date.now(), slot, visible: false }
+      const state: SlotState = { adType, count: 0, element, id, lastRefresh: Date.now(), rendered: false, slot, visible: false }
       this.slots.set(id, state)
       defined.push(state)
     }
@@ -184,7 +199,10 @@ export class AdManager {
 
     const adType = element.dataset.adtype ?? ''
     const state = this.slots.get(id)
-    if (state) state.lastRefresh = Date.now()
+    if (state) {
+      state.lastRefresh = Date.now()
+      state.rendered = true
+    }
 
     if (adType === 'banner970x250' && doc.body.classList.contains(BODY_CLASSES.pullup)) {
       this.pullupTimers.push(
@@ -195,25 +213,65 @@ export class AdManager {
     if (this.config.slotTypes[adType]?.role === 'interstitial') this.showInterstitial(element)
   }
 
+  /** Once per browser session when configured (sessionStorage; storage errors count as "not seen"). */
+  private interstitialSeen(): boolean {
+    if (!this.config.interstitial.oncePerSession) return false
+    try {
+      return this.win.sessionStorage.getItem(INTERSTITIAL_SEEN_KEY) === '1'
+    } catch {
+      return false
+    }
+  }
+
+  private markInterstitialSeen(): void {
+    if (!this.config.interstitial.oncePerSession) return
+    try {
+      this.win.sessionStorage.setItem(INTERSTITIAL_SEEN_KEY, '1')
+    } catch {
+      // Storage blocked: the cap cannot be remembered.
+    }
+  }
+
   private showInterstitial(element: HTMLElement): void {
+    if (this.interstitial || this.cancelInterstitialBuild || this.interstitialSeen()) return
     const iframe = element.querySelector('iframe')
     const build = () => {
-      buildInterstitial(element, this.config.interstitial, this.win)
+      this.cancelInterstitialBuild = null
+      // The route may have changed while waiting: never build on a detached element.
+      if (!element.isConnected) return
+      const handle = buildInterstitial(element, this.config.interstitial, this.win, () => {
+        this.interstitial = null
+        this.stopCreative(element)
+      })
+      if (!handle) return
+      this.interstitial = handle
+      this.markInterstitialSeen()
     }
     if (!iframe) {
       build()
       return
     }
     // The creative may not have loaded yet; show anyway after a grace period.
-    const fallback = setTimeout(build, 3000)
-    iframe.addEventListener(
-      'load',
-      () => {
-        clearTimeout(fallback)
-        build()
-      },
-      { once: true },
-    )
+    const onLoad = () => {
+      clearTimeout(fallback)
+      build()
+    }
+    const fallback = setTimeout(onLoad, 3000)
+    iframe.addEventListener('load', onLoad, { once: true })
+    this.cancelInterstitialBuild = () => {
+      clearTimeout(fallback)
+      iframe.removeEventListener('load', onLoad)
+    }
+  }
+
+  /** Stops a closed interstitial's creative (a video with sound must not keep playing hidden). */
+  private stopCreative(element: HTMLElement): void {
+    const state = this.slots.get(element.id)
+    if (state) {
+      this.slots.delete(element.id)
+      this.run(() => this.googletag.destroySlots([state.slot]))
+    }
+    element.querySelectorAll('iframe').forEach((frame) => frame.remove())
   }
 
   // ---- body classes ---------------------------------------------------------------------------
@@ -227,6 +285,42 @@ export class AdManager {
 
   private clearBodyClasses(): void {
     this.win.document.body.classList.remove(...Object.values(BODY_CLASSES))
+  }
+
+  // ---- sticky header offset -----------------------------------------------------------------------
+
+  /**
+   * The sticky rail and sticky in-read slots (ads.css) start at `--mast-depth`. When the theme's header is
+   * sticky or fixed (navbar style, admin bar, a scrolled/condensed bar) its height and `top` vary, so they are
+   * measured here and set on :root (overriding a theme's static fallback such as ooo's). A header that scrolls
+   * away (static/absolute) clears the inline value so the theme's CSS value, or 0, applies.
+   */
+  private trackMastDepth(): void {
+    this.stopMastTracking?.()
+    const win = this.win
+    const root = win.document.documentElement
+    const update = () => {
+      const header = win.document.querySelector<HTMLElement>('.site-header')
+      const style = header ? win.getComputedStyle(header) : null
+      if (!header || !style || (style.position !== 'sticky' && style.position !== 'fixed')) {
+        root.style.removeProperty('--mast-depth')
+        return
+      }
+      const top = Number.parseFloat(style.top)
+      const depth = Math.ceil(header.getBoundingClientRect().height + (Number.isFinite(top) ? top : 0))
+      root.style.setProperty('--mast-depth', `${depth}px`)
+    }
+    update()
+    win.addEventListener('resize', update)
+    const header = win.document.querySelector('.site-header')
+    const Observer = win.ResizeObserver
+    const observer = header && Observer ? new Observer(update) : null
+    if (header) observer?.observe(header)
+    this.stopMastTracking = () => {
+      win.removeEventListener('resize', update)
+      observer?.disconnect()
+      root.style.removeProperty('--mast-depth')
+    }
   }
 
   // ---- refresh --------------------------------------------------------------------------------
@@ -292,6 +386,7 @@ export class AdManager {
 
   /** `window.adsConsent.update(...)`: forwards to Consent Mode, flips personalisation and refreshes the slots. */
   updateConsent(next: Partial<ConsentState>): void {
+    const before = this.nonPersonalized()
     this.consent = { ...this.consent, ...next }
     const w = this.win
     w.dataLayer = w.dataLayer || []
@@ -305,7 +400,10 @@ export class AdManager {
     gtag('consent', 'update', { ...this.consent })
     this.run(() => {
       this.applyPrivacy()
-      const slots = [...this.slots.values()].map((state) => state.slot)
+      // Only a flipped personalisation state changes what a re-request would return, and only slots
+      // that already hold an ad need one; the rest will request with the new state anyway.
+      if (this.nonPersonalized() === before) return
+      const slots = [...this.slots.values()].filter((state) => state.rendered).map((state) => state.slot)
       if (slots.length) this.googletag.pubads().refresh(slots)
     })
   }

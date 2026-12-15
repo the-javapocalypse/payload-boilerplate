@@ -107,7 +107,23 @@ export const AdSettings: GlobalConfig = {
         { name: 'logo', type: 'upload', relationTo: 'media' },
         { name: 'logoAlt', label: 'Logo alt text', type: 'text' },
         { name: 'headerBackground', type: 'text', defaultValue: '#ffd300' },
-        { name: 'headerText', label: 'Header text colour', type: 'text', defaultValue: '#ffffff' },
+        {
+          name: 'headerText',
+          label: 'Header text colour',
+          type: 'text',
+          defaultValue: '#111111',
+          admin: { description: 'Keep at least 4.5:1 contrast against the header background (the default yellow needs a dark colour).' },
+        },
+        {
+          name: 'oncePerSession',
+          label: 'Show once per session',
+          type: 'checkbox',
+          defaultValue: true,
+          admin: {
+            description:
+              'On: a visitor sees the interstitial at most once per browser session (until the tab or browser is closed). Off: it shows on every page view.',
+          },
+        },
         { name: 'skipSeconds', label: 'Skip notice (seconds)', type: 'number', defaultValue: 5, min: 0 },
         { name: 'autoCloseSeconds', label: 'Auto close after (seconds)', type: 'number', defaultValue: 10, min: 0 },
       ],

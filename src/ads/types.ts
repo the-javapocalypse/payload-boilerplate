@@ -49,7 +49,7 @@ export type AdsClientConfig = {
   consent: { defaults: ConsentState; mode: 'consent-mode-v2' | 'none'; nonPersonalizedUntilConsent: boolean; waitForUpdateMs: number }
   gptPath: string
   inreadSticky: boolean
-  interstitial: { autoCloseSeconds: number; logoAlt: string; logoUrl: string; skipSeconds: number }
+  interstitial: { autoCloseSeconds: number; logoAlt: string; logoUrl: string; oncePerSession: boolean; skipSeconds: number }
   lazyLoad: { enabled: boolean; fetchMarginPercent: number; mobileScaling: number; renderMarginPercent: number }
   refresh: { checkMs: number; enabled: boolean; intervalMs: number; max: number }
   singleRequest: boolean

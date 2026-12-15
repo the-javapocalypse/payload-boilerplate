@@ -42,7 +42,7 @@ export default async function HomePage({
               frontPage: { siteTitle: chrome.siteTitle },
               hero: mediaImage(page.hero),
               isDraft,
-              page: withAdsBody(page, ads),
+              page: withAdsBody(page, ads, { isDraft }),
             })}
           </AdsAround>
         </>

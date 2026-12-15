@@ -60,6 +60,7 @@ export function toClientConfig(settings: AdSetting, slotTypes: AdSlotType[]): Ad
       autoCloseSeconds: interstitial?.autoCloseSeconds ?? 10,
       logoAlt: interstitial?.logoAlt ?? '',
       logoUrl: mediaUrl(interstitial?.logo),
+      oncePerSession: interstitial?.oncePerSession !== false,
       skipSeconds: interstitial?.skipSeconds ?? 5,
     },
     lazyLoad: {
@@ -102,7 +103,7 @@ export function slotSizeCss(slotTypes: AdSlotType[], settings?: AdSetting): stri
     if (narrow) mobile.push(narrow)
   }
   const colour = (value: string | null | undefined, fallback: string) => (value && SAFE_COLOR.test(value) ? value : fallback)
-  const vars = `:root{--interstitial-header-bg:${colour(settings?.interstitial?.headerBackground, '#ffd300')};--interstitial-header-text:${colour(settings?.interstitial?.headerText, '#ffffff')}}`
+  const vars = `:root{--interstitial-header-bg:${colour(settings?.interstitial?.headerBackground, '#ffd300')};--interstitial-header-text:${colour(settings?.interstitial?.headerText, '#111111')}}`
   // Desktop values first, then narrow viewports override them (Esquire breakpoint: 991px).
   return [vars, ...desktop, mobile.length ? `@media (max-width:991px){${mobile.join('')}}` : ''].filter(Boolean).join('\n')
 }

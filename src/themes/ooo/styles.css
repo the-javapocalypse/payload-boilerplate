@@ -324,12 +324,14 @@ html[data-site-theme="ooo"][data-navbar-style="transparent"] .ooo-masthead-backd
 }
 :where(html[data-site-theme="ooo"]) .site-header[data-scrolled='true'] .site-tagline { max-height: 0; margin-top: 0; opacity: 0; }
 
-/* Over the hero: clear bar, white type, dark centre dots; solid again once scrolled. */
-html[data-site-theme="ooo"][data-navbar-style="transparent"] body:has(> main > .article:is([data-template='landing'], :has(> h1.index-title)) > h1 + .layout > .block-hero:first-child) main { padding-top: 0; }
-html[data-site-theme="ooo"][data-navbar-style="transparent"] body:has(> main > .article:is([data-template='landing'], :has(> h1.index-title)) > h1 + .layout > .block-hero:first-child) .site-header:not([data-scrolled='true']):not(:has(.site-menu-toggle[aria-expanded='true'])) { color: var(--ooo-on-photo); }
-html[data-site-theme="ooo"][data-navbar-style="transparent"] body:has(> main > .article:is([data-template='landing'], :has(> h1.index-title)) > h1 + .layout > .block-hero:first-child) .site-header:not([data-scrolled='true']) .ooo-masthead-backdrop { opacity: 0; }
-html[data-site-theme="ooo"][data-navbar-style="transparent"] body:has(> main > .article:is([data-template='landing'], :has(> h1.index-title)) > h1 + .layout > .block-hero:first-child) .site-header:not([data-scrolled='true']) .ooo-mark-dot { fill: rgb(10 10 10 / 0.82); }
-html[data-site-theme="ooo"][data-navbar-style="transparent"] body:has(> main > .article:is([data-template='landing'], :has(> h1.index-title)) > h1 + .layout > .block-hero:first-child) .site-header:not([data-scrolled='true']) .site-brand { text-shadow: 0 1px 18px rgb(0 0 0 / 0.25); }
+/* Over the hero: clear bar, white type, dark centre dots; solid again once scrolled. Not when a top ad region
+   (the billboard, src/ads) comes first in <main>: the hero is then no longer at the top of the page, so main keeps
+   its padding-top (the billboard sits below the fixed masthead) and the bar stays in its solid style. */
+html[data-site-theme="ooo"][data-navbar-style="transparent"] body:not(:has(> main > .ads-region-top)):has(> main > .article:is([data-template='landing'], :has(> h1.index-title)) > h1 + .layout > .block-hero:first-child) main { padding-top: 0; }
+html[data-site-theme="ooo"][data-navbar-style="transparent"] body:not(:has(> main > .ads-region-top)):has(> main > .article:is([data-template='landing'], :has(> h1.index-title)) > h1 + .layout > .block-hero:first-child) .site-header:not([data-scrolled='true']):not(:has(.site-menu-toggle[aria-expanded='true'])) { color: var(--ooo-on-photo); }
+html[data-site-theme="ooo"][data-navbar-style="transparent"] body:not(:has(> main > .ads-region-top)):has(> main > .article:is([data-template='landing'], :has(> h1.index-title)) > h1 + .layout > .block-hero:first-child) .site-header:not([data-scrolled='true']) .ooo-masthead-backdrop { opacity: 0; }
+html[data-site-theme="ooo"][data-navbar-style="transparent"] body:not(:has(> main > .ads-region-top)):has(> main > .article:is([data-template='landing'], :has(> h1.index-title)) > h1 + .layout > .block-hero:first-child) .site-header:not([data-scrolled='true']) .ooo-mark-dot { fill: rgb(10 10 10 / 0.82); }
+html[data-site-theme="ooo"][data-navbar-style="transparent"] body:not(:has(> main > .ads-region-top)):has(> main > .article:is([data-template='landing'], :has(> h1.index-title)) > h1 + .layout > .block-hero:first-child) .site-header:not([data-scrolled='true']) .site-brand { text-shadow: 0 1px 18px rgb(0 0 0 / 0.25); }
 
 /* ===== Menu (every width): the toggle opens a full-screen panel =====
    Shared structure from base/HeaderMenu (see docs/themes.md, "Responsive menu"). */

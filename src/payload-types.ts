@@ -313,7 +313,7 @@ export interface Post {
              */
             slotType: string | AdSlotType;
             /**
-             * Optional unique id (DOM id becomes ad-slot-<id>). Leave empty to generate one.
+             * Optional unique id (DOM id becomes ad-slot-<id>). Leave empty to generate one. Letters, numbers, hyphens and underscores only; must not start with "inread" or "b-" (reserved).
              */
             slotIndex?: string | null;
             id?: string | null;
@@ -617,7 +617,7 @@ export interface Form {
 export interface AdSlotType {
   id: string;
   /**
-   * e.g. banner970x250
+   * e.g. banner970x250. Letters, numbers, hyphens and underscores only.
    */
   name: string;
   role?: ('standard' | 'interstitial' | 'sticky-footer' | 'skin' | 'inread') | null;
@@ -1008,7 +1008,7 @@ export interface Preset {
          */
         slotType: string | AdSlotType;
         /**
-         * Optional unique id (DOM id becomes ad-slot-<id>). Leave empty to generate one.
+         * Optional unique id (DOM id becomes ad-slot-<id>). Leave empty to generate one. Letters, numbers, hyphens and underscores only; must not start with "inread" or "b-" (reserved).
          */
         slotIndex?: string | null;
         id?: string | null;
@@ -1319,7 +1319,7 @@ export interface Page {
              */
             slotType: string | AdSlotType;
             /**
-             * Optional unique id (DOM id becomes ad-slot-<id>). Leave empty to generate one.
+             * Optional unique id (DOM id becomes ad-slot-<id>). Leave empty to generate one. Letters, numbers, hyphens and underscores only; must not start with "inread" or "b-" (reserved).
              */
             slotIndex?: string | null;
             id?: string | null;
@@ -1521,7 +1521,7 @@ export interface AdPlacement {
   enabled?: boolean | null;
   slotType: string | AdSlotType;
   /**
-   * Unique id. The slot DOM id becomes ad-slot-<index>.
+   * Unique id. The slot DOM id becomes ad-slot-<index>. Letters, numbers, hyphens and underscores only; must not start with "inread" or "b-" (reserved for automatic slots).
    */
   slotIndex: string;
   /**
@@ -3361,7 +3361,14 @@ export interface AdSetting {
     logo?: (string | null) | Media;
     logoAlt?: string | null;
     headerBackground?: string | null;
+    /**
+     * Keep at least 4.5:1 contrast against the header background (the default yellow needs a dark colour).
+     */
     headerText?: string | null;
+    /**
+     * On: a visitor sees the interstitial at most once per browser session (until the tab or browser is closed). Off: it shows on every page view.
+     */
+    oncePerSession?: boolean | null;
     skipSeconds?: number | null;
     autoCloseSeconds?: number | null;
   };
@@ -3606,6 +3613,7 @@ export interface AdSettingsSelect<T extends boolean = true> {
         logoAlt?: T;
         headerBackground?: T;
         headerText?: T;
+        oncePerSession?: T;
         skipSeconds?: T;
         autoCloseSeconds?: T;
       };

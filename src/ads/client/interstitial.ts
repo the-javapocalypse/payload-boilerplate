@@ -7,14 +7,17 @@ export type InterstitialHandle = { close: () => void }
  * prepends a header (logo, "You can skip this ad in N", then "Continue to Site »"), adds `.active`,
  * auto-closes after the countdown plus `autoCloseSeconds`, and restores scrolling on close.
  * Escape closes it at any time; the Continue button and a click on the backdrop close it once the
- * countdown has finished.
+ * countdown has finished. `onClose` runs once when it closes (by any route, including `close()` from a
+ * route change), so the caller can stop the creative. Returns null for a detached element.
  */
 export function buildInterstitial(
   slotElement: HTMLElement,
-  options: AdsClientConfig['interstitial'],
+  options: Pick<AdsClientConfig['interstitial'], 'autoCloseSeconds' | 'logoAlt' | 'logoUrl' | 'skipSeconds'>,
   win: Window = window,
+  onClose?: () => void,
 ): InterstitialHandle | null {
   const doc = win.document
+  if (!slotElement.isConnected) return null
   const wrapper = (slotElement.closest('.code-block') as HTMLElement | null) ?? slotElement
   if (wrapper.dataset.interstitialBuilt === 'true') return null
   wrapper.dataset.interstitialBuilt = 'true'
@@ -50,6 +53,7 @@ export function buildInterstitial(
     doc.removeEventListener('keydown', onKey)
     doc.body.style.overflow = previousOverflow
     doc.body.classList.remove('ads-interstitial-open')
+    onClose?.()
   }
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') close()

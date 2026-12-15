@@ -141,7 +141,7 @@ export async function CatchAll({ params, searchParams }: Args) {
           ...(isFrontPage ? { frontPage: { siteTitle: chrome.siteTitle } } : {}),
           hero: heroImage(page.hero),
           isDraft,
-          page: withAdsBody(page, ads),
+          page: withAdsBody(page, ads, { isDraft }),
         })}
       </AdsAround>
     </>

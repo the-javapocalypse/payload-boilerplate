@@ -1,6 +1,7 @@
 import type { CollectionConfig, Field } from 'payload'
 
 import { isAdmin } from '../access'
+import { validateSlotTypeName } from '../ads/validation'
 
 const sizesField = (name: string, label: string): Field => ({
   name,
@@ -31,7 +32,7 @@ export const AdSlotTypes: CollectionConfig = {
     delete: isAdmin,
   },
   fields: [
-    { name: 'name', type: 'text', required: true, unique: true, index: true, admin: { description: 'e.g. banner970x250' } },
+    { name: 'name', type: 'text', required: true, unique: true, index: true, validate: validateSlotTypeName, admin: { description: 'e.g. banner970x250. Letters, numbers, hyphens and underscores only.' } },
     {
       name: 'role',
       type: 'select',
