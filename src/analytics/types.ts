@@ -287,6 +287,51 @@ export interface TrafficLocations {
   cities: CityItem[]
 }
 
+export interface AdCreativeRef {
+  /** `ad-creatives` document id. */
+  id: string
+  /** Filled by the service from the CMS; providers return the id here. */
+  name: string
+  /** Filled by the service. */
+  adminUrl?: string
+  /** True when the CMS no longer has this creative (the name is then the id). */
+  deleted?: boolean
+}
+
+/** Counters shared by every ad row. Rates are 0..1, null when the denominator is 0. */
+export interface AdStats {
+  impressions: number
+  clicks: number
+  /** clicks / impressions. */
+  ctr: number | null
+  videoStarts: number
+  videoCompletions: number
+  /** videoCompletions / videoStarts. */
+  completionRate: number | null
+}
+
+export interface AdCreativeItem extends AdStats {
+  creative: AdCreativeRef
+  mediaType: 'image' | 'video'
+}
+
+export interface AdPlacementItem extends AdStats {
+  /** Placement id, `block:<blockId>`, `inread:<n>` or `interstitial`. */
+  placementKey: string
+  slotType: string
+  region: string
+}
+
+export interface AdPerformance {
+  totals: AdStats
+  /** Sorted by impressions, descending. */
+  creatives: AdCreativeItem[]
+  /** Sorted by impressions, descending. */
+  placements: AdPlacementItem[]
+  impressionSeries: SeriesPoint[]
+  clickSeries: SeriesPoint[]
+}
+
 // ---------- Providers ----------
 
 export interface ProviderStatus {
@@ -308,6 +353,7 @@ export interface WidgetDataMap {
   categories: PopularCategories
   interests: UserInterests
   locations: TrafficLocations
+  adPerformance: AdPerformance
 }
 
 export type WidgetKind = keyof WidgetDataMap
@@ -324,6 +370,7 @@ export const WIDGET_METHODS = {
   categories: 'getPopularCategories',
   interests: 'getUserInterests',
   locations: 'getTrafficLocations',
+  adPerformance: 'getAdPerformance',
 } as const satisfies Record<WidgetKind, string>
 
 export type QueryMethod = (typeof WIDGET_METHODS)[WidgetKind]
@@ -342,6 +389,7 @@ export interface AnalyticsQueryProvider {
   getPopularCategories(query: AnalyticsQuery): Promise<PopularCategories>
   getUserInterests(query: AnalyticsQuery): Promise<UserInterests>
   getTrafficLocations(query: AnalyticsQuery): Promise<TrafficLocations>
+  getAdPerformance(query: AnalyticsQuery): Promise<AdPerformance>
 }
 
 // ---------- Collection ----------

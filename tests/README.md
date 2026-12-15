@@ -6,7 +6,7 @@ Vitest 4 (node environment) for unit and int specs, Playwright for e2e. npm only
 | --- | --- | --- | --- |
 | unit | `tests/unit/` | `*.spec.ts(x)` | nothing (no DB) |
 | int | `tests/int/` | `*.int.spec.ts(x)` | MongoDB (throwaway `ooo-int-test` database, dropped in global setup) |
-| e2e | `tests/e2e/` | `*.e2e.spec.ts` | running dev server on :3000. Do not run casually. |
+| e2e | `tests/e2e/` | `*.e2e.spec.ts` | running dev server on :3000 (on a throwaway database, with `ANALYTICS_PROVIDER=demo` for the ads tracking test). Do not run casually. |
 | helpers | `tests/helpers/` | | shared by the above |
 
 Rules: never point int tests at your dev database (they use the throwaway `ooo-int-test` database on the same cluster as `INT_DATABASE_URL` or `DATABASE_URL`). Every test

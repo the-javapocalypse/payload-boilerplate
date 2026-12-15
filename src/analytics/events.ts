@@ -7,7 +7,10 @@ import type { TermRef, TrafficSource } from './types'
 
 export const EVENT_SCHEMA_VERSION = 1 as const
 
-export const EVENT_NAMES = ['page_viewed', 'article_viewed', 'article_engaged', 'article_scroll_depth'] as const
+export const AD_EVENT_NAMES = ['ad_impression', 'ad_click', 'ad_video_start', 'ad_video_complete'] as const
+export type AdEventName = (typeof AD_EVENT_NAMES)[number]
+
+export const EVENT_NAMES = ['page_viewed', 'article_viewed', 'article_engaged', 'article_scroll_depth', ...AD_EVENT_NAMES] as const
 export type EventName = (typeof EVENT_NAMES)[number]
 
 export const PAGE_TYPES = ['article', 'page', 'home', 'archive', 'search', 'other'] as const
@@ -80,7 +83,39 @@ export interface ArticleScrollDepthEvent extends BaseEvent {
   depth: 25 | 50 | 75 | 100
 }
 
-export type ClientEvent = PageViewedEvent | ArticleViewedEvent | ArticleEngagedEvent | ArticleScrollDepthEvent
+export const AD_REGIONS = ['top', 'sidebar', 'afterContent', 'stickyFooter', 'interstitial', 'inread', 'block'] as const
+export type AdRegion = (typeof AD_REGIONS)[number]
+
+export const AD_MEDIA_TYPES = ['image', 'video'] as const
+export type AdMediaType = (typeof AD_MEDIA_TYPES)[number]
+
+/** Custom (self-hosted) ad events. Public ids and enums only, no personal data. */
+interface AdBaseEvent extends BaseEvent {
+  /** `ad-creatives` document id. */
+  creativeId: string
+  /** Placement id, `block:<blockId>`, `inread:<n>` or `interstitial`. */
+  placementKey: string
+  /** Slot type name, e.g. banner300x250. */
+  slotType: string
+  region: AdRegion
+  mediaType: AdMediaType
+}
+
+export interface AdImpressionEvent extends AdBaseEvent {
+  name: 'ad_impression'
+}
+export interface AdClickEvent extends AdBaseEvent {
+  name: 'ad_click'
+}
+export interface AdVideoStartEvent extends AdBaseEvent {
+  name: 'ad_video_start'
+}
+export interface AdVideoCompleteEvent extends AdBaseEvent {
+  name: 'ad_video_complete'
+}
+export type AdEvent = AdImpressionEvent | AdClickEvent | AdVideoStartEvent | AdVideoCompleteEvent
+
+export type ClientEvent = PageViewedEvent | ArticleViewedEvent | ArticleEngagedEvent | ArticleScrollDepthEvent | AdEvent
 
 /** Server-side enrichment; never accepted from the client. */
 export interface EventEnrichment {
@@ -102,6 +137,8 @@ export const LIMITS = {
   /** Max events per request. */
   eventsPerBatch: 25,
   id: 64,
+  /** `block:<id>` / `inread:<n>` style keys. */
+  placementKey: 100,
   slug: 200,
   title: 300,
   path: 512,
@@ -129,6 +166,18 @@ function id(value: unknown): string | undefined {
   const raw = typeof value === 'number' && Number.isFinite(value) ? String(value) : value
   const clean = str(raw, LIMITS.id)
   return clean && ID_RE.test(clean) ? clean : undefined
+}
+
+/** Like `id`, but an over-long value is rejected instead of truncated (a cut-off id would point at nothing). */
+function exactId(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > LIMITS.id ? undefined : id(value)
+}
+
+/** `<id>`, `<word>:<id>` (`block:abc`, `inread:2`) or `interstitial`. */
+function placementKey(value: unknown): string | undefined {
+  if (typeof value === 'string' && value.length > LIMITS.placementKey) return undefined
+  const clean = str(value, LIMITS.placementKey)
+  return clean && /^[A-Za-z0-9_-]+(:[A-Za-z0-9_-]+)?$/.test(clean) ? clean : undefined
 }
 
 function slug(value: unknown): string | undefined {
@@ -255,6 +304,18 @@ export function sanitizeEvent(input: unknown, now: number = Date.now()): ClientE
       const depth = raw.depth
       if (!viewId || !articleId || (depth !== 25 && depth !== 50 && depth !== 75 && depth !== 100)) return null
       return { ...base, articleId, depth, name, viewId }
+    }
+    case 'ad_impression':
+    case 'ad_click':
+    case 'ad_video_start':
+    case 'ad_video_complete': {
+      const creativeId = exactId(raw.creativeId)
+      const key = placementKey(raw.placementKey)
+      const slotType = exactId(raw.slotType)
+      const region = oneOf(raw.region, AD_REGIONS)
+      const mediaType = oneOf(raw.mediaType, AD_MEDIA_TYPES)
+      if (!creativeId || !key || !slotType || !region || !mediaType) return null
+      return { ...base, creativeId, mediaType, name, placementKey: key, region, slotType }
     }
   }
 }

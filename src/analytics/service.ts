@@ -3,7 +3,7 @@
  * result envelope, caching, per-widget failure isolation and content enrichment (current titles, URLs).
  */
 import { isAdminOrEditorUser } from '../access'
-import { enrichRef, type ContentDirectory, type ContentRecord } from './content'
+import { adminCreativeUrl, enrichRef, type ContentDirectory, type ContentRecord, type CreativeRecord } from './content'
 import {
   AnalyticsProviderError,
   PARTIAL_KEY,
@@ -11,6 +11,7 @@ import {
   type AnalyticsError,
   type AnalyticsQuery,
   type AnalyticsQueryProvider,
+  type AdPerformance,
   type AnalyticsResult,
   type ProviderStatus,
   type ContentRef,
@@ -82,6 +83,19 @@ export function enrichData<T>(data: T, articles: ContentRecord[]): T {
   return walk(data) as T
 }
 
+/** Names (and admin links) of ad creatives from the CMS. Unknown ids were deleted: they keep the id as name. */
+export function enrichAdPerformance(data: AdPerformance, creatives: CreativeRecord[]): AdPerformance {
+  const byId = new Map(creatives.map((c) => [c.id, c]))
+  return {
+    ...data,
+    creatives: data.creatives.map((item) => {
+      const record = byId.get(item.creative.id)
+      if (!record) return { ...item, creative: { ...item.creative, deleted: true, name: item.creative.name || item.creative.id } }
+      return { ...item, creative: { adminUrl: adminCreativeUrl(record.id), id: record.id, name: record.name } }
+    }),
+  }
+}
+
 export function createAnalyticsService(options: AnalyticsServiceOptions): AnalyticsService {
   const { provider } = options
   const cache = options.cache ?? noCache
@@ -126,7 +140,14 @@ export function createAnalyticsService(options: AnalyticsServiceOptions): Analyt
         const { [PARTIAL_KEY]: _ignored, ...rest } = data as Record<string, unknown>
         data = rest as unknown as Data
       }
-      if (options.content) {
+      if (options.content && kind === 'adPerformance') {
+        try {
+          const creatives = await options.content.listCreatives?.()
+          if (creatives) data = enrichAdPerformance(data as AdPerformance, creatives) as unknown as Data
+        } catch {
+          // Cosmetic: ids stay as names.
+        }
+      } else if (options.content) {
         try {
           data = enrichData(data, await options.content.listArticles())
         } catch {

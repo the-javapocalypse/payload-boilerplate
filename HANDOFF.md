@@ -17,6 +17,11 @@ The project moved from SQLite plus versioned migrations to MongoDB. The sections
 - CI and `docker-compose.yml` run a `mongo:7` service. SQLite is not supported.
 - Existing SQLite data is not carried over automatically; reseed or re-enter content.
 
+## Custom ads and S3 uploads (2026-12)
+
+- Custom ads (own images/videos as an alternative to Google) are documented in [docs/ads.md](docs/ads.md) and [docs/analytics.md](docs/analytics.md); the build plan is [docs/custom-ads-plan.md](docs/custom-ads-plan.md).
+- `s3Storage` uses `clientUploads: true`: with `S3_BUCKET` set, the admin uploads files straight from the browser to the bucket with a presigned URL (Vercel caps request bodies at 4.5 MB, ad videos go up to 50 MB). **The bucket needs a CORS rule allowing `PUT` from every site origin (with `ETag` exposed)**, or uploads fail in the browser with a CORS error. Exact rule: [docs/operations.md](docs/operations.md). Local disk uploads (no `S3_BUCKET`) are unaffected. How it is checked (3.94.2, see operations.md): the signing endpoint refuses a declared size over `upload.limits.fileSize` or an invalid MIME type (and SVG/XML) before signing, signs `content-length`, and Payload re-downloads the object when the form is saved (to a temp file, so the time and transfer matter on Vercel for 50 MB videos, not memory) and checks it against the Media `mimeTypes` list. **Rejected or abandoned uploads stay in the bucket**: plan an S3 lifecycle rule or cleanup for orphaned objects. Media files carry `Cache-Control: public, max-age=86400, stale-while-revalidate=604800` (`upload.modifyResponseHeaders`).
+
 ## What this session did (history, SQLite era)
 
 The goal was to turn a single blog into a reusable boilerplate that feels like WordPress to editors, with in-repo plug-and-play themes, staying on SQLite (superseded, see above). Work was planned by Opus and implemented by Sonnet subagents, one package at a time, each verified before the next.

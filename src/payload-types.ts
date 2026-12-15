@@ -80,6 +80,7 @@ export interface Config {
     menus: Menu;
     'ad-slot-types': AdSlotType;
     'ad-placements': AdPlacement;
+    'ad-creatives': AdCreative;
     users: User;
     redirects: Redirect;
     'payload-kv': PayloadKv;
@@ -108,6 +109,7 @@ export interface Config {
     menus: MenusSelect<false> | MenusSelect<true>;
     'ad-slot-types': AdSlotTypesSelect<false> | AdSlotTypesSelect<true>;
     'ad-placements': AdPlacementsSelect<false> | AdPlacementsSelect<true>;
+    'ad-creatives': AdCreativesSelect<false> | AdCreativesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -313,6 +315,14 @@ export interface Post {
              */
             slotType: string | AdSlotType;
             /**
+             * Google serves this position from Ad Manager. Custom shows your own uploaded images or videos (Ads > Custom ads).
+             */
+            source?: ('google' | 'custom') | null;
+            /**
+             * One of these is picked per page view by weight, among those live at that moment. Only ads made for this format are listed.
+             */
+            creatives?: (string | AdCreative)[] | null;
+            /**
              * Optional unique id (DOM id becomes ad-slot-<id>). Leave empty to generate one. Letters, numbers, hyphens and underscores only; must not start with "inread" or "b-" (reserved).
              */
             slotIndex?: string | null;
@@ -379,7 +389,7 @@ export interface Post {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Images and files you can use in posts and pages.
+ * Images and videos you can use in posts, pages and custom ads. Uploads can be up to 50 MB (MP4 and WebM for video).
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
@@ -650,6 +660,63 @@ export interface AdSlotType {
   minHeight?: number | null;
   mobileMinWidth?: number | null;
   mobileMinHeight?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Your own image or video ads. Choose where they appear on each ad placement, ad slot block, in-article ads or interstitial.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ad-creatives".
+ */
+export interface AdCreative {
+  id: string;
+  /**
+   * Internal name, also shown in ad reports.
+   */
+  name: string;
+  enabled?: boolean | null;
+  /**
+   * JPEG, PNG, WebP, GIF or AVIF image, or an MP4 or WebM video (up to 50 MB). Videos play muted and loop, and can be paused.
+   */
+  media: string | Media;
+  /**
+   * Optional. Used on screens narrower than 992px; otherwise the main file is used.
+   */
+  mobileMedia?: (string | null) | Media;
+  /**
+   * Shown before a video plays. Required when the ad is a video.
+   */
+  poster?: (string | null) | Media;
+  /**
+   * Where a click goes. Must start with http:// or https://.
+   */
+  clickUrl: string;
+  openInNewTab?: boolean | null;
+  /**
+   * Describes the ad for screen readers. Falls back to the media alt text.
+   */
+  altText?: string | null;
+  /**
+   * Small text above the ad, for example "Sponsored by Acme".
+   */
+  label?: string | null;
+  /**
+   * Optional. Not shown before this time. Its data may reach the page up to 10 minutes earlier, but nothing is displayed until the start.
+   */
+  startAt?: string | null;
+  /**
+   * Optional. Not shown from this time on.
+   */
+  endAt?: string | null;
+  /**
+   * Relative share when several custom ads are live (1 to 100). A weight of 3 shows three times as often as 1.
+   */
+  weight?: number | null;
+  /**
+   * The ad formats this file is made for, for example banner300x250. Positions only offer ads that fit.
+   */
+  slotTypes: (string | AdSlotType)[];
   updatedAt: string;
   createdAt: string;
 }
@@ -1008,6 +1075,14 @@ export interface Preset {
          */
         slotType: string | AdSlotType;
         /**
+         * Google serves this position from Ad Manager. Custom shows your own uploaded images or videos (Ads > Custom ads).
+         */
+        source?: ('google' | 'custom') | null;
+        /**
+         * One of these is picked per page view by weight, among those live at that moment. Only ads made for this format are listed.
+         */
+        creatives?: (string | AdCreative)[] | null;
+        /**
          * Optional unique id (DOM id becomes ad-slot-<id>). Leave empty to generate one. Letters, numbers, hyphens and underscores only; must not start with "inread" or "b-" (reserved).
          */
         slotIndex?: string | null;
@@ -1319,6 +1394,14 @@ export interface Page {
              */
             slotType: string | AdSlotType;
             /**
+             * Google serves this position from Ad Manager. Custom shows your own uploaded images or videos (Ads > Custom ads).
+             */
+            source?: ('google' | 'custom') | null;
+            /**
+             * One of these is picked per page view by weight, among those live at that moment. Only ads made for this format are listed.
+             */
+            creatives?: (string | AdCreative)[] | null;
+            /**
              * Optional unique id (DOM id becomes ad-slot-<id>). Leave empty to generate one. Letters, numbers, hyphens and underscores only; must not start with "inread" or "b-" (reserved).
              */
             slotIndex?: string | null;
@@ -1520,6 +1603,14 @@ export interface AdPlacement {
   title: string;
   enabled?: boolean | null;
   slotType: string | AdSlotType;
+  /**
+   * Google serves this position from Ad Manager. Custom shows your own uploaded images or videos (Ads > Custom ads).
+   */
+  source?: ('google' | 'custom') | null;
+  /**
+   * One of these is picked per page view by weight, among those live at that moment. Only ads made for this format are listed.
+   */
+  creatives?: (string | AdCreative)[] | null;
   /**
    * Unique id. The slot DOM id becomes ad-slot-<index>. Letters, numbers, hyphens and underscores only; must not start with "inread" or "b-" (reserved for automatic slots).
    */
@@ -1736,6 +1827,10 @@ export interface PayloadLockedDocument {
         value: string | AdPlacement;
       } | null)
     | ({
+        relationTo: 'ad-creatives';
+        value: string | AdCreative;
+      } | null)
+    | ({
         relationTo: 'users';
         value: string | User;
       } | null)
@@ -1914,6 +2009,8 @@ export interface PostsSelect<T extends boolean = true> {
           | T
           | {
               slotType?: T;
+              source?: T;
+              creatives?: T;
               slotIndex?: T;
               id?: T;
               blockName?: T;
@@ -2222,6 +2319,8 @@ export interface PresetsSelect<T extends boolean = true> {
           | T
           | {
               slotType?: T;
+              source?: T;
+              creatives?: T;
               slotIndex?: T;
               id?: T;
               blockName?: T;
@@ -2511,6 +2610,8 @@ export interface PagesSelect<T extends boolean = true> {
           | T
           | {
               slotType?: T;
+              source?: T;
+              creatives?: T;
               slotIndex?: T;
               id?: T;
               blockName?: T;
@@ -2776,6 +2877,8 @@ export interface AdPlacementsSelect<T extends boolean = true> {
   title?: T;
   enabled?: T;
   slotType?: T;
+  source?: T;
+  creatives?: T;
   slotIndex?: T;
   region?: T;
   pageTypes?: T;
@@ -2784,6 +2887,27 @@ export interface AdPlacementsSelect<T extends boolean = true> {
   categoriesInclude?: T;
   categoriesExclude?: T;
   wrapperStyle?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ad-creatives_select".
+ */
+export interface AdCreativesSelect<T extends boolean = true> {
+  name?: T;
+  enabled?: T;
+  media?: T;
+  mobileMedia?: T;
+  poster?: T;
+  clickUrl?: T;
+  openInNewTab?: T;
+  altText?: T;
+  label?: T;
+  startAt?: T;
+  endAt?: T;
+  weight?: T;
+  slotTypes?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3320,7 +3444,7 @@ export interface AppearanceSetting {
   createdAt?: string | null;
 }
 /**
- * Google Ad Manager (GPT) configuration. Nothing is output on the site until ads are enabled and a GPT path is set.
+ * Ad configuration. Nothing is output on the site until ads are enabled. Google Ad Manager (GPT) positions also need the GPT path; custom ads (Ads > Custom ads) do not.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ad-settings".
@@ -3328,11 +3452,11 @@ export interface AppearanceSetting {
 export interface AdSetting {
   id: string;
   /**
-   * Master switch. When off, or when the GPT path is empty, no gpt.js and no ad markup is output.
+   * Master switch. Ads are on when this is checked. Google positions also need the GPT ad unit path below; custom ads do not. When off, no ad markup and no gpt.js is output.
    */
   enabled?: boolean | null;
   /**
-   * Network code and ad unit without a leading slash, e.g. 21817151130/esquire_en.
+   * Needed only for Google Ad Manager positions (without it they show nothing; custom ads still work). Network code and ad unit without a leading slash, e.g. 21817151130/esquire_en.
    */
   gptPath?: string | null;
   enableSingleRequest?: boolean | null;
@@ -3356,8 +3480,24 @@ export interface AdSetting {
     positions?: string | null;
     countBlockTypes?: ('paragraph' | 'list' | 'quote' | 'image' | 'pullQuote' | 'gallery')[] | null;
     sticky?: boolean | null;
+    /**
+     * Google serves this position from Ad Manager. Custom shows your own uploaded images or videos (Ads > Custom ads).
+     */
+    source?: ('google' | 'custom') | null;
+    /**
+     * One of these is picked per page view by weight, among those live at that moment. Only ads made for this format are listed.
+     */
+    creatives?: (string | AdCreative)[] | null;
   };
   interstitial?: {
+    /**
+     * Google serves this position from Ad Manager. Custom shows your own uploaded images or videos (Ads > Custom ads).
+     */
+    source?: ('google' | 'custom') | null;
+    /**
+     * One of these is picked per page view by weight, among those live at that moment. Only ads made for this format are listed.
+     */
+    creatives?: (string | AdCreative)[] | null;
     logo?: (string | null) | Media;
     logoAlt?: string | null;
     headerBackground?: string | null;
@@ -3605,10 +3745,14 @@ export interface AdSettingsSelect<T extends boolean = true> {
         positions?: T;
         countBlockTypes?: T;
         sticky?: T;
+        source?: T;
+        creatives?: T;
       };
   interstitial?:
     | T
     | {
+        source?: T;
+        creatives?: T;
         logo?: T;
         logoAlt?: T;
         headerBackground?: T;

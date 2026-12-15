@@ -15,6 +15,7 @@ import { pageTemplateOptions } from '../themes/manifests'
 import { generatePagePreviewPath } from '../utilities/generatePreviewPath'
 import { redirectOnPathChange } from '../utilities/slugRedirects'
 import { fillSlugFromTitle, pagePathFromDoc, pageSlugProblem } from '../utilities/pages'
+import { imageOnly } from '../utilities/mediaFilters'
 
 function previewPathFor(doc: { id?: unknown } | null | undefined): string {
   const id = typeof doc?.id === 'number' || typeof doc?.id === 'string' ? doc.id : null
@@ -98,6 +99,7 @@ export const Pages: CollectionConfig = {
       label: 'Hero image',
       type: 'upload',
       relationTo: 'media',
+      filterOptions: imageOnly,
       admin: {
         position: 'sidebar',
       },

@@ -9,6 +9,7 @@ import {
   OverviewTiles,
   WidgetCard,
   isEmpty,
+  renderAdPerformance,
   renderCategories,
   renderEngagement,
   renderInterests,
@@ -220,6 +221,16 @@ export function AnalyticsPanel({
           render={renderLocations}
           result={results.locations}
           title="Traffic locations"
+        />
+        <WidgetCard
+          className="ooo-an-card--wide"
+          emptyText="No custom ads yet"
+          hint="Impressions, clicks and video plays of your own ads"
+          id="ads"
+          isEmpty={isEmpty.adPerformance}
+          render={renderAdPerformance}
+          result={results.adPerformance}
+          title="Ads"
         />
       </div>
       {provider.status.configured ? (

@@ -13,6 +13,7 @@ export const NOT_CONFIGURED_REASON = 'ANALYTICS_PROVIDER is not set, so visitors
 export function createNoopProvider(reason = NOT_CONFIGURED_REASON): AnalyticsProvider {
   const empty = <K extends Parameters<typeof emptyData>[0]>(kind: K) => async (query: AnalyticsQuery) => emptyData(kind, query)
   const query: AnalyticsQueryProvider = {
+    getAdPerformance: empty('adPerformance'),
     getEngagement: empty('engagement'),
     getJourneys: empty('journeys'),
     getOverview: empty('overview'),

@@ -1,3 +1,5 @@
+import { deflateSync } from 'node:zlib'
+
 import { expect, test as base, type APIRequestContext, type Page } from '@playwright/test'
 
 import { authedRequest } from '../helpers/session'
@@ -472,5 +474,398 @@ test.describe('Ads (stubbed GPT)', () => {
       const on = await api.post('/api/globals/ad-settings', { data: { enabled: true, gptPath: GPT_PATH } })
       expect(on.ok()).toBe(true)
     }
+  })
+})
+
+// ---------------------------------------------------------------------------------------------
+// Custom ads (own images and videos). Same stubbed-GPT page fixture; analytics is intercepted in the
+// browser (the collector drops headless browsers as bots, so the server never sees these events).
+// ---------------------------------------------------------------------------------------------
+
+// 64x64, 1 s, VP8 WebM (about 800 bytes), generated with ffmpeg.
+const WEBM = Buffer.from(
+  'GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAALuEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEyTbuMU6uEHFO7a1OsggLY7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjMuMS4xMDFXQYxMYXZmNjMuMS4xMDFEiYhAj0AAAAAAABZUrmvXrgEAAAAAAABO14EBc8WIeUWPV0ZRqS+cgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QF9eEA4JCwgUC6gUCagQJVsIRVuYEBVe6BAOwBAAAAAAAAAgAAElTDZ/pzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYzLjEuMTAxc3PVY8CLY8WIeUWPV0ZRqS9nyKBFo4dFTkNPREVSRIeTTGF2YzYzLjEuMTAxIGxpYnZweGfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDEuMDAwMDAwMDAwAB9DtnVBIeeBAKPEgQAAgNADAJ0BKkAAQAAARwiFhYiFhIgCAgJ1qgP4A/oCBxpGRgFwx0hLxAD+/W7z/+OZNzDE/45t//FhPA4oyP/xUQCjloEAZADRAQABEBAAGAAYWC/0AAiOgACjloEAyADRAQABEBAAGAAYWC/0AAiOgACjloEBLADRAQABEBAAGAAYWC/0AAiOgACjloEBkADRAQABEBAAGAAYWC/0AAiOgACjloEB9ADRAQABEBAAGAAYWC/0AAiOgACjloECWADRAQABEBAAGAAYWC/0AAiOgACjloECvADRAQABEBAUYABhYL/QACI6AACjloEDIADRAQABEBAAGAAYWC/0AAiOgACjloEDhADRAQABEBAAGAAYWC/0AAiOgAAcU7trkbuPs4EAt4r3gQHxggGx8IED',
+  'base64',
+)
+
+const crcTable = Array.from({ length: 256 }, (_, n) => {
+  let c = n
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+  return c >>> 0
+})
+function crc32(buffer: Buffer): number {
+  let c = 0xffffffff
+  for (const byte of buffer) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8)
+  return (c ^ 0xffffffff) >>> 0
+}
+function chunk(type: string, data: Buffer): Buffer {
+  const length = Buffer.alloc(4)
+  length.writeUInt32BE(data.length)
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data])
+  const crc = Buffer.alloc(4)
+  crc.writeUInt32BE(crc32(body))
+  return Buffer.concat([length, body, crc])
+}
+/** A solid-colour PNG of the given size. */
+function solidPng(width: number, height: number, [r, g, b]: [number, number, number]): Buffer {
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
+  header[8] = 8
+  header[9] = 2
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3)])
+  for (let x = 0; x < width; x++) {
+    row[1 + x * 3] = r
+    row[2 + x * 3] = g
+    row[3 + x * 3] = b
+  }
+  const raw = Buffer.concat(Array.from({ length: height }, () => row))
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ])
+}
+
+type AdEvent = {
+  creativeId?: string
+  mediaType?: string
+  name?: string
+  placementKey?: string
+  region?: string
+  slotType?: string
+}
+
+const CUSTOM_PAGE = 'e2e-custom-page'
+const CUSTOM_POST = 'e2e-custom-post'
+const LANDING = (name: string) => `https://advertiser.example/${name}`
+
+test.describe('Custom ads (stubbed GPT)', () => {
+  test.describe.configure({ mode: 'serial' })
+
+  let api: APIRequestContext
+  let previousSettings: Record<string, unknown> = {}
+  const created: Created[] = []
+  const placementIds: Record<string, string> = {}
+  const creativeIds: Record<string, string> = {}
+  const mediaUrls: Record<string, string> = {}
+
+  async function make(collection: string, data: Record<string, unknown>): Promise<{ doc: Record<string, unknown>; id: string }> {
+    const res = await api.post(`/api/${collection}`, { data })
+    expect(res.ok(), `${collection} create: ${await res.text()}`).toBe(true)
+    const doc = ((await res.json()) as { doc: Record<string, unknown> }).doc
+    const id = String(doc.id)
+    created.push({ collection, id })
+    return { doc, id }
+  }
+
+  async function upload(name: string, file: Buffer, mimeType: string): Promise<{ id: string; url: string }> {
+    const res = await api.post('/api/media', {
+      multipart: { _payload: JSON.stringify({ alt: `E2E custom ${name}` }), file: { buffer: file, mimeType, name } },
+    })
+    expect(res.ok(), `media upload ${name}: ${await res.text()}`).toBe(true)
+    const doc = ((await res.json()) as { doc: { id: string; url: string } }).doc
+    created.push({ collection: 'media', id: String(doc.id) })
+    return { id: String(doc.id), url: doc.url }
+  }
+
+  /** Records and swallows every collector request, so no event reaches the server. */
+  async function captureEvents(page: Page): Promise<AdEvent[]> {
+    const events: AdEvent[] = []
+    // Playwright does not reliably intercept navigator.sendBeacon (the tracker beacons ad_click), and
+    // Chromium hides Blob bodies from route interception. Resend beacons through fetch with a text body,
+    // so the route below sees every batch; the app itself still calls sendBeacon.
+    await page.addInitScript(() => {
+      navigator.sendBeacon = (url: string | URL, data?: BodyInit | null) => {
+        const send = (body: string) => void fetch(url, { body, keepalive: true, method: 'POST' }).catch(() => undefined)
+        if (data instanceof Blob) void data.text().then(send)
+        else send(typeof data === 'string' ? data : '')
+        return true
+      }
+    })
+    await page.route('**/next/events', async (route) => {
+      try {
+        const body = JSON.parse(route.request().postData() ?? '{}') as { events?: AdEvent[] }
+        events.push(...(body.events ?? []))
+      } catch {
+        // not JSON: ignore
+      }
+      await route.fulfill({ status: 204 })
+    })
+    return events
+  }
+  const named = (events: AdEvent[], name: string, creativeId: string) =>
+    events.filter((event) => event.name === name && event.creativeId === creativeId)
+
+  /** Makes `Math.random()` return a constant, so the weighted pick is known. */
+  // Not an exact constant: React builds its internal property keys from Math.random(), and identical keys
+  // let one React DOM copy on the page skip attaching its event listeners. A tiny growing offset keeps the
+  // keys unique while every value stays (well within weight boundaries) at the seed.
+  const seedRandom = (page: Page, value: number) =>
+    page.addInitScript((v) => {
+      let n = 0
+      Math.random = () => v + (n++ % 100_000) * 1e-9
+    }, value)
+
+  test.beforeAll(async () => {
+    test.setTimeout(180_000)
+    api = await authedRequest()
+    const current = (await (await api.get('/api/globals/ad-settings?depth=0')).json()) as Record<string, unknown>
+    previousSettings = { enabled: Boolean(current.enabled), gptPath: current.gptPath ?? '', inread: current.inread, interstitial: current.interstitial }
+
+    // Leftovers of a crashed run.
+    for (const [collection, field] of [['ad-placements', 'title'], ['ad-creatives', 'name']] as const) {
+      const found = (await (await api.get(`/api/${collection}?where[${field}][like]=E2E custom&limit=100&depth=0`)).json()) as { docs: { id: string }[] }
+      for (const doc of found.docs) await api.delete(`/api/${collection}/${doc.id}`)
+    }
+    const oldMedia = (await (await api.get('/api/media?where[alt][like]=E2E custom&limit=100&depth=0')).json()) as { docs: { id: string }[] }
+    for (const doc of oldMedia.docs) await api.delete(`/api/media/${doc.id}`)
+
+    const types = (await (await api.get('/api/ad-slot-types?limit=0&depth=0')).json()) as { docs: { id: string; name: string }[] }
+    const type = (name: string) => types.docs.find((doc) => doc.name === name)!.id
+    const fits = [type('banner300x250'), type('banner320x50'), type('banner750x450'), type('inread1'), type('banner970x250')]
+
+    const image = await upload('image.png', solidPng(300, 250, [30, 90, 200]), 'image/png')
+    const poster = await upload('poster.png', solidPng(300, 250, [200, 90, 30]), 'image/png')
+    const video = await upload('video.webm', WEBM, 'video/webm')
+    mediaUrls.image = image.url
+
+    const creative = async (key: string, extra: Record<string, unknown>) => {
+      creativeIds[key] = (
+        await make('ad-creatives', {
+          clickUrl: LANDING(key),
+          media: image.id,
+          name: `E2E custom ${key}`,
+          slotTypes: fits,
+          ...extra,
+        })
+      ).id
+    }
+    await creative('image', { altText: 'E2E image ad', weight: 1 })
+    await creative('video', { altText: 'E2E video ad', media: video.id, poster: poster.id, weight: 3 })
+    await creative('ended', { endAt: '2020-01-01T00:00:00.000Z', weight: 100 })
+    await creative('future', { startAt: '2099-01-01T00:00:00.000Z', weight: 100 })
+    await creative('same-tab', { openInNewTab: false })
+
+    const placement = async (key: string, data: Record<string, unknown>) => {
+      placementIds[key] = (
+        await make('ad-placements', {
+          creatives: [],
+          devices: 'all',
+          pageTypes: ['post'],
+          slotIndex: `e2e-${key}`,
+          source: 'custom',
+          title: `E2E custom ${key}`,
+          ...data,
+        })
+      ).id
+    }
+    await placement('top', { creatives: [creativeIds.image], region: 'top', slotType: type('banner300x250') })
+    await placement('side', {
+      creatives: [creativeIds.image, creativeIds.video, creativeIds.ended, creativeIds.future],
+      region: 'sidebar',
+      slotType: type('banner300x250'),
+    })
+    // The seeded Google interstitial skips page type "page", so this one is the only overlay there.
+    await placement('inter', { creatives: [creativeIds.image], pageTypes: ['page'], region: 'interstitial', slotType: type('banner750x450') })
+    await placement('sticky', { creatives: [creativeIds['same-tab']], devices: 'mobile', pageTypes: ['page'], region: 'sticky-footer', slotType: type('banner320x50') })
+
+    const set = await api.post('/api/globals/ad-settings', {
+      data: {
+        enabled: true,
+        gptPath: GPT_PATH,
+        inread: { ...((current.inread as object) ?? {}), creatives: [creativeIds.image], source: 'custom' },
+        interstitial: { ...((current.interstitial as object) ?? {}), autoCloseSeconds: 60, skipSeconds: 1 },
+      },
+    })
+    expect(set.ok(), await set.text()).toBe(true)
+
+    await make('posts', { _status: 'published', layout: [textBlock('Custom A', 10), textBlock('Custom B', 10)], slug: CUSTOM_POST, title: 'E2E custom ads post' })
+    await make('pages', { _status: 'published', layout: [textBlock('Custom page', 4)], slug: CUSTOM_PAGE, title: 'E2E custom ads page' })
+  })
+
+  test.afterAll(async () => {
+    test.setTimeout(90_000)
+    for (const item of [...created].reverse()) {
+      const query = item.collection === 'posts' || item.collection === 'pages' ? '?trash=true' : ''
+      await api.delete(`/api/${item.collection}/${item.id}${query}`).catch(() => undefined)
+    }
+    await api.post('/api/globals/ad-settings', { data: previousSettings }).catch(() => undefined)
+    await api.dispose()
+  })
+
+  test.describe('desktop 1440px', () => {
+    test.use({ viewport: { height: 900, width: 1440 } })
+
+    test('renders the image in the top slot with the link attributes', async ({ page }) => {
+      await seedRandom(page, 0.1)
+      await page.goto(`/posts/${CUSTOM_POST}`)
+      const top = page.locator('#ad-slot-e2e-top')
+      await expect(top).toHaveAttribute('data-state', 'ready')
+      await expect(top.locator('.customAd-label')).toHaveText('Advertisement')
+      const link = top.locator('a.customAd-link')
+      await expect(link).toHaveAttribute('href', LANDING('image'))
+      await expect(link).toHaveAttribute('rel', 'sponsored noopener')
+      await expect(link).toHaveAttribute('target', '_blank')
+      const img = link.locator('img')
+      await expect(img).toBeVisible()
+      await expect(img).toHaveAttribute('alt', 'E2E image ad')
+      expect(await img.getAttribute('src')).toContain(mediaUrls.image.split('/').pop()!.replace(/\.png$/, ''))
+      expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
+      // Custom positions are never Google slots.
+      expect(await page.locator('#ad-slot-e2e-top.googleAds').count()).toBe(0)
+    })
+
+    test('in-article slots show the custom creative', async ({ page }) => {
+      await seedRandom(page, 0.1)
+      await page.goto(`/posts/${CUSTOM_POST}`)
+      const inread = page.locator('.ps-rl > .customAd')
+      await expect(inread.first()).toHaveAttribute('data-state', 'ready')
+      expect(await inread.count()).toBeGreaterThan(0)
+      await expect(inread.first().locator('a')).toHaveAttribute('href', LANDING('image'))
+    })
+
+    test('the weighted pick follows Math.random; ended and not yet started ads never show', async ({ page }) => {
+      // Live pool in the sidebar: image (weight 1) and video (weight 3); ended and future weigh 100 each but are not live.
+      const expectations: Array<[number, string]> = [[0, 'image'], [0.2, 'image'], [0.26, 'video'], [0.5, 'video'], [0.999, 'video']]
+      for (const [value, expected] of expectations) {
+        const fresh = await page.context().newPage()
+        await seedRandom(fresh, value)
+        await fresh.goto(`/posts/${CUSTOM_POST}`)
+        const side = fresh.locator('#ad-slot-e2e-side')
+        await expect(side).toHaveAttribute('data-state', 'ready')
+        await expect(side.locator('a.customAd-link')).toHaveAttribute('href', LANDING(expected))
+        const hrefs = await fresh.locator('.customAd a').evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href))
+        expect(hrefs.some((href) => href.endsWith('/ended') || href.endsWith('/future'))).toBe(false)
+        await fresh.close()
+      }
+    })
+
+    test('the video renders with a poster and plays muted', async ({ page }) => {
+      await seedRandom(page, 0.9)
+      await page.goto(`/posts/${CUSTOM_POST}`)
+      const side = page.locator('#ad-slot-e2e-side')
+      await expect(side).toHaveAttribute('data-state', 'ready')
+      const video = side.locator('video')
+      await expect(video).toHaveAttribute('poster', /.+/)
+      await expect(video).toHaveJSProperty('muted', true)
+      await expect(video).toHaveAttribute('loop', '')
+      await expect(video.locator('source')).toHaveAttribute('type', 'video/webm')
+      await side.scrollIntoViewIfNeeded()
+      await expect.poll(() => video.evaluate((el: HTMLVideoElement) => !el.paused), { timeout: 15_000 }).toBe(true)
+    })
+
+    test('sends ad_impression, ad_video_start and ad_click with the right fields', async ({ page }) => {
+      const events = await captureEvents(page)
+      await seedRandom(page, 0.9)
+      await page.goto(`/posts/${CUSTOM_POST}`)
+      const side = page.locator('#ad-slot-e2e-side')
+      await expect(side.locator('video')).toBeVisible()
+      await side.scrollIntoViewIfNeeded()
+      // The sidebar rail may be taller than the viewport: put the video in the middle of the screen.
+      await side.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+
+      // The tracker only runs when the app has an analytics provider (CI sets ANALYTICS_PROVIDER=demo).
+      await expect
+        .poll(() => events.some((event) => event.name === 'page_viewed'), {
+          message: 'No analytics events: run the app with ANALYTICS_PROVIDER=demo (or another provider)',
+          timeout: 15_000,
+        })
+        .toBe(true)
+      await expect.poll(() => named(events, 'ad_impression', creativeIds.video).length, { timeout: 20_000 }).toBe(1)
+      await expect.poll(() => named(events, 'ad_video_start', creativeIds.video).length, { timeout: 20_000 }).toBe(1)
+      expect(named(events, 'ad_impression', creativeIds.video)[0]).toMatchObject({
+        mediaType: 'video',
+        placementKey: placementIds.side,
+        region: 'sidebar',
+        slotType: 'banner300x250',
+      })
+      expect(named(events, 'ad_video_start', creativeIds.video)[0]).toMatchObject({ mediaType: 'video', region: 'sidebar' })
+      // The image in the top slot is also counted, once.
+      await expect.poll(() => named(events, 'ad_impression', creativeIds.image).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(1)
+
+      const popup = page.waitForEvent('popup').catch(() => null)
+      // The 64x64 test video is small enough for the corner unmute button to cover its centre: click the top-left.
+      await side.locator('a.customAd-link').click({ position: { x: 4, y: 4 } })
+      await expect.poll(() => named(events, 'ad_click', creativeIds.video).length, { timeout: 10_000 }).toBe(1)
+      expect(named(events, 'ad_click', creativeIds.video)[0]).toMatchObject({
+        mediaType: 'video',
+        placementKey: placementIds.side,
+        region: 'sidebar',
+        slotType: 'banner300x250',
+      })
+      await (await popup)?.close()
+      // Only one impression and one video start per page view, however long it plays.
+      expect(named(events, 'ad_impression', creativeIds.video)).toHaveLength(1)
+      expect(named(events, 'ad_video_start', creativeIds.video)).toHaveLength(1)
+    })
+
+    test('a custom interstitial takes focus, traps Tab, and Escape closes it and gives focus back', async ({ page }) => {
+      const events = await captureEvents(page)
+      await seedRandom(page, 0.1)
+      await page.goto(`/${CUSTOM_PAGE}`)
+      const overlay = page.locator('.code-block.ads-role-interstitial.ads-source-custom')
+      await expect(overlay).toHaveClass(/active/, { timeout: 15_000 })
+      await expect(overlay).toHaveAttribute('role', 'dialog')
+      expect(await overlay.boundingBox()).toMatchObject({ height: 900, width: 1440, x: 0, y: 0 })
+      await expect(overlay.locator('img')).toBeVisible()
+      await expect.poll(() => named(events, 'ad_impression', creativeIds.image).filter((e) => e.region === 'interstitial').length).toBe(1)
+
+      // Focus is in the dialog (the dialog itself, then the Continue control once the 1 s countdown ends).
+      const continueButton = overlay.locator('.ads-interstitial-continue')
+      await expect(continueButton).toBeVisible({ timeout: 10_000 })
+      await expect(continueButton).toBeFocused()
+      for (let i = 0; i < 4; i++) {
+        await page.keyboard.press('Tab')
+        expect(await page.evaluate(() => Boolean(document.activeElement?.closest('.ads-role-interstitial')))).toBe(true)
+      }
+      await page.keyboard.press('Shift+Tab')
+      expect(await page.evaluate(() => Boolean(document.activeElement?.closest('.ads-role-interstitial')))).toBe(true)
+
+      await page.keyboard.press('Escape')
+      await expect(overlay).not.toHaveClass(/active/)
+      expect(await page.evaluate(() => Boolean(document.activeElement?.closest('.ads-role-interstitial')))).toBe(false)
+    })
+
+    test('a custom interstitial closes with the Continue button', async ({ page }) => {
+      await page.goto(`/${CUSTOM_PAGE}`)
+      const overlay = page.locator('.code-block.ads-role-interstitial.ads-source-custom')
+      await expect(overlay).toHaveClass(/active/, { timeout: 15_000 })
+      await overlay.locator('.ads-interstitial-continue').click({ timeout: 10_000 })
+      await expect(overlay).not.toHaveClass(/active/)
+    })
+  })
+
+  test.describe('mobile 390px', () => {
+    test.use({ viewport: { height: 844, width: 390 } })
+
+    test('the sticky footer shows a custom ad and sticks to the bottom', async ({ page }) => {
+      await page.goto(`/${CUSTOM_PAGE}`)
+      // Close the interstitial first, it covers the page.
+      const overlay = page.locator('.code-block.ads-role-interstitial.ads-source-custom')
+      await expect(overlay).toHaveClass(/active/, { timeout: 15_000 })
+      await page.keyboard.press('Escape')
+      await expect(overlay).not.toHaveClass(/active/)
+
+      const sticky = page.locator('.ads-region-sticky-footer')
+      const link = sticky.locator('.customAd a.customAd-link')
+      await expect(link).toBeVisible({ timeout: 10_000 })
+      await expect(link).toHaveAttribute('href', LANDING('same-tab'))
+      expect(await link.getAttribute('target')).toBeNull()
+      await expect(sticky).toHaveCSS('opacity', '1')
+      const box = await sticky.boundingBox()
+      expect(box).not.toBeNull()
+      expect(Math.round(box!.y + box!.height)).toBeLessThanOrEqual(844)
+      expect(Math.round(box!.y + box!.height)).toBeGreaterThan(800)
+    })
+
+    test('uses the mobile layout for custom slots on a post', async ({ page }) => {
+      await page.goto(`/posts/${CUSTOM_POST}`)
+      const top = page.locator('#ad-slot-e2e-top')
+      await expect(top).toHaveAttribute('data-state', 'ready')
+      const box = await top.boundingBox()
+      expect(box!.width).toBeLessThanOrEqual(390)
+    })
   })
 })

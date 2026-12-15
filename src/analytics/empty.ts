@@ -1,7 +1,15 @@
 import { rangeDays } from './range'
-import type { AnalyticsQuery, Engagement, OverviewTotals, WidgetDataMap, WidgetKind } from './types'
+import type { AdStats, AnalyticsQuery, Engagement, OverviewTotals, WidgetDataMap, WidgetKind } from './types'
 
 const zeroTotals = (): OverviewTotals => ({ articleViews: 0, avgEngagedSeconds: null, pageViews: 0, sessions: 0 })
+
+export const zeroAdStats = (): AdStats => ({ clicks: 0, completionRate: null, ctr: null, impressions: 0, videoCompletions: 0, videoStarts: 0 })
+
+/** Fills the derived rates of ad counters. */
+export function adStats(counts: Pick<AdStats, 'clicks' | 'impressions' | 'videoCompletions' | 'videoStarts'>): AdStats {
+  const rate = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 10000) / 10000 : null)
+  return { ...counts, completionRate: rate(counts.videoCompletions, counts.videoStarts), ctr: rate(counts.clicks, counts.impressions) }
+}
 
 export const emptyEngagement = (): Engagement => ({
   avgEngagedSeconds: null,
@@ -17,6 +25,7 @@ export const emptyEngagement = (): Engagement => ({
 export function emptyData<K extends WidgetKind>(kind: K, query: AnalyticsQuery): WidgetDataMap[K] {
   const zeroSeries = () => rangeDays(query.range).map((date) => ({ date, value: 0 }))
   const all: { [P in WidgetKind]: () => WidgetDataMap[P] } = {
+    adPerformance: () => ({ clickSeries: zeroSeries(), creatives: [], impressionSeries: zeroSeries(), placements: [], totals: zeroAdStats() }),
     categories: () => ({ items: [], totalViews: 0 }),
     engagement: emptyEngagement,
     interests: () => ({ categories: [], tags: [] }),

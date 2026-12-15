@@ -13,6 +13,7 @@ import {
 import { generatePreviewPath } from '../utilities/generatePreviewPath'
 import { slugify } from '../utilities/slugify'
 import { redirectOnPathChange } from '../utilities/slugRedirects'
+import { imageOnly } from '../utilities/mediaFilters'
 
 async function slugTaken(
   req: PayloadRequest,
@@ -149,6 +150,7 @@ export const Posts: CollectionConfig = {
       label: 'Hero image',
       type: 'upload',
       relationTo: 'media',
+      filterOptions: imageOnly,
       admin: {
         position: 'sidebar',
       },

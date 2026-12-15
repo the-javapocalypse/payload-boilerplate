@@ -7,6 +7,8 @@ import { cache } from 'react'
 
 import { parseAnalyticsSettings } from './config'
 import { payloadContentDirectory, type ContentDirectory } from './content'
+import { CACHE_TAGS } from '@/utilities/cacheTags'
+
 import { createProvider } from './registry'
 import { ANALYTICS_CACHE_TAG, createAnalyticsService, type AnalyticsService, type CacheRunner } from './service'
 import type { AnalyticsCollector } from './types'
@@ -42,6 +44,10 @@ function lazyDirectory(): ContentDirectory {
       inner ??= getPayload({ config }).then((payload) => payloadContentDirectory(payload))
       return (await inner).listArticles()
     },
+    async listCreatives() {
+      inner ??= getPayload({ config }).then((payload) => payloadContentDirectory(payload))
+      return (await inner).listCreatives?.() ?? []
+    },
   }
 }
 
@@ -56,8 +62,36 @@ let collector: AnalyticsCollector | null = null
 
 /** Process-wide collector for the ingestion endpoint. */
 export function getCollector(): AnalyticsCollector {
-  collector ??= createProvider(parseAnalyticsSettings(), { content: { listArticles: async () => [] }, env: process.env, logger }).collector
+  collector ??= createProvider(parseAnalyticsSettings(), { content: { listArticles: async () => [], listCreatives: async () => [] }, env: process.env, logger }).collector
   return collector
+}
+
+async function readCreativeIds(): Promise<string[]> {
+  const payload = await getPayload({ config })
+  const found = await payload.find({
+    collection: 'ad-creatives',
+    depth: 0,
+    limit: 0,
+    overrideAccess: true,
+    pagination: false,
+    select: {},
+  })
+  return found.docs.map((doc) => String(doc.id))
+}
+
+/** Ids of every custom ad (any state). Cached under the `ads` tag, which changes to ad-creatives clear. */
+let readCreativeIdsCached: (() => Promise<string[]>) | null = null
+
+/**
+ * The set of ad creative ids that exist, for the ingestion endpoint to drop ad events about unknown ids
+ * (anyone can post to the endpoint). Cheap: one cached CMS read, never a provider call.
+ */
+export async function getKnownCreativeIds(): Promise<ReadonlySet<string>> {
+  readCreativeIdsCached ??= unstable_cache(readCreativeIds, ['analytics-creative-ids'], {
+    revalidate: ANALYTICS_TTL_SECONDS,
+    tags: [CACHE_TAGS.ads],
+  })
+  return new Set(await readCreativeIdsCached())
 }
 
 /** Drops every cached analytics result (Refresh button). */

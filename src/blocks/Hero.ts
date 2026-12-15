@@ -1,6 +1,7 @@
 import type { Block } from 'payload'
 
 import { withBlockPresentation } from './presentation'
+import { imageOnly } from '../utilities/mediaFilters'
 
 /**
  * A full-bleed opening photograph for landing pages (the home page). Optional eyebrow, headline and
@@ -23,6 +24,7 @@ export const Hero: Block = withBlockPresentation(
         name: 'image',
         type: 'upload',
         relationTo: 'media',
+        filterOptions: imageOnly,
         label: 'Background image',
         admin: { description: 'A wide landscape photograph, at least 2000px wide. It is cropped to fill the screen.' },
       },

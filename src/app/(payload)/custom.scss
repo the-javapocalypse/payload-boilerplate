@@ -187,6 +187,12 @@ html[data-theme='dark'] .ooo-an-badge--demo { color: #f3b670; }
 .ooo-an-table td:nth-child(2) { width: 100%; }
 .ooo-an-num { font-variant-numeric: tabular-nums; text-align: right !important; white-space: nowrap; }
 .ooo-an-rank { color: var(--theme-elevation-500); font-variant-numeric: tabular-nums; width: 1.5rem; }
+/* Custom ads widget */
+.ooo-an-ads__totals { margin: 0 0 0.5rem; }
+.ooo-an-ads .ooo-an-spark { display: block; height: 32px; margin-bottom: 0.5rem; width: 100%; }
+.ooo-an-table--ads { margin-bottom: 1rem; }
+.ooo-an-table--ads td:nth-child(2) { width: auto; }
+.ooo-an-table--ads td:first-child { width: 100%; }
 @media (max-width: 640px) { .ooo-an-hide-sm { display: none; } }
 
 .ooo-an-content { align-items: baseline; display: inline-flex; gap: 0.5rem; max-width: 100%; min-width: 0; }

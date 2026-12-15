@@ -18,6 +18,8 @@ export function mediaImage(
   size: MediaSizeName = 'large',
 ): ResolvedImage | null {
   if (!media || typeof media === 'string') return null
+  // Media can hold video (custom ads); an <img> cannot show it.
+  if (media.mimeType && !media.mimeType.startsWith('image/')) return null
   const variant = media.sizes?.[size]
   if (variant?.url) {
     return {
@@ -43,6 +45,7 @@ export function mediaImage(
  */
 export function mediaSrcSet(media: string | Media | null | undefined): string | null {
   if (!media || typeof media === 'string') return null
+  if (media.mimeType && !media.mimeType.startsWith('image/')) return null
   const candidates = new Map<number, string>()
   for (const name of ['thumbnail', 'medium', 'large'] as const) {
     const variant = media.sizes?.[name]

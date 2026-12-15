@@ -31,6 +31,7 @@ const METHODS: QueryMethod[] = [
   'getPopularCategories',
   'getUserInterests',
   'getTrafficLocations',
+  'getAdPerformance',
 ]
 
 export function composeProviders(options: CompositeOptions): AnalyticsProvider {

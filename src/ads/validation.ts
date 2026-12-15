@@ -26,3 +26,20 @@ export const validateSlotIndex: TextFieldSingleValidation = (value) => {
   }
   return true
 }
+
+/**
+ * `true` for an absolute `http://` or `https://` link with a host. One check for the save validator and the
+ * render step, so what is accepted in the admin is exactly what is shown. `https:evil.com` (no slashes, which
+ * the URL parser would accept) and `https:///evil.com` are rejected; so are other schemes and a missing host.
+ */
+export function isHttpUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  const text = value.trim()
+  if (!/^https?:\/\/[^/\\\s?#]/i.test(text)) return false
+  try {
+    const url = new URL(text)
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname !== ''
+  } catch {
+    return false
+  }
+}

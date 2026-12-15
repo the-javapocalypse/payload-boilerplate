@@ -14,6 +14,7 @@ export const ALL_WIDGETS: WidgetKind[] = [
   'categories',
   'interests',
   'locations',
+  'adPerformance',
 ]
 
 /**

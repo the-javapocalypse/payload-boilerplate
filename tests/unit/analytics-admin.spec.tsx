@@ -157,10 +157,10 @@ describe('widget states', () => {
 })
 
 describe('analytics panel', () => {
-  it('renders all nine widgets plus the overview with demo data', async () => {
+  it('renders all nine widgets, the Ads panel and the overview with demo data', async () => {
     const doc = await panel(demoService(), { refreshAction: async () => undefined })
     const widgets = [...doc.querySelectorAll('[data-widget]')].map((el) => el.getAttribute('data-widget'))
-    expect(widgets).toEqual(['overview', 'top-content', 'trending', 'engagement', 'categories', 'interests', 'journeys', 'related', 'traffic-sources', 'locations'])
+    expect(widgets).toEqual(['overview', 'top-content', 'trending', 'engagement', 'categories', 'interests', 'journeys', 'related', 'traffic-sources', 'locations', 'ads'])
     expect([...doc.querySelectorAll('section[data-widget]')].every((el) => el.getAttribute('data-status') === 'ok')).toBe(true)
     expect(doc.querySelector('.ooo-an-badge')?.textContent).toBe('Demo data')
     expect(doc.querySelector('.ooo-an-notice')?.textContent).toContain('sample data')

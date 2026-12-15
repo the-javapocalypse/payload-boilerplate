@@ -66,7 +66,7 @@ describe('analytics architecture', () => {
   })
 
   it('the admin, app routes and frontend use the public analytics modules only', () => {
-    const allowed = new Set(['types', 'range', 'service', 'server', 'config', 'article', 'collect', 'content', 'events', 'client/AnalyticsRoot', 'client/TrackArticle'])
+    const allowed = new Set(['types', 'range', 'service', 'server', 'config', 'article', 'collect', 'content', 'events', 'client/AnalyticsRoot', 'client/TrackArticle', 'client/ads'])
     const consumers = FILES.filter((f) => /src\/(admin|app|frontend|themes)\//.test(f))
     const offenders: string[] = []
     for (const file of consumers) {

@@ -110,6 +110,31 @@ Local development stores uploads in `./media`. Serverless hosts such as Vercel h
 - Object keys are the file names (including the generated size variants).
 - Moving existing files: `npx tsx scripts/upload-media-to-s3.ts` uploads everything in `./media` (set `MEDIA_DIR` to use another folder). Re-running is safe.
 - Backups: enable bucket versioning in S3; MongoDB backups (see above) do not include media files.
+- Browser uploads (`clientUploads: true`): Vercel caps request bodies at 4.5 MB, so with `S3_BUCKET` set the admin uploads files (including custom ad videos, up to 50 MB) straight from the browser to the bucket with a presigned URL; Payload then only receives the small metadata request. Local disk uploads (no `S3_BUCKET`) are unaffected. The bucket needs a CORS rule allowing `PUT` from the site origin(s), or uploads fail in the browser with a CORS error:
+
+  ```json
+  [
+    {
+      "AllowedOrigins": ["https://your-site.example", "https://*.vercel.app"],
+      "AllowedMethods": ["PUT"],
+      "AllowedHeaders": ["*"],
+      "ExposeHeaders": ["ETag"],
+      "MaxAgeSeconds": 3000
+    }
+  ]
+  ```
+
+  List every origin you upload from (production domain, preview domains, `http://localhost:3000` for local development against S3).
+
+- What is checked for a browser upload (verified in `@payloadcms/storage-s3` 3.94.2 and `payload` 3.94.2):
+  1. Before signing, the storage plugin's signing endpoint (signed-in users only, `clientUploads` access) rejects a declared size over `upload.limits.fileSize` (50 MB, `src/payload.config.ts`) and a filename or MIME type that is not valid (a malformed MIME type, or SVG/XML, which must go through Payload). It does not compare the MIME type with the Media `mimeTypes` list at this point.
+  2. The URL it signs includes the declared `content-length` and `content-type`, valid for 10 minutes, and `If-None-Match: *` (an existing object is never overwritten). S3 therefore refuses a body whose length differs from the declared (limit-checked) size or a different content type.
+  3. When the form is saved, Payload fetches the object back from the bucket, streams it to a temporary file (disk, not memory) and runs its normal checks on it: the Media `mimeTypes` list (images, MP4, WebM), compared with the file type detected from the file's bytes, then image processing for images. (The server downloads the whole object because the Media collection has a `mimeTypes` list.) A file that fails is rejected with an error and no Media document is created.
+- Consequences of that design:
+  - The server downloads every uploaded object once more to check it. For a 50 MB video that is about 50 MB of transfer from the bucket on each save and a few seconds of function time (disk use in the function's temp directory, normally `/tmp` on Vercel); make sure the function time limit of your Vercel plan covers it. Memory is not the issue because the body is streamed.
+  - **Objects that were uploaded but then rejected (wrong type, failed validation), or never saved (tab closed, form abandoned), stay in the bucket.** Payload does not delete them. Add an S3 lifecycle rule that cleans up the strays, for example "expire incomplete multipart uploads after 1 day" (covers aborted uploads) together with a periodic report or script that lists keys with no Media document. The bucket has no per-prefix separation for strays today, so do not use a blanket expiry rule on the whole bucket: it would delete real media.
+  - The size and type limits are therefore enforced; the Media description still tells editors the 50 MB limit so they do not hit it.
+- Cache headers: files are served through the function at `/api/media/file/<name>`. The Media collection sets `Cache-Control: public, max-age=86400, stale-while-revalidate=604800` on them (`upload.modifyResponseHeaders`, `src/utilities/mediaCache.ts`), on full (200), range (206) and not-modified (304) responses alike, so video seeking still works; an unsatisfiable range (416) is not cached. Media read is public, so `public` is correct. Replacing or deleting a file can leave the old copy in browsers and the CDN for up to a day (a week while revalidating). Payload gives a re-uploaded file with the same name a new numbered name, so a normal re-upload is not affected; only an in-place replacement of the same document's file is.
 
 ### Local MinIO
 

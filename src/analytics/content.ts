@@ -18,7 +18,23 @@ export interface ContentRecord {
  */
 export interface ContentDirectory {
   listArticles(): Promise<ContentRecord[]>
+  /** Custom ad creatives (names for reports; sample data for the demo provider). Optional for test doubles. */
+  listCreatives?(): Promise<CreativeRecord[]>
 }
+
+/** A custom ad creative as the CMS knows it now. */
+export interface CreativeRecord {
+  id: string
+  name: string
+  enabled: boolean
+  mediaType: 'image' | 'video'
+  /** Names of the slot types it is made for. */
+  slotTypes: string[]
+}
+
+export const ADMIN_CREATIVES_PATH = '/admin/collections/ad-creatives'
+
+export const MAX_DIRECTORY_CREATIVES = 500
 
 export const ADMIN_POSTS_PATH = '/admin/collections/posts'
 
@@ -50,7 +66,36 @@ export const MAX_DIRECTORY_ARTICLES = 1000
  */
 export function payloadContentDirectory(payload: Pick<Payload, 'find'>): ContentDirectory {
   let loaded: Promise<ContentRecord[]> | null = null
+  let creatives: Promise<CreativeRecord[]> | null = null
   return {
+    listCreatives() {
+      creatives ??= payload
+        .find({
+          collection: 'ad-creatives',
+          depth: 1,
+          limit: MAX_DIRECTORY_CREATIVES,
+          pagination: false,
+          select: { enabled: true, media: true, name: true, slotTypes: true },
+          sort: 'name',
+        })
+        .then((result) =>
+          result.docs.map((doc): CreativeRecord => {
+            const media = doc.media && typeof doc.media === 'object' ? doc.media : null
+            return {
+              enabled: doc.enabled !== false,
+              id: String(doc.id),
+              mediaType: typeof media?.mimeType === 'string' && media.mimeType.startsWith('video/') ? 'video' : 'image',
+              name: typeof doc.name === 'string' && doc.name ? doc.name : 'Untitled',
+              slotTypes: (doc.slotTypes ?? []).flatMap((t) => (t && typeof t === 'object' && typeof t.name === 'string' ? [t.name] : [])),
+            }
+          }),
+        )
+        .catch(() => {
+          creatives = null
+          return []
+        })
+      return creatives
+    },
     listArticles() {
       loaded ??= payload
         .find({
@@ -86,4 +131,8 @@ export function enrichRef(ref: ContentRef, byId: Map<string, ContentRecord>): Co
   const record = byId.get(ref.id)
   if (!record) return ref
   return { ...ref, adminUrl: adminUrlFor(record.id), publicUrl: publicUrlFor(record.slug), slug: record.slug, title: record.title }
+}
+
+export function adminCreativeUrl(id: string): string {
+  return `${ADMIN_CREATIVES_PATH}/${encodeURIComponent(id)}`
 }

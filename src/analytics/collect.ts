@@ -4,7 +4,7 @@
  * must not affect the page. See docs/analytics.md and docs/security.md.
  */
 import type { AnalyticsSettings } from './config'
-import { LIMITS, sanitizeBatch, type CollectedEvent } from './events'
+import { AD_EVENT_NAMES, LIMITS, sanitizeBatch, type AdEvent, type ClientEvent, type CollectedEvent } from './events'
 import { classifyTrafficSource, deviceType, isBot } from './traffic'
 import type { AnalyticsCollector } from './types'
 
@@ -49,6 +49,11 @@ export interface CollectDeps {
   rateLimiter: RateLimiter
   /** Schedules work after the response (Next `after`); defaults to fire-and-forget. */
   defer?: (task: () => Promise<void>) => void
+  /**
+   * Ids of the ad creatives that exist. When set, ad events about any other id are dropped (the endpoint
+   * is public). A lookup error drops the ad events of that request: nothing unverified reaches a provider.
+   */
+  knownCreativeIds?: () => Promise<ReadonlySet<string>>
   /** Payload auth cookie name (signed-in users are never tracked). */
   authCookie?: string
   now?: () => number
@@ -96,6 +101,20 @@ export function enrich(events: ReturnType<typeof sanitizeBatch> & { ok: true }, 
   })
 }
 
+const isAdEvent = (event: ClientEvent) => (AD_EVENT_NAMES as readonly string[]).includes(event.name)
+
+/** Removes ad events whose creative does not exist (see `CollectDeps.knownCreativeIds`). Other events are kept. */
+async function dropUnknownCreatives(events: ClientEvent[], deps: CollectDeps): Promise<ClientEvent[]> {
+  if (!deps.knownCreativeIds || !events.some(isAdEvent)) return events
+  let known: ReadonlySet<string> | null = null
+  try {
+    known = await deps.knownCreativeIds()
+  } catch (error) {
+    deps.logger?.error(`[analytics] creative lookup failed: ${(error as Error)?.message ?? error}`)
+  }
+  return events.filter((event) => !isAdEvent(event) || (known !== null && known.has((event as AdEvent).creativeId)))
+}
+
 export async function handleCollect(request: Request, deps: CollectDeps): Promise<Response> {
   const now = deps.now ?? (() => Date.now())
   if (!deps.settings.collect) return fail(404, 'Not found')
@@ -126,9 +145,12 @@ export async function handleCollect(request: Request, deps: CollectDeps): Promis
   if (!batch.ok) return fail(400, batch.reason === 'too_many' ? 'Too many events' : 'Bad request')
   if (!batch.events.length || !deps.collector.enabled) return noContent()
 
+  const accepted = await dropUnknownCreatives(batch.events, deps)
+  if (!accepted.length) return noContent()
+
   const origin = new URL(request.url).origin
   const userAgent = request.headers.get('user-agent') ?? ''
-  const events = enrich(batch, { now: now(), origin, userAgent })
+  const events = enrich({ ...batch, events: accepted }, { now: now(), origin, userAgent })
   const task = async () => {
     try {
       await deps.collector.capture(events, { ip, origin, userAgent })

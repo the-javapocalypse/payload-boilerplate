@@ -1,4 +1,4 @@
-import type { AdPlacement, AdSetting, AdSlotType } from '@/payload-types'
+import type { AdCreative, AdPlacement, AdSetting, AdSlotType } from '@/payload-types'
 
 export type AdPageType = 'author' | 'category' | 'date' | 'home' | 'page' | 'post' | 'posts-index' | 'search' | 'tag'
 
@@ -9,6 +9,10 @@ export type ResolvedPlacement = Omit<AdPlacement, 'slotType'> & { slotType: AdSl
 
 /** What `loadAds()` returns when ads are on. */
 export type AdsData = {
+  /** Enabled, not-ended custom ads by id (media and poster populated). */
+  creatives: Record<string, AdCreative>
+  /** `true` when a GPT path is set: Google positions, gpt.js and the Consent Mode bootstrap need it. */
+  googleEnabled: boolean
   placements: ResolvedPlacement[]
   settings: AdSetting
   slotTypes: AdSlotType[]
@@ -55,4 +59,53 @@ export type AdsClientConfig = {
   singleRequest: boolean
   slotTypes: Record<string, ClientSlotType>
   stickySidebar: boolean
+}
+
+/** A media file of a custom ad, as the browser needs it. */
+export type CustomAdFile = {
+  height?: number
+  mimeType: string
+  /** Width descriptors from the generated image sizes (images only). */
+  srcset?: string
+  url: string
+  width?: number
+}
+
+/** One custom ad in a position's pool (plain JSON: it travels to the browser as a prop). */
+export type CustomAdCreative = {
+  alt: string
+  clickUrl: string
+  /** ISO time; not shown from then on. */
+  endAt: string | null
+  id: string
+  label: string
+  media: CustomAdFile
+  /** Used under 992px when set. */
+  mobileMedia?: CustomAdFile
+  name: string
+  openInNewTab: boolean
+  /** Shown before a video plays. */
+  poster?: CustomAdFile
+  /** ISO time; not shown before. */
+  startAt: string | null
+  weight: number
+}
+
+/** Where a custom ad is shown, for its analytics events and `sizes`. */
+export type CustomAdContext = {
+  /** In-article slots of one page share a group so they try to show different creatives. */
+  group?: string
+  immediate: boolean
+  placementKey: string
+  region: 'afterContent' | 'block' | 'inread' | 'interstitial' | 'sidebar' | 'stickyFooter' | 'top'
+  /** `sizes` attribute for images. */
+  sizes: string
+  slotType: string
+}
+
+/** What `withAdsBody` attaches to a custom Ad slot block (including in-article slots) as `adCustom`. */
+export type BlockCustomAd = {
+  context: Omit<CustomAdContext, 'slotType'>
+  draft: boolean
+  pool: CustomAdCreative[]
 }

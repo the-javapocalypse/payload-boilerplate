@@ -365,3 +365,71 @@ export function interestsQuery(query: AnalyticsQuery, kind: 'category' | 'tag'):
   LIMIT ${int(query.limit, 1, 50)}`,
   }
 }
+
+// ---------- Custom ads ----------
+
+const AD_EVENTS = `('ad_impression', 'ad_click', 'ad_video_start', 'ad_video_complete')`
+const AD_COUNTS = `countIf(event = 'ad_impression') AS impressions,
+    countIf(event = 'ad_click') AS clicks,
+    countIf(event = 'ad_video_start') AS video_starts,
+    countIf(event = 'ad_video_complete') AS video_completions`
+
+/** Counters per creative (most shown first). Names are joined from the CMS by the service. */
+export function adCreativesQuery(query: AnalyticsQuery): BuiltQuery {
+  return {
+    columns: ['creative_id', 'media_type', 'impressions', 'clicks', 'video_starts', 'video_completions'],
+    name: 'site-analytics: ad creatives',
+    sql: `SELECT toString(properties.ad_creative_id) AS creative_id,
+    argMax(toString(properties.ad_media_type), timestamp) AS media_type,
+    ${AD_COUNTS}
+  FROM events
+  WHERE event IN ${AD_EVENTS} AND ${windowWhere(query.range)}
+  GROUP BY creative_id
+  ORDER BY impressions DESC, creative_id ASC
+  LIMIT 200`,
+  }
+}
+
+/** One row with the counters of the whole window (the per-creative list is cut at 200 rows, so totals cannot be summed from it). */
+export function adTotalsQuery(query: AnalyticsQuery): BuiltQuery {
+  return {
+    columns: ['impressions', 'clicks', 'video_starts', 'video_completions'],
+    name: 'site-analytics: ad totals',
+    sql: `SELECT ${AD_COUNTS}
+  FROM events
+  WHERE event IN ${AD_EVENTS} AND ${windowWhere(query.range)}
+  LIMIT 1`,
+  }
+}
+
+/** Counters per placement (placement key, slot type, region). */
+export function adPlacementsQuery(query: AnalyticsQuery): BuiltQuery {
+  return {
+    columns: ['placement_key', 'slot_type', 'region', 'impressions', 'clicks', 'video_starts', 'video_completions'],
+    name: 'site-analytics: ad placements',
+    sql: `SELECT toString(properties.ad_placement_key) AS placement_key,
+    toString(properties.ad_slot_type) AS slot_type,
+    toString(properties.ad_region) AS region,
+    ${AD_COUNTS}
+  FROM events
+  WHERE event IN ${AD_EVENTS} AND ${windowWhere(query.range)}
+  GROUP BY placement_key, slot_type, region
+  ORDER BY impressions DESC, placement_key ASC
+  LIMIT 200`,
+  }
+}
+
+export function adSeriesQuery(query: AnalyticsQuery): BuiltQuery {
+  return {
+    columns: ['day', 'impressions', 'clicks'],
+    name: 'site-analytics: ad series',
+    sql: `SELECT toString(toDate(timestamp, 'UTC')) AS day,
+    countIf(event = 'ad_impression') AS impressions,
+    countIf(event = 'ad_click') AS clicks
+  FROM events
+  WHERE event IN ('ad_impression', 'ad_click') AND ${windowWhere(query.range)}
+  GROUP BY day
+  ORDER BY day ASC
+  LIMIT 400`,
+  }
+}

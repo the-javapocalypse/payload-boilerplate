@@ -1,5 +1,5 @@
-/* Ads (Google Ad Manager / GPT). Not theme-scoped: keyed on .googleAds[data-adtype] and role classes, like
-   the Esquire plugin. Reserved sizes per slot type are emitted by the server (src/ads/config.ts). */
+/* Ads (Google Ad Manager / GPT, and custom uploads). Not theme-scoped: keyed on .googleAds / .customAd [data-adtype]
+   and role classes, like the Esquire plugin. Reserved sizes per slot type are emitted by the server (src/ads/config.ts). */
 
 /* ---- Slots ---------------------------------------------------------------------------------- */
 .googleAds { display: block; margin: 0 auto; max-width: 100%; text-align: center; }
@@ -12,12 +12,12 @@
 .ads-region-top, .ads-region-after-content { margin-left: auto; margin-right: auto; text-align: center; }
 
 /* ---- Device targeting (992px = the size-mapping breakpoint) ------------------------------------- */
-@media (max-width: 991px) { .code-block:has(> .googleAds[data-device='desktop']), .code-block:has(> .ps-rl > .googleAds[data-device='desktop']) { display: none; } }
-@media (min-width: 992px) { .code-block:has(> .googleAds[data-device='mobile']), .code-block:has(> .ps-rl > .googleAds[data-device='mobile']) { display: none; } }
+@media (max-width: 991px) { .code-block:has(> .googleAds[data-device='desktop']), .code-block:has(> .ps-rl > .googleAds[data-device='desktop']), .code-block:has(> .customAd[data-device='desktop']), .code-block:has(> .ps-rl > .customAd[data-device='desktop']) { display: none; } }
+@media (min-width: 992px) { .code-block:has(> .googleAds[data-device='mobile']), .code-block:has(> .ps-rl > .googleAds[data-device='mobile']), .code-block:has(> .customAd[data-device='mobile']), .code-block:has(> .ps-rl > .customAd[data-device='mobile']) { display: none; } }
 
 /* ---- Sticky mobile footer banner (hidden >= 1007px) ----------------------------------------------- */
 .ads-region-sticky-footer { position: fixed; right: 0; bottom: 0; left: 0; z-index: 999; margin: 0; opacity: 0; text-align: center; pointer-events: none; }
-.ads-region-sticky-footer:has(iframe) { opacity: 1; pointer-events: auto; }
+.ads-region-sticky-footer:has(iframe), .ads-region-sticky-footer:has(.customAd a) { opacity: 1; pointer-events: auto; }
 .ads-region-sticky-footer .code-block { position: static; margin: 0; opacity: 1; pointer-events: auto; }
 @media (min-width: 1007px) { .ads-region-sticky-footer { display: none; } }
 
@@ -36,7 +36,7 @@
 
 /* ---- Sticky in-read (body.has-sticky-inread-ads): a taller track, the ad sticks while it scrolls ------------- */
 body.has-sticky-inread-ads .ps-rl { min-height: 600px; }
-body.has-sticky-inread-ads .ps-rl .googleAds { position: sticky; top: calc(var(--mast-depth, 0px) + 1rem); }
+body.has-sticky-inread-ads .ps-rl .googleAds, body.has-sticky-inread-ads .ps-rl .customAd { position: sticky; top: calc(var(--mast-depth, 0px) + 1rem); }
 
 /* ---- Billboard: pull-up on narrow screens ------------------------------------------------------------ */
 @media (max-width: 991px) {
@@ -46,11 +46,35 @@ body.has-sticky-inread-ads .ps-rl .googleAds { position: sticky; top: calc(var(-
 /* ---- Interstitial overlay ---------------------------------------------------------------------------------- */
 .code-block.ads-role-interstitial { position: fixed; inset: 0; z-index: -10; display: flex; visibility: hidden; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100dvh; margin: 0; opacity: 0; pointer-events: none; background: rgb(0 0 0 / 0.78); }
 .code-block.ads-role-interstitial.active { z-index: 99999; visibility: visible; opacity: 1; pointer-events: auto; }
-.ads-role-interstitial .googleAds { margin: 0 auto; }
+.ads-role-interstitial .googleAds, .ads-role-interstitial .customAd { margin: 0 auto; }
+.ads-role-interstitial .customAd { max-width: min(92vw, 750px); max-height: calc(100dvh - 5rem); }
 .ads-interstitial-header { position: absolute; top: 0; right: 0; left: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; box-sizing: border-box; padding: 0.5rem 1rem; background: var(--interstitial-header-bg, #ffd300); color: var(--interstitial-header-text, #111); font: 600 0.875rem/1.2 system-ui, sans-serif; }
 .ads-interstitial-logo { display: block; max-height: 2rem; width: auto; }
 .ads-interstitial-continue { padding: 0.35rem 0.8rem; border: 1px solid currentColor; border-radius: 3px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 body.ads-interstitial-open { overflow: hidden; }
+
+/* ---- Custom ads (uploaded images and videos) --------------------------------------------------------------- */
+/* The server renders the box (min size per slot type, see src/ads/config.ts) while the browser picks a creative. Nothing live: collapse the wrapper. */
+.customAd { display: block; box-sizing: border-box; max-width: 100%; margin: 0 auto; text-align: center; }
+.customAd + .customAd { margin-top: 0.625rem; }
+.code-block:has(> .customAd[data-state='empty']), .code-block:has(> .ps-rl > .customAd[data-state='empty']) { display: none; }
+.customAd-label { display: block; margin: 0 0 0.25rem; color: #6b7078; font: 500 0.6875rem/1.2 system-ui, sans-serif; letter-spacing: 0.04em; text-align: center; text-transform: uppercase; }
+.customAd-media { position: relative; display: inline-block; max-width: 100%; vertical-align: top; }
+.customAd-link { display: block; max-width: 100%; color: inherit; text-decoration: none; }
+.customAd-link:focus-visible { outline: 3px solid var(--ads-focus, #1a73e8); outline-offset: 2px; }
+.customAd-media img, .customAd-media video { display: block; width: auto; max-width: 100%; height: auto; max-height: 100%; margin: 0 auto; object-fit: contain; }
+.customAd-controls { position: absolute; right: 0.5rem; bottom: 0.5rem; z-index: 1; display: flex; gap: 0.375rem; pointer-events: none; }
+.customAd-sound, .customAd-playpause { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.65); color: #fff; cursor: pointer; pointer-events: auto; }
+.customAd-sound:hover, .customAd-playpause:hover { background: rgb(0 0 0 / 0.85); }
+.customAd-sound:focus-visible, .customAd-playpause:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.customAd-sound::before { content: ''; width: 1.1rem; height: 1.1rem; background: currentColor; -webkit-mask: var(--ads-icon-sound) center / contain no-repeat; mask: var(--ads-icon-sound) center / contain no-repeat; }
+.customAd-sound[data-muted='true'] { --ads-icon-sound: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z'/%3E%3C/svg%3E"); }
+.customAd-sound[data-muted='false'] { --ads-icon-sound: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z'/%3E%3C/svg%3E"); }
+.customAd-playpause::before { content: ''; width: 1.1rem; height: 1.1rem; background: currentColor; -webkit-mask: var(--ads-icon-play) center / contain no-repeat; mask: var(--ads-icon-play) center / contain no-repeat; }
+.customAd-playpause[data-playing='true'] { --ads-icon-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 5h4v14H6zm8 0h4v14h-4z'/%3E%3C/svg%3E"); }
+.customAd-playpause[data-playing='false'] { --ads-icon-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E"); }
+.customAd-placeholder { display: block; padding: 1rem; border: 2px dashed #8a8f98; color: #5d636c; font: 600 0.8rem/1.2 system-ui, sans-serif; }
+@media (prefers-reduced-motion: reduce) { .customAd-sound, .customAd-playpause { transition: none; } .customAd-media video { scroll-behavior: auto; } }
 
 /* ---- Skin / wallpaper ------------------------------------------------------------------------------------- */
 /* The 2x2 slot is a trigger: the creative from Ad Manager paints the page background behind the content. */

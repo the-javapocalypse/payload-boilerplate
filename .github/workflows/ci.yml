@@ -53,6 +53,9 @@ jobs:
           sed -i "s|^DATABASE_URL=.*|DATABASE_URL=mongodb://127.0.0.1:27017/ooo-ci|" .env
           sed -i "s|^PAYLOAD_SECRET=.*|PAYLOAD_SECRET=$(openssl rand -hex 32)|" .env
           sed -i "s|^PREVIEW_SECRET=.*|PREVIEW_SECRET=$(openssl rand -hex 32)|" .env
+          # The custom ads e2e checks the ad events the tracker sends; the tracker only runs with a provider.
+          # "demo" validates events and discards them (never contacts PostHog).
+          echo "ANALYTICS_PROVIDER=demo" >> .env
 
       - name: Build
         run: npm run build

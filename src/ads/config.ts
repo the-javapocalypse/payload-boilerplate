@@ -93,7 +93,10 @@ export function slotSizeCss(slotTypes: AdSlotType[], settings?: AdSetting): stri
   const mobile: string[] = []
   const rule = (name: string, width: number | null | undefined, height: number | null | undefined) => {
     const parts = [width ? `min-width:${width}px` : '', height ? `min-height:${height}px` : ''].filter(Boolean)
-    return parts.length ? `.googleAds[data-adtype="${name}"].gpt-slot-rendered{${parts.join(';')}}` : ''
+    // Custom ads reserve the same box until the browser has picked (or dropped) a creative.
+    return parts.length
+      ? `.customAd[data-adtype="${name}"][data-state="pending"],.googleAds[data-adtype="${name}"].gpt-slot-rendered{${parts.join(';')}}`
+      : ''
   }
   for (const type of slotTypes) {
     if (!SAFE_NAME.test(type.name)) continue

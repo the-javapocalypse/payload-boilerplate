@@ -71,6 +71,10 @@ describe('HogQL builders', () => {
       Q.categoriesQuery(q),
       Q.interestsQuery(q, 'category'),
       Q.interestsQuery(q, 'tag'),
+      Q.adCreativesQuery(q),
+      Q.adTotalsQuery(q),
+      Q.adPlacementsQuery(q),
+      Q.adSeriesQuery(q),
     ]
     for (const built of builders) {
       expect(built.name).toMatch(/^site-analytics: /)

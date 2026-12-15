@@ -1,6 +1,7 @@
 import type { Block } from 'payload'
 
 import { withBlockPresentation } from './presentation'
+import { imageOnly } from '../utilities/mediaFilters'
 
 export const Gallery: Block = withBlockPresentation(
   {
@@ -43,6 +44,7 @@ export const Gallery: Block = withBlockPresentation(
             name: 'image',
             type: 'upload',
             relationTo: 'media',
+            filterOptions: imageOnly,
           },
           {
             name: 'caption',
