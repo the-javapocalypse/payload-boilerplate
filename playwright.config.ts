@@ -55,6 +55,8 @@ export default defineConfig({
     // Reuses a server already on :3000 (local dev). CI builds first, so it runs the production server.
     command: process.env.CI ? 'npm run start' : 'npm run dev',
     reuseExistingServer: true,
+    // Never let e2e runs (and the seed) write to object storage, whatever .env says.
+    env: { S3_BUCKET: '' },
     url: 'http://localhost:3000',
     timeout: 120_000,
   },
