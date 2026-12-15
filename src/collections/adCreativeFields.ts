@@ -59,6 +59,57 @@ export async function allowedSlotTypeIds(
   return docs.map((doc) => String(doc.id))
 }
 
+/**
+ * Fit check shared by every place that picks custom ads: each id must exist and be made for one of the
+ * `allowed` slot types. Returns the editor-facing problem, or `null` when everything fits.
+ */
+export async function creativesFitProblem(ids: string[], allowed: string[], req: PayloadRequest): Promise<string | null> {
+  const found = await req.payload.find({
+    collection: 'ad-creatives',
+    depth: 0,
+    limit: 0,
+    pagination: false,
+    req,
+    where: { id: { in: ids } },
+  })
+  const byId = new Map(found.docs.map((doc) => [String(doc.id), doc]))
+  for (const id of ids) {
+    const creative = byId.get(id)
+    if (!creative) return `Custom ad ${id} does not exist.`
+    const fits = (creative.slotTypes ?? []).some((slotType) => allowed.includes(relationId(slotType) ?? ''))
+    if (!fits) return `"${creative.name}" is not made for this position's ad format.`
+  }
+  return null
+}
+
+/** Ordered ids of a relationship value (ids or documents). */
+export const creativeIds = (value: unknown): string[] =>
+  (Array.isArray(value) ? value : value == null ? [] : [value]).map(relationId).filter((id): id is string => Boolean(id))
+
+/**
+ * `true` when the incoming creatives are the ones already stored (`previousValue`). Fit is only enforced
+ * when the choice changes: later changes to formats or placements must never block saving a document
+ * (an author cannot fix them), and rendering already drops ads that no longer fit.
+ */
+export const creativesUnchanged = (value: unknown, previousValue: unknown): boolean => {
+  const next = creativeIds(value)
+  const before = creativeIds(previousValue)
+  return next.length === before.length && next.every((id, index) => id === before[index])
+}
+
+/** Slot type ids of the enabled ad placements in a region (`top`, `sidebar`, `after-content`, `sticky-footer`, ...). */
+export async function placementSlotTypeIds(region: string, req: PayloadRequest): Promise<string[]> {
+  const found = await req.payload.find({
+    collection: 'ad-placements',
+    depth: 0,
+    limit: 0,
+    pagination: false,
+    req,
+    where: { and: [{ region: { equals: region } }, { enabled: { not_equals: false } }] },
+  })
+  return [...new Set(found.docs.map((doc) => relationId(doc.slotType)).filter((id): id is string => Boolean(id)))]
+}
+
 /** Admin picker: only creatives whose `slotTypes` contain one of the position's slot types. */
 export const creativesFilter =
   (kind: AdCreativeKind): FilterOptions =>
@@ -87,26 +138,24 @@ export function sourceField(validate?: RadioFieldValidation): Field {
 
 /** Custom ads chosen for a position. Shown and required only when the source is custom. */
 export function creativesField(kind: AdCreativeKind): Field {
-  const validate: RelationshipFieldManyValidation = async (value, { req, siblingData }) => {
+  const validate: RelationshipFieldManyValidation = async (value, { collectionSlug, id, previousValue, req, siblingData }) => {
     if ((siblingData as Loose)?.source !== 'custom') return true
-    const ids = (Array.isArray(value) ? value : value == null ? [] : [value]).map(relationId).filter((id): id is string => Boolean(id))
+    const ids = creativeIds(value)
     if (!ids.length) return 'Choose at least one custom ad.'
     const allowed = await allowedSlotTypeIds(kind, siblingData as Loose, req)
-    if (!allowed.length) return 'Choose the slot type first, then pick custom ads that fit it.'
-    const found = await req.payload.find({
-      collection: 'ad-creatives',
-      depth: 0,
-      limit: 0,
-      pagination: false,
-      req,
-      where: { id: { in: ids } },
-    })
-    const byId = new Map(found.docs.map((doc) => [String(doc.id), doc]))
-    for (const id of ids) {
-      const creative = byId.get(id)
-      if (!creative) return `Custom ad ${id} does not exist.`
-      const fits = (creative.slotTypes ?? []).some((slotType) => allowed.includes(relationId(slotType) ?? ''))
-      if (!fits) return `"${creative.name}" is not made for this position's ad format.`
+    const problem = allowed.length
+      ? await creativesFitProblem(ids, allowed, req)
+      : 'Choose the slot type first, then pick custom ads that fit it.'
+    if (!problem) return true
+    // Stale data (formats or placements changed after the ads were chosen) must not block a save.
+    if (!creativesUnchanged(value, previousValue)) return problem
+    if (kind === 'placement' && collectionSlug === 'ad-placements' && id != null) {
+      // The ads are the same, but moving the placement to another slot type is a change to check.
+      const stored = await req.payload.findByID({ collection: 'ad-placements', depth: 0, id, req }).catch(() => null)
+      if (stored && relationId(stored.slotType) !== relationId((siblingData as Loose)?.slotType)) return problem
+    } else if (kind === 'inread' || kind === 'interstitial') {
+      const stored = await req.payload.findGlobal({ slug: 'ad-settings', depth: 0, req }).catch(() => null)
+      if (stored?.[kind]?.source !== 'custom') return problem
     }
     return true
   }

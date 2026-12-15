@@ -383,6 +383,54 @@ export interface Post {
      */
     image?: (string | null) | Media;
   };
+  /**
+   * Per position, keep the site default, switch it off, or show only chosen custom ads. Ad slot blocks in the body are controlled by the blocks themselves; only "No ads" removes them.
+   */
+  adOverrides?: {
+    mode?: ('default' | 'off') | null;
+    top?: {
+      mode?: ('default' | 'off' | 'custom') | null;
+      /**
+       * Only these ads are shown in this position, replacing Google and custom ads alike. Sizes without a fitting ad stay empty. Only ads made for this position are listed.
+       */
+      creatives?: (string | AdCreative)[] | null;
+    };
+    sidebar?: {
+      mode?: ('default' | 'off' | 'custom') | null;
+      /**
+       * Only these ads are shown in this position, replacing Google and custom ads alike. Sizes without a fitting ad stay empty. Only ads made for this position are listed.
+       */
+      creatives?: (string | AdCreative)[] | null;
+    };
+    afterContent?: {
+      mode?: ('default' | 'off' | 'custom') | null;
+      /**
+       * Only these ads are shown in this position, replacing Google and custom ads alike. Sizes without a fitting ad stay empty. Only ads made for this position are listed.
+       */
+      creatives?: (string | AdCreative)[] | null;
+    };
+    stickyFooter?: {
+      mode?: ('default' | 'off' | 'custom') | null;
+      /**
+       * Only these ads are shown in this position, replacing Google and custom ads alike. Sizes without a fitting ad stay empty. Only ads made for this position are listed.
+       */
+      creatives?: (string | AdCreative)[] | null;
+    };
+    interstitial?: {
+      mode?: ('default' | 'off' | 'custom') | null;
+      /**
+       * Only these ads are shown in this position, replacing Google and custom ads alike. Sizes without a fitting ad stay empty. Only ads made for this position are listed.
+       */
+      creatives?: (string | AdCreative)[] | null;
+    };
+    inread?: {
+      mode?: ('default' | 'off' | 'custom') | null;
+      /**
+       * Only these ads are shown in this position, replacing Google and custom ads alike. Sizes without a fitting ad stay empty. Only ads made for this position are listed.
+       */
+      creatives?: (string | AdCreative)[] | null;
+    };
+  };
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -1445,6 +1493,47 @@ export interface Page {
      */
     image?: (string | null) | Media;
   };
+  /**
+   * Per position, keep the site default, switch it off, or show only chosen custom ads. Ad slot blocks in the body are controlled by the blocks themselves; only "No ads" removes them.
+   */
+  adOverrides?: {
+    mode?: ('default' | 'off') | null;
+    top?: {
+      mode?: ('default' | 'off' | 'custom') | null;
+      /**
+       * Only these ads are shown in this position, replacing Google and custom ads alike. Sizes without a fitting ad stay empty. Only ads made for this position are listed.
+       */
+      creatives?: (string | AdCreative)[] | null;
+    };
+    sidebar?: {
+      mode?: ('default' | 'off' | 'custom') | null;
+      /**
+       * Only these ads are shown in this position, replacing Google and custom ads alike. Sizes without a fitting ad stay empty. Only ads made for this position are listed.
+       */
+      creatives?: (string | AdCreative)[] | null;
+    };
+    afterContent?: {
+      mode?: ('default' | 'off' | 'custom') | null;
+      /**
+       * Only these ads are shown in this position, replacing Google and custom ads alike. Sizes without a fitting ad stay empty. Only ads made for this position are listed.
+       */
+      creatives?: (string | AdCreative)[] | null;
+    };
+    stickyFooter?: {
+      mode?: ('default' | 'off' | 'custom') | null;
+      /**
+       * Only these ads are shown in this position, replacing Google and custom ads alike. Sizes without a fitting ad stay empty. Only ads made for this position are listed.
+       */
+      creatives?: (string | AdCreative)[] | null;
+    };
+    interstitial?: {
+      mode?: ('default' | 'off' | 'custom') | null;
+      /**
+       * Only these ads are shown in this position, replacing Google and custom ads alike. Sizes without a fitting ad stay empty. Only ads made for this position are listed.
+       */
+      creatives?: (string | AdCreative)[] | null;
+    };
+  };
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -2040,6 +2129,47 @@ export interface PostsSelect<T extends boolean = true> {
         title?: T;
         description?: T;
         image?: T;
+      };
+  adOverrides?:
+    | T
+    | {
+        mode?: T;
+        top?:
+          | T
+          | {
+              mode?: T;
+              creatives?: T;
+            };
+        sidebar?:
+          | T
+          | {
+              mode?: T;
+              creatives?: T;
+            };
+        afterContent?:
+          | T
+          | {
+              mode?: T;
+              creatives?: T;
+            };
+        stickyFooter?:
+          | T
+          | {
+              mode?: T;
+              creatives?: T;
+            };
+        interstitial?:
+          | T
+          | {
+              mode?: T;
+              creatives?: T;
+            };
+        inread?:
+          | T
+          | {
+              mode?: T;
+              creatives?: T;
+            };
       };
   updatedAt?: T;
   createdAt?: T;
@@ -2644,6 +2774,41 @@ export interface PagesSelect<T extends boolean = true> {
         title?: T;
         description?: T;
         image?: T;
+      };
+  adOverrides?:
+    | T
+    | {
+        mode?: T;
+        top?:
+          | T
+          | {
+              mode?: T;
+              creatives?: T;
+            };
+        sidebar?:
+          | T
+          | {
+              mode?: T;
+              creatives?: T;
+            };
+        afterContent?:
+          | T
+          | {
+              mode?: T;
+              creatives?: T;
+            };
+        stickyFooter?:
+          | T
+          | {
+              mode?: T;
+              creatives?: T;
+            };
+        interstitial?:
+          | T
+          | {
+              mode?: T;
+              creatives?: T;
+            };
       };
   updatedAt?: T;
   createdAt?: T;

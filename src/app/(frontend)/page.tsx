@@ -31,7 +31,7 @@ export default async function HomePage({
     const page = homepageId === null ? undefined : await findPageById(homepageId, payload, isDraft)
     // A missing or unpublished homepage falls back to the post list instead of a 404.
     if (page) {
-      const ads = await resolvePageAds({ doc: page, pageType: 'home', path: '/' })
+      const ads = await resolvePageAds({ doc: page, overrides: page.adOverrides, pageType: 'home', path: '/' })
       return (
         <>
           <PreviewTools isDraft={isDraft} visualEditing />

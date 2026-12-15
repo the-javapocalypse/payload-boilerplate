@@ -17,6 +17,7 @@ import sharp from 'sharp'
 import { AdCreatives } from './collections/AdCreatives'
 import { AdPlacements } from './collections/AdPlacements'
 import { AdSlotTypes } from './collections/AdSlotTypes'
+import { adsTabPlugin } from './collections/postAdsFields'
 import { imageOnly } from './utilities/mediaFilters'
 import { s3Credentials } from './utilities/s3'
 import { Comments } from './collections/Comments'
@@ -202,6 +203,8 @@ export default buildConfig({
         return slug ? `/posts/${slug}` : '/'
       },
     }),
+    // After the SEO plugin: its tabbedUI makes Content | SEO, and this appends the Ads tab.
+    adsTabPlugin(['posts', 'pages']),
     // Presets are reusable block layouts: everyone signed in can use them, only admin/editor manage them.
     presetsPlugin({
       mediaCollection: 'media',

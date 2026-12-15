@@ -1,4 +1,5 @@
-import type { AdPageType, AdRegion, ResolvedPlacement } from './types'
+import { buildPool } from './pool'
+import type { AdOverrides, AdPageType, AdRegion, AdsData, ResolvedPlacement } from './types'
 
 const REGION_KEY: Record<ResolvedPlacement['region'], AdRegion> = {
   'after-content': 'afterContent',
@@ -54,6 +55,36 @@ export function placementsFor({
       .map((placement, index) => ({ index, placement }))
       .sort((a, b) => (a.placement.order ?? 0) - (b.placement.order ?? 0) || a.index - b.index)
       .map((entry) => entry.placement)
+  }
+  return result
+}
+
+/**
+ * Applies a post's or page's per-position overrides to its grouped placements (after `placementsFor`).
+ * `off` drops the region. `custom` means only the chosen ads: each placement keeps the chosen ads that fit
+ * its slot type and shows them as a custom ad, whatever its own source; a placement with no fitting (live,
+ * showable) chosen ad is dropped. The skin has no override. `mode: 'off'` is handled by the caller.
+ */
+export function applyPlacementOverrides(
+  grouped: PlacementsByRegion,
+  overrides: AdOverrides | null | undefined,
+  data: Pick<AdsData, 'creatives'>,
+): PlacementsByRegion {
+  if (!overrides) return grouped
+  const result: PlacementsByRegion = { ...grouped }
+  for (const region of AD_REGIONS) {
+    if (region === 'skin') continue
+    const position = overrides[region]
+    if (!position || !position.mode || position.mode === 'default') continue
+    if (position.mode === 'off') {
+      result[region] = []
+      continue
+    }
+    const chosen = (Array.isArray(position.creatives) ? position.creatives : []).map(idOf)
+    result[region] = grouped[region].flatMap((placement) => {
+      const fitting = chosen.filter((id) => buildPool([id], data, [String(placement.slotType.id)]).length > 0)
+      return fitting.length ? [{ ...placement, creatives: fitting, source: 'custom' as const }] : []
+    })
   }
   return result
 }
