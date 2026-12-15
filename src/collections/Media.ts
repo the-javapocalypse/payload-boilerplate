@@ -6,7 +6,7 @@ export const Media: CollectionConfig = {
   slug: 'media',
   folders: true,
   admin: {
-    description: 'Images and files you can use in posts and pages.',
+    description: 'Images and videos you can use in posts, pages and custom ads. Uploads can be up to 50 MB (MP4 and WebM for video).',
     defaultColumns: ['filename', 'alt', 'mimeType', 'createdAt'],
     listSearchableFields: ['filename', 'alt', 'caption'],
     useAsTitle: 'filename',
@@ -31,6 +31,8 @@ export const Media: CollectionConfig = {
   upload: {
     // Tests set MEDIA_DIR so uploads never land in the real ./media folder; unset keeps Payload's default.
     ...(process.env.MEDIA_DIR ? { staticDir: process.env.MEDIA_DIR } : {}),
+    // Images plus the video formats custom ads use. Payload skips imageSizes/crop for non-images.
+    mimeTypes: ['image/*', 'video/mp4', 'video/webm'],
     focalPoint: true,
     crop: true,
     imageSizes: [

@@ -14,6 +14,7 @@ import { visualEditor } from 'payload-inline-visual-editor'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
+import { AdCreatives } from './collections/AdCreatives'
 import { AdPlacements } from './collections/AdPlacements'
 import { AdSlotTypes } from './collections/AdSlotTypes'
 import { s3Credentials } from './utilities/s3'
@@ -104,7 +105,7 @@ export default buildConfig({
     },
   },
   endpoints: themeAdminEndpoints,
-  collections: [Posts, Pages, Categories, Tags, ReusableBlocks, Comments, Media, Users, AdSlotTypes, AdPlacements],
+  collections: [Posts, Pages, Categories, Tags, ReusableBlocks, Comments, Media, Users, AdSlotTypes, AdPlacements, AdCreatives],
   globals: [SiteSettings, Themes, AdSettings],
   jobs: {
     // Runs scheduled publish/unpublish jobs. Not for serverless hosts: call the jobs run endpoint from a cron there.
@@ -112,6 +113,8 @@ export default buildConfig({
     // Tests drive jobs by hand (payload.jobs.run), so no background poller under vitest.
     shouldAutoRun: () => !process.env.VITEST,
   },
+  // Images and videos up to 50 MB (the request limit leaves room for the form fields around the file).
+  upload: { limits: { fileSize: 50 * 1024 * 1024 }, requestSizeLimit: 52 * 1024 * 1024 },
   email: buildEmailAdapter(emailSettings),
   onInit: async (payload) => {
     payload.logger.info(describeEmailMode(emailSettings))
@@ -142,6 +145,9 @@ export default buildConfig({
         forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
         region: process.env.S3_REGION || 'us-east-1',
       },
+      // Vercel caps request bodies at 4.5 MB, so with S3 the browser uploads straight to the bucket with a
+      // presigned URL. The bucket needs a CORS rule (see docs/operations.md). Ignored when the plugin is disabled.
+      clientUploads: true,
       enabled: Boolean(process.env.S3_BUCKET),
     }),
     // Must run before the SEO plugin: tabbedUI wraps fields in tabs, which hides `parent` from this plugin.

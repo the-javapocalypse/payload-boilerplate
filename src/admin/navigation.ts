@@ -28,6 +28,7 @@ const COLLECTION_ENTRIES: Entry[] = [
   { group: 'Appearance', slug: 'menus' },
   { group: 'Ads', slug: 'ad-slot-types' },
   { group: 'Ads', slug: 'ad-placements' },
+  { group: 'Ads', slug: 'ad-creatives' },
   { group: 'Users', slug: 'users' },
   { group: 'Settings', slug: 'redirects' },
 ]

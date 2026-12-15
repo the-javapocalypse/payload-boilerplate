@@ -6,6 +6,8 @@
 import React from 'react'
 
 import type {
+  AdPerformance,
+  AdStats,
   AnalyticsResult,
   Engagement,
   JourneyStep,
@@ -31,6 +33,7 @@ function StateMessage({ children, tone = 'muted' }: { children: React.ReactNode;
 
 export function WidgetCard<T>({
   className,
+  emptyText,
   hint,
   id,
   isEmpty,
@@ -40,6 +43,8 @@ export function WidgetCard<T>({
   toolbar,
 }: {
   className?: string
+  /** Replaces "No data for this period yet." */
+  emptyText?: string
   hint?: string
   id: string
   isEmpty?: (data: T) => boolean
@@ -65,7 +70,7 @@ export function WidgetCard<T>({
       </StateMessage>
     )
   } else if (!result.data || (isEmpty && isEmpty(result.data))) {
-    body = <StateMessage>No data for this period yet.</StateMessage>
+    body = <StateMessage>{emptyText ?? 'No data for this period yet.'}</StateMessage>
   } else {
     try {
       body = render(result.data)
@@ -466,7 +471,119 @@ export function renderRelated(data: RelatedContent) {
   )
 }
 
+// ---------- Custom ads ----------
+
+function AdNumbers({ stats }: { stats: AdStats }) {
+  return (
+    <>
+      <td className="ooo-an-num">
+        <strong>{formatCount(stats.impressions)}</strong>
+      </td>
+      <td className="ooo-an-num">{formatCount(stats.clicks)}</td>
+      <td className="ooo-an-num">{formatPercent(stats.ctr, 2)}</td>
+      <td className="ooo-an-num ooo-an-hide-sm">{formatCount(stats.videoStarts)}</td>
+      <td className="ooo-an-num ooo-an-hide-sm">{formatCount(stats.videoCompletions)}</td>
+      <td className="ooo-an-num ooo-an-hide-sm">{formatPercent(stats.completionRate)}</td>
+    </>
+  )
+}
+
+function AdHeadings({ first }: { first: string }) {
+  return (
+    <thead>
+      <tr>
+        <th scope="col">{first}</th>
+        <th className="ooo-an-num" scope="col">
+          Impressions
+        </th>
+        <th className="ooo-an-num" scope="col">
+          Clicks
+        </th>
+        <th className="ooo-an-num" scope="col">
+          CTR
+        </th>
+        <th className="ooo-an-num ooo-an-hide-sm" scope="col">
+          Video starts
+        </th>
+        <th className="ooo-an-num ooo-an-hide-sm" scope="col">
+          Completions
+        </th>
+        <th className="ooo-an-num ooo-an-hide-sm" scope="col">
+          Completion rate
+        </th>
+      </tr>
+    </thead>
+  )
+}
+
+const REGION_LABELS: Record<string, string> = {
+  afterContent: 'After content',
+  block: 'Ad block',
+  inread: 'In article',
+  interstitial: 'Interstitial',
+  sidebar: 'Sidebar',
+  stickyFooter: 'Sticky footer',
+  top: 'Top',
+}
+
+export function renderAdPerformance(data: AdPerformance) {
+  return (
+    <div className="ooo-an-ads" data-testid="ad-performance">
+      <p className="ooo-an-ads__totals">
+        <strong>{formatCount(data.totals.impressions)}</strong> impressions · <strong>{formatCount(data.totals.clicks)}</strong> clicks ·{' '}
+        <strong>{formatPercent(data.totals.ctr, 2)}</strong> CTR
+      </p>
+      <Sparkline label="Ad impressions per day" values={data.impressionSeries.map((p) => p.value)} />
+      <Sparkline label="Ad clicks per day" values={data.clickSeries.map((p) => p.value)} />
+      <table className="ooo-an-table ooo-an-table--ads">
+        <caption className="ooo-an-sr">Custom ads by creative</caption>
+        <AdHeadings first="Creative" />
+        <tbody>
+          {data.creatives.map((item) => (
+            <tr key={item.creative.id}>
+              <td>
+                {item.creative.adminUrl ? (
+                  <a className="ooo-an-content__title" href={item.creative.adminUrl}>
+                    {item.creative.name}
+                  </a>
+                ) : (
+                  <span className="ooo-an-content__title">{item.creative.name}</span>
+                )}
+                <span className="ooo-an-muted ooo-an-block">
+                  {item.mediaType === 'video' ? 'Video' : 'Image'}
+                  {item.creative.deleted ? ' · deleted' : ''}
+                </span>
+              </td>
+              <AdNumbers stats={item} />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {data.placements.length ? (
+        <table className="ooo-an-table ooo-an-table--ads">
+          <caption className="ooo-an-sr">Custom ads by placement</caption>
+          <AdHeadings first="Placement" />
+          <tbody>
+            {data.placements.map((item) => (
+              <tr key={`${item.placementKey}|${item.slotType}|${item.region}`}>
+                <td>
+                  <span className="ooo-an-content__title">{REGION_LABELS[item.region] ?? item.region}</span>
+                  <span className="ooo-an-muted ooo-an-block">
+                    {item.slotType} · {item.placementKey}
+                  </span>
+                </td>
+                <AdNumbers stats={item} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+    </div>
+  )
+}
+
 export const isEmpty = {
+  adPerformance: (d: AdPerformance) => d.creatives.length === 0 && d.totals.impressions === 0,
   categories: (d: PopularCategories) => d.items.length === 0,
   engagement: (d: Engagement) => d.engagedViews === 0 && d.avgEngagedSeconds === null,
   interests: (d: UserInterests) => d.categories.length === 0 && d.tags.length === 0,

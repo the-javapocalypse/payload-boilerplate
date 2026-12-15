@@ -3,6 +3,7 @@ import type { GlobalConfig } from 'payload'
 import { generateHomePreviewPath } from '../utilities/generatePreviewPath'
 import { isAdmin, isAdminOrEditorField } from '../access'
 import { siteConfig } from '../site.config'
+import { imageOnly } from '../utilities/mediaFilters'
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
@@ -46,6 +47,7 @@ export const SiteSettings: GlobalConfig = {
               label: 'Logo',
               type: 'upload',
               relationTo: 'media',
+              filterOptions: imageOnly,
             },
             {
               name: 'footerText',
@@ -70,6 +72,7 @@ export const SiteSettings: GlobalConfig = {
               label: 'Site icon (favicon)',
               type: 'upload',
               relationTo: 'media',
+              filterOptions: imageOnly,
             },
             {
               name: 'timezone',

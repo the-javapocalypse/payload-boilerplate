@@ -30,9 +30,10 @@ export function bootstrapScript(config: ReturnType<typeof toClientConfig>): stri
 }
 
 /**
- * Root-layout output when ads are on: slot CSS (reserved space, interstitial colours), the inline
- * bootstrap and gpt.js. Nothing is rendered when `ads` is null, and gpt.js is never loaded in draft
- * mode (editors see placeholders only).
+ * Root-layout output when ads are on: slot CSS (reserved space, interstitial colours), and, only when
+ * Google positions can run (`googleEnabled`, a GPT path is set), the inline bootstrap and gpt.js.
+ * Nothing is rendered when `ads` is null, and gpt.js is never loaded in draft mode (editors see
+ * placeholders only).
  */
 export function AdsScripts({ ads, isDraft }: { ads: AdsData | null; isDraft: boolean }) {
   if (!ads) return null
@@ -40,7 +41,7 @@ export function AdsScripts({ ads, isDraft }: { ads: AdsData | null; isDraft: boo
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: slotSizeCss(ads.slotTypes, ads.settings) }} id="ads-slot-sizes" />
-      {isDraft ? null : (
+      {isDraft || !ads.googleEnabled ? null : (
         <>
           {/* A plain inline script: it runs while the HTML is parsed, before gpt.js (afterInteractive) loads. */}
           <script dangerouslySetInnerHTML={{ __html: bootstrapScript(config) }} id="ads-bootstrap" />

@@ -1,7 +1,7 @@
 /** Shared analytics test fixtures: CMS articles and PostHog Query API responses (no network). */
 import { vi } from 'vitest'
 
-import type { ContentDirectory, ContentRecord } from '@/analytics/content'
+import type { ContentDirectory, ContentRecord, CreativeRecord } from '@/analytics/content'
 import type { PosthogConfig } from '@/analytics/providers/posthog/config'
 
 export const ARTICLES: ContentRecord[] = [
@@ -10,11 +10,28 @@ export const ARTICLES: ContentRecord[] = [
   { categories: [{ name: 'Food', slug: 'food' }], id: '3', publishedAt: null, slug: 'three', tags: [{ name: 'Kyoto', slug: 'kyoto' }], title: 'Three' },
   { categories: [], id: '4', publishedAt: '2025-06-01T00:00:00Z', slug: 'four', tags: [{ name: 'Desk', slug: 'desk' }], title: 'Four' },
 ]
-export const directory = (articles = ARTICLES): ContentDirectory => ({ listArticles: async () => articles })
+export const CREATIVES: CreativeRecord[] = [
+  { enabled: true, id: 'c1', mediaType: 'image', name: 'Spring banner', slotTypes: ['banner300x250', 'banner970x250'] },
+  { enabled: true, id: 'c2', mediaType: 'video', name: 'Product film', slotTypes: ['banner300x250'] },
+  { enabled: false, id: 'c3', mediaType: 'image', name: 'Paused', slotTypes: [] },
+]
+export const directory = (articles = ARTICLES, creatives: CreativeRecord[] = []): ContentDirectory => ({
+  listArticles: async () => articles,
+  listCreatives: async () => creatives,
+})
 
 // ---------- PostHog Query API fixtures (positional rows, as the API returns them) ----------
 
 export const POSTHOG_FIXTURES: Record<string, unknown[][]> = {
+  'site-analytics: ad creatives': [
+    ['c1', 'image', 1000, 25, 0, 0],
+    ['gone', 'video', 400, 4, 300, 90],
+  ],
+  'site-analytics: ad placements': [
+    ['p1', 'banner300x250', 'top', 900, 20, 100, 30],
+    ['block:b9', 'banner970x250', 'block', 500, 9, 200, 60],
+  ],
+  'site-analytics: ad series': [['2026-12-09', 70, 3]],
   'site-analytics: article labels': [
     ['1', 'one', 'One'],
     ['2', 'two', 'Two'],

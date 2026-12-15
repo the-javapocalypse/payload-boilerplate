@@ -1,6 +1,8 @@
 import type { GlobalConfig, TextFieldSingleValidation } from 'payload'
 
 import { isAdmin } from '../access'
+import { imageOnly } from '../utilities/mediaFilters'
+import { creativesField, sourceField } from '../collections/adCreativeFields'
 
 /** Comma-separated positive whole numbers, e.g. `1, 3, 9, 12, 15`. Empty is allowed (no in-read ads). */
 export const validateInreadPositions: TextFieldSingleValidation = (value) => {
@@ -24,7 +26,7 @@ export const AdSettings: GlobalConfig = {
   },
   admin: {
     group: 'Ads',
-    description: 'Google Ad Manager (GPT) configuration. Nothing is output on the site until ads are enabled and a GPT path is set.',
+    description: 'Ad configuration. Nothing is output on the site until ads are enabled. Google Ad Manager (GPT) positions also need the GPT path; custom ads (Ads > Custom ads) do not.',
   },
   fields: [
     {
@@ -32,13 +34,13 @@ export const AdSettings: GlobalConfig = {
       label: 'Enable ads',
       type: 'checkbox',
       defaultValue: false,
-      admin: { description: 'Master switch. When off, or when the GPT path is empty, no gpt.js and no ad markup is output.' },
+      admin: { description: 'Master switch. Ads are on when this is checked. Google positions also need the GPT ad unit path below; custom ads do not. When off, no ad markup and no gpt.js is output.' },
     },
     {
       name: 'gptPath',
       label: 'GPT ad unit path',
       type: 'text',
-      admin: { description: 'Network code and ad unit without a leading slash, e.g. 21817151130/esquire_en.' },
+      admin: { description: 'Needed only for Google Ad Manager positions (without it they show nothing; custom ads still work). Network code and ad unit without a leading slash, e.g. 21817151130/esquire_en.' },
     },
     {
       name: 'enableSingleRequest',
@@ -97,6 +99,8 @@ export const AdSettings: GlobalConfig = {
           ],
         },
         { name: 'sticky', label: 'Sticky in-article ads', type: 'checkbox', defaultValue: false },
+        sourceField(),
+        creativesField('inread'),
       ],
     },
     {
@@ -104,7 +108,9 @@ export const AdSettings: GlobalConfig = {
       label: 'Interstitial',
       type: 'group',
       fields: [
-        { name: 'logo', type: 'upload', relationTo: 'media' },
+        sourceField(),
+        creativesField('interstitial'),
+        { name: 'logo', type: 'upload', relationTo: 'media', filterOptions: imageOnly },
         { name: 'logoAlt', label: 'Logo alt text', type: 'text' },
         { name: 'headerBackground', type: 'text', defaultValue: '#ffd300' },
         {

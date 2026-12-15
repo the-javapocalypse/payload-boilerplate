@@ -5,8 +5,10 @@
  * or blocked API (privacy modes, ad blockers) silently disables tracking instead of throwing.
  */
 import type { TrackerConfig } from '../config'
+import type { AdEventInput } from './ads'
 import {
   EVENT_SCHEMA_VERSION,
+  type AdEvent,
   type ArticleMeta,
   type ClientEvent,
   type PageType,
@@ -203,12 +205,12 @@ export class Tracker {
     return this.memorySession.id
   }
 
-  private base(path: string) {
+  private base(path: string, at: number = this.env.now()) {
     return {
       pageType: pageTypeFor(path),
       path,
       sessionId: this.sessionId(),
-      ts: new Date(this.env.now()).toISOString(),
+      ts: new Date(at).toISOString(),
       v: EVENT_SCHEMA_VERSION,
     }
   }
@@ -280,6 +282,20 @@ export class Tracker {
     this.lastPath = path
     this.lastPageViewAt = now
     this.enqueue(event)
+  }
+
+  /**
+   * Custom ad event (src/analytics/client/ads.ts). `at`/`path` are captured by the caller, because the
+   * call may have been queued until this tracker loaded. A click is flushed at once with sendBeacon: the
+   * link usually navigates away, and the 2 s batch timer would be too late. Consent applies as for every
+   * event (flush sends nothing until granted).
+   */
+  trackAd(input: AdEventInput, at?: number, path: string = this.env.window.location.pathname): void {
+    if (this.disabled) return
+    const { creativeId, mediaType, name, placementKey, region, slotType } = input
+    const event = { ...this.base(path, at), creativeId, mediaType, name, placementKey, region, slotType } as AdEvent
+    this.enqueue(event)
+    if (input.name === 'ad_click') this.flush(true)
   }
 
   /** Starts an article view: view event, engaged-time clock, scroll milestones. Returns the stop function. */

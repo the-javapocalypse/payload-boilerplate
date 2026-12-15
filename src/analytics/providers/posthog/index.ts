@@ -3,7 +3,7 @@
  * reporting runs HogQL (hogql.ts) through the Query API (http.ts) and maps rows to domain types.
  */
 import { countryName } from '../../countries'
-import { emptyData, trendingFloor } from '../../empty'
+import { adStats, emptyData, trendingFloor, zeroAdStats } from '../../empty'
 import { rangeDays } from '../../range'
 import {
   PARTIAL_KEY,
@@ -297,6 +297,47 @@ export function createPosthogProvider(options: PosthogProviderOptions = {}): Ana
         }))
       }
       return { categories: map(cats, 'category'), tags: map(tags ?? [], 'tag'), ...(tags ? {} : { [PARTIAL_KEY]: true }) }
+    },
+
+    async getAdPerformance(q) {
+      const [creativeRows, placementRows, series] = await Promise.all([
+        run(Q.adCreativesQuery(q)),
+        run(Q.adPlacementsQuery(q)).catch(() => null),
+        run(Q.adSeriesQuery(q)).catch(() => null),
+      ])
+      const counts = (r: Row) => ({
+        clicks: num(r.clicks),
+        impressions: num(r.impressions),
+        videoCompletions: num(r.video_completions),
+        videoStarts: num(r.video_starts),
+      })
+      const totals = { clicks: 0, impressions: 0, videoCompletions: 0, videoStarts: 0 }
+      for (const r of creativeRows) {
+        const c = counts(r)
+        totals.clicks += c.clicks
+        totals.impressions += c.impressions
+        totals.videoCompletions += c.videoCompletions
+        totals.videoStarts += c.videoStarts
+      }
+      const byDay = new Map((series ?? []).map((r) => [text(r.day), r]))
+      const days = rangeDays(q.range)
+      return {
+        clickSeries: days.map((date) => ({ date, value: num(byDay.get(date)?.clicks) })),
+        creatives: creativeRows.slice(0, 50).map((r) => ({
+          ...adStats(counts(r)),
+          creative: { id: text(r.creative_id), name: text(r.creative_id) },
+          mediaType: text(r.media_type) === 'video' ? ('video' as const) : ('image' as const),
+        })),
+        impressionSeries: days.map((date) => ({ date, value: num(byDay.get(date)?.impressions) })),
+        placements: (placementRows ?? []).slice(0, 50).map((r) => ({
+          ...adStats(counts(r)),
+          placementKey: text(r.placement_key),
+          region: text(r.region),
+          slotType: text(r.slot_type),
+        })),
+        totals: creativeRows.length ? adStats(totals) : zeroAdStats(),
+        ...(placementRows && series ? {} : { [PARTIAL_KEY]: true }),
+      }
     },
 
     async getTrafficLocations(q) {

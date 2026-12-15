@@ -110,6 +110,21 @@ Local development stores uploads in `./media`. Serverless hosts such as Vercel h
 - Object keys are the file names (including the generated size variants).
 - Moving existing files: `npx tsx scripts/upload-media-to-s3.ts` uploads everything in `./media` (set `MEDIA_DIR` to use another folder). Re-running is safe.
 - Backups: enable bucket versioning in S3; MongoDB backups (see above) do not include media files.
+- Browser uploads (`clientUploads: true`): Vercel caps request bodies at 4.5 MB, so with `S3_BUCKET` set the admin uploads files (including custom ad videos, up to 50 MB) straight from the browser to the bucket with a presigned URL; Payload then only receives the small metadata request. Local disk uploads (no `S3_BUCKET`) are unaffected. The bucket needs a CORS rule allowing `PUT` from the site origin(s), or uploads fail in the browser with a CORS error:
+
+  ```json
+  [
+    {
+      "AllowedOrigins": ["https://your-site.example", "https://*.vercel.app"],
+      "AllowedMethods": ["PUT"],
+      "AllowedHeaders": ["*"],
+      "ExposeHeaders": ["ETag"],
+      "MaxAgeSeconds": 3000
+    }
+  ]
+  ```
+
+  List every origin you upload from (production domain, preview domains, `http://localhost:3000` for local development against S3). The 50 MB limit (`upload.limits.fileSize` in `src/payload.config.ts`) is enforced by Payload for uploads that go through the server only; browser-to-S3 uploads are not size-checked server-side, so editors are told the limit in the Media description.
 
 ### Local MinIO
 

@@ -3,15 +3,18 @@ import { getPayload, type Payload } from 'payload'
 import React from 'react'
 
 import config from '@/payload.config'
+import type { AdSlotType } from '@/payload-types'
 
 import { AdSlot } from './AdSlot'
+import { CustomAdSlot } from './CustomAdSlot'
 import { AdPage } from './client/AdPage'
 import { toClientConfig } from './config'
 import { loadAds } from './data'
 import { inreadOptions, injectInread, type InreadBlock } from './inread'
+import { buildPool, inreadTypeIds, sizesFor } from './pool'
 import { placementsFor } from './placements'
 import { buildTargeting, type AdCategory } from './targeting'
-import type { AdPageType, AdRegion, AdsClientConfig, AdsData, ResolvedPlacement, Targeting } from './types'
+import type { AdPageType, AdRegion, AdsClientConfig, AdsData, BlockCustomAd, ResolvedPlacement, Targeting } from './types'
 
 export type PageAds = {
   config: AdsClientConfig
@@ -75,8 +78,61 @@ export async function resolveAdCategories(
   return { categories, ids: [...ids] }
 }
 
-const slotElements = (placements: ResolvedPlacement[]) =>
-  placements.map((placement) => (
+const REGION_EVENT: Record<AdRegion, 'afterContent' | 'interstitial' | 'sidebar' | 'stickyFooter' | 'top' | null> = {
+  afterContent: 'afterContent',
+  interstitial: 'interstitial',
+  sidebar: 'sidebar',
+  skin: null,
+  stickyFooter: 'stickyFooter',
+  top: 'top',
+}
+
+const REGION_OF: Record<ResolvedPlacement['region'], AdRegion> = {
+  'after-content': 'afterContent',
+  interstitial: 'interstitial',
+  sidebar: 'sidebar',
+  skin: 'skin',
+  'sticky-footer': 'stickyFooter',
+  top: 'top',
+}
+
+/**
+ * One placement as an element, or null. A custom placement shows its pool (never in the skin). The
+ * interstitial is custom when the placement says so or, for a Google placement, when the
+ * interstitial setting does. Google placements need a GPT path.
+ */
+function slotElement(placement: ResolvedPlacement, ads: { data: AdsData; isDraft: boolean; config: AdsClientConfig }) {
+  const region = REGION_OF[placement.region]
+  const eventRegion = REGION_EVENT[region]
+  const settings = ads.data.settings.interstitial
+  let pool: ReturnType<typeof buildPool> | null = null
+  if (eventRegion && placement.source === 'custom') {
+    pool = buildPool(placement.creatives, ads.data, [String(placement.slotType.id)])
+  } else if (region === 'interstitial' && settings?.source === 'custom') {
+    pool = buildPool(settings.creatives, ads.data, [String(placement.slotType.id)])
+  }
+  if (pool && eventRegion) {
+    return (
+      <CustomAdSlot
+        context={{
+          immediate: false,
+          placementKey: region === 'interstitial' ? 'interstitial' : String(placement.id),
+          region: eventRegion,
+          sizes: sizesFor(placement.slotType),
+        }}
+        device={placement.devices}
+        index={placement.slotIndex}
+        interstitial={region === 'interstitial' ? ads.config.interstitial : undefined}
+        isDraft={ads.isDraft}
+        key={placement.id}
+        pool={pool}
+        style={placement.wrapperStyle}
+        type={placement.slotType}
+      />
+    )
+  }
+  if (!ads.data.googleEnabled) return null
+  return (
     <AdSlot
       device={placement.devices}
       index={placement.slotIndex}
@@ -84,11 +140,12 @@ const slotElements = (placements: ResolvedPlacement[]) =>
       style={placement.wrapperStyle}
       type={placement.slotType}
     />
-  ))
+  )
+}
 
 /**
  * Everything a route needs for ads: page targeting plus the rendered regions. `null` when ads are off
- * (disabled, no GPT path): the route then renders exactly what it did before ads existed.
+ * (disabled): the route then renders exactly what it did before ads existed.
  */
 export async function resolvePageAds({
   categories,
@@ -109,11 +166,18 @@ export async function resolvePageAds({
   const { isEnabled: isDraft } = await draftMode()
   const resolved = categories ? await resolveAdCategories(payload, categories) : { categories: [], ids: [] }
   const grouped = placementsFor({ categoryIds: resolved.ids, pageType, placements: data.placements })
-  const region = (key: AdRegion, className: string) =>
-    grouped[key].length ? <div className={`ads-region ${className}`}>{slotElements(grouped[key])}</div> : null
+  const clientConfig = toClientConfig(data.settings, data.slotTypes)
+  const slotElements = (placements: ResolvedPlacement[]) =>
+    placements.map((placement) => slotElement(placement, { config: clientConfig, data, isDraft }))
+  const region = (key: AdRegion, className: string) => {
+    const elements = slotElements(grouped[key]).filter(Boolean)
+    return elements.length ? <div className={`ads-region ${className}`}>{elements}</div> : null
+  }
+  const sidebar = slotElements(grouped.sidebar).filter(Boolean)
+  const skin = slotElements(grouped.skin).filter(Boolean)
 
   return {
-    config: toClientConfig(data.settings, data.slotTypes),
+    config: clientConfig,
     data,
     isDraft,
     pageType,
@@ -121,10 +185,10 @@ export async function resolvePageAds({
     regions: {
       afterContent: region('afterContent', 'ads-region-after-content'),
       interstitial: region('interstitial', 'ads-region-interstitial'),
-      sidebar: grouped.sidebar.length ? <>{slotElements(grouped.sidebar)}</> : null,
-      skin: grouped.skin.length ? (
+      sidebar: sidebar.length ? <>{sidebar}</> : null,
+      skin: skin.length ? (
         <div aria-hidden="true" className="ads-skin">
-          {slotElements(grouped.skin)}
+          {skin}
         </div>
       ) : null,
       stickyFooter: region('stickyFooter', 'ads-region-sticky-footer'),
@@ -146,7 +210,8 @@ export function adsProp(ads: PageAds | null): { ads?: { sidebar: React.ReactNode
 
 /**
  * Renders a page's template with its ad regions: top before it, after-content and the fixed regions
- * after it, plus the client `AdPage` (never in draft mode: editors see dashed placeholders only).
+ * after it, plus the client `AdPage` (only with a GPT path, never in draft mode: editors see dashed
+ * placeholders only).
  */
 export function AdsAround({ ads, children }: { ads: PageAds | null; children: React.ReactNode }) {
   if (!ads) return <>{children}</>
@@ -159,7 +224,7 @@ export function AdsAround({ ads, children }: { ads: PageAds | null; children: Re
       {regions.stickyFooter}
       {regions.interstitial}
       {regions.skin}
-      {ads.isDraft ? null : (
+      {ads.isDraft || !ads.data.googleEnabled ? null : (
         <AdPage config={ads.config} key={ads.path} pageType={ads.pageType} targeting={ads.targeting} />
       )}
     </>
@@ -168,24 +233,72 @@ export function AdsAround({ ads, children }: { ads: PageAds | null; children: Re
 
 type BodyDoc = { content?: unknown; layout?: InreadBlock[] | null }
 
+const isGoogleBlock = (block: InreadBlock) => block.blockType === 'adSlot' && block.source !== 'custom'
+const isCustomBlock = (block: InreadBlock) => block.blockType === 'adSlot' && block.source === 'custom'
+const INREAD_ID = /^inread-(\d+)$/
+
+/** Attaches the serialized pool (`adCustom`) to every custom Ad slot block so the renderer needs no data access. */
+function attachPools(blocks: InreadBlock[], ads: PageAds): InreadBlock[] {
+  return blocks.map((block) => {
+    if (!isCustomBlock(block)) return block
+    const type = block.slotType as AdSlotType | string | null | undefined
+    if (!type || typeof type !== 'object') return block
+    const inread = INREAD_ID.exec(String(block.id ?? ''))
+    const pool = buildPool(block.creatives, ads.data, inread ? inreadTypeIds(ads.data.slotTypes) : [String(type.id)])
+    const adCustom: BlockCustomAd = {
+      context: {
+        group: inread ? 'inread' : undefined,
+        immediate: type.immediate === true,
+        placementKey: inread ? `inread:${inread[1]}` : `block:${block.id ?? block.slotIndex ?? ''}`,
+        region: inread ? 'inread' : 'block',
+        sizes: sizesFor(type),
+      },
+      draft: ads.isDraft,
+      pool,
+    }
+    return { ...block, adCustom }
+  })
+}
+
 /**
  * Prepares a post/page body for ads. Ads off (public): editor-placed `adSlot` blocks are dropped so
- * nothing ad related is output. Ads on and `inread` (public post route only): in-read slots are
- * injected. Draft mode never touches the body, ads on or off (inline-editor `layout.N` paths must stay intact); pass `isDraft` from the route.
+ * nothing ad related is output. Ads on without a GPT path: Google `adSlot` blocks are dropped, custom
+ * ones stay. Ads on and `inread` (public post route only): in-read slots are injected, unless they
+ * are Google slots and there is no GPT path; with the custom source they carry the in-article pool.
+ * Custom blocks get their serialized pool attached. Draft mode never injects or drops anything, ads on
+ * or off (inline-editor `layout.N` paths must stay intact); it only attaches pools to custom blocks.
+ * Pass `isDraft` from the route: `ads` is null when ads are off, so it cannot carry it.
  */
 export function withAdsBody<T extends BodyDoc>(
   doc: T,
   ads: PageAds | null,
-  { inread = false, isDraft = false }: { inread?: boolean; /** Draft state from the route; `ads` is null when ads are off, so it cannot carry it. */ isDraft?: boolean } = {},
+  { inread = false, isDraft = false }: { inread?: boolean; isDraft?: boolean } = {},
 ): T {
-  if (isDraft || ads?.isDraft) return doc
+  const draft = isDraft || Boolean(ads?.isDraft)
   if (!ads) {
-    if (!doc.layout?.some((block) => block.blockType === 'adSlot')) return doc
+    if (draft || !doc.layout?.some((block) => block.blockType === 'adSlot')) return doc
     return { ...doc, layout: doc.layout.filter((block) => block.blockType !== 'adSlot') }
   }
-  if (!inread) return doc
-  const options = inreadOptions(ads.data.settings, ads.data.slotTypes)
-  if (!options) return doc
-  const result = injectInread(doc, options)
-  return result.inserted ? { ...doc, layout: result.blocks as InreadBlock[] } : doc
+  let result = doc
+  if (!draft) {
+    if (!ads.data.googleEnabled && doc.layout?.some(isGoogleBlock)) {
+      result = { ...doc, layout: doc.layout.filter((block) => !isGoogleBlock(block)) }
+    }
+    const settings = ads.data.settings.inread
+    const custom = settings?.source === 'custom'
+    const options = inread && (custom || ads.data.googleEnabled) ? inreadOptions(ads.data.settings, ads.data.slotTypes) : null
+    const injected = options ? injectInread(result, options) : null
+    if (injected?.inserted) {
+      const blocks = custom
+        ? (injected.blocks as InreadBlock[]).map((block) =>
+            block.blockType === 'adSlot' && INREAD_ID.test(String(block.id))
+              ? { ...block, creatives: settings?.creatives ?? [], source: 'custom' }
+              : block,
+          )
+        : (injected.blocks as InreadBlock[])
+      result = { ...result, layout: blocks }
+    }
+  }
+  if (!result.layout?.some(isCustomBlock)) return result
+  return { ...result, layout: attachPools(result.layout, ads) }
 }

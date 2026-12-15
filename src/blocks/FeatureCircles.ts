@@ -1,6 +1,7 @@
 import type { Block } from 'payload'
 
 import { withBlockPresentation } from './presentation'
+import { imageOnly } from '../utilities/mediaFilters'
 
 /** A row of up to four round-cropped photographs, each with a small label, a title and a link. */
 export const FeatureCircles: Block = withBlockPresentation(
@@ -34,6 +35,7 @@ export const FeatureCircles: Block = withBlockPresentation(
             name: 'image',
             type: 'upload',
             relationTo: 'media',
+            filterOptions: imageOnly,
             label: 'Image',
             admin: { description: 'Cropped to a circle around its centre.' },
           },

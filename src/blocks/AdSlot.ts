@@ -1,10 +1,10 @@
 import type { Block } from 'payload'
 
 import { validateSlotIndex } from '../ads/validation'
-
+import { creativesField, sourceField } from '../collections/adCreativeFields'
 import { withBlockPresentation } from './presentation'
 
-/** Places one ad slot inside a post or page body. The ad itself is served by Google Ad Manager. */
+/** Places one ad slot inside a post or page body. The ad is served by Google Ad Manager or is one of your custom ads. */
 export const AdSlot: Block = withBlockPresentation(
   {
     slug: 'adSlot',
@@ -20,6 +20,8 @@ export const AdSlot: Block = withBlockPresentation(
         required: true,
         admin: { description: 'The ad format to show here.' },
       },
+      sourceField(),
+      creativesField('block'),
       {
         name: 'slotIndex',
         type: 'text',

@@ -61,7 +61,7 @@ describe('Analytics admin view (real Payload)', () => {
     const doc = parseHtml(await renderServer(AnalyticsView, await props(editor, { post: String(post.id), range: '7d' })))
     expect(doc.querySelector('.ooo-an')?.getAttribute('data-provider')).toBe('demo')
     expect(doc.querySelector('.ooo-an-range__item--active')?.textContent).toBe('7 days')
-    expect(doc.querySelectorAll('section[data-widget][data-status="ok"]').length).toBe(9)
+    expect(doc.querySelectorAll('section[data-widget][data-status="ok"]').length).toBe(10)
     expect(doc.querySelector(`[data-widget="journeys"] .ooo-an-journey__focus a[href="/posts/${post.slug}"]`)).not.toBeNull()
     expect(doc.querySelector(`a[href="/admin/collections/posts/${post.id}"]`)).not.toBeNull()
   })

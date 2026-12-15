@@ -68,7 +68,7 @@ JSON unchanged. Every event has the common envelope:
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `name` | `page_viewed` \| `article_viewed` \| `article_engaged` \| `article_scroll_depth` | |
+| `name` | `page_viewed` \| `article_viewed` \| `article_engaged` \| `article_scroll_depth` \| `ad_impression` \| `ad_click` \| `ad_video_start` \| `ad_video_complete` | |
 | `v` | `1` | schema version |
 | `ts` | ISO string | client time; server clamps to ±24 h of receipt |
 | `sessionId` | string (≤ 64) | random, per browser tab (see Privacy); never a user id |
@@ -83,6 +83,30 @@ Event-specific properties:
 | `article_viewed` | `viewId`, `article` {`id`,`slug`,`title`,`categories` [{`slug`,`name`}],`tags` [{`slug`,`name`}],`author`,`publishedAt`,`readingMinutes`} |
 | `article_engaged` | `viewId`, `articleId`, `seconds` (delta since the last flush), `totalSeconds`, `maxScrollDepth` (0–100) |
 | `article_scroll_depth` | `viewId`, `articleId`, `depth` (25 \| 50 \| 75 \| 100) |
+| `ad_impression`, `ad_click`, `ad_video_start`, `ad_video_complete` | Custom ads (see below): `creativeId`, `placementKey`, `slotType`, `region`, `mediaType` |
+
+### Custom ad events
+
+Added to schema v1 without a version bump (additive: older collectors ignore names they do not know).
+Fired by the custom ad components (`src/ads/**`) through `trackAdEvent` in `src/analytics/client/ads.ts`;
+nothing else should call the tracker for ads.
+
+| Field | Validation |
+| --- | --- |
+| `creativeId` | `ad-creatives` document id: `[A-Za-z0-9_-]`, ≤ 64 (longer is dropped, not truncated) |
+| `placementKey` | placement id, `block:<blockId>`, `inread:<n>` or `interstitial`: `<id>` or `<word>:<id>`, ≤ 100 |
+| `slotType` | slot type name, e.g. `banner300x250`: `[A-Za-z0-9_-]`, ≤ 64 |
+| `region` | `top` \| `sidebar` \| `afterContent` \| `stickyFooter` \| `interstitial` \| `inread` \| `block` |
+| `mediaType` | `image` \| `video` |
+
+Events with any invalid field are dropped (counted in `dropped`), never repaired. `trackAdEvent` follows
+the tracker's rules unchanged (no signed-in users, DNT/GPC, bots, drafts; consent mode honoured), queues
+calls made before the lazy tracker chunk loads (at most 50, replayed with their original time and path),
+never throws, and is a no-op when the tracker is not mounted. **A click is flushed immediately** with
+`sendBeacon` (the link usually navigates away; the 2 s batch timer would lose it); other ad events use the
+normal batch, `pagehide`/`visibilitychange` flush. PostHog properties: `ad_creative_id`,
+`ad_placement_key`, `ad_slot_type`, `ad_region`, `ad_media_type` (plus the usual `$session_id`, `page_type`,
+`device_type`).
 
 Server enrichment (never trusted from the client): `trafficSource` (`direct`, `search`, `social`,
 `referral`, `email`, `campaign`), `referrerHost`, `deviceType` (`desktop`, `mobile`, `tablet`),
@@ -151,6 +175,7 @@ supported by the service, the UI offers presets).
 | 7 | Traffic sources | `getTrafficSources` | Per session, the source of its first page view: UTM medium/source first (`email`, `social`, `search`, else `campaign`), then the referrer host (known search engines, social networks, else `referral`; own host is ignored), otherwise `direct` |
 | 8 | User interests | `getUserInterests` | Per category and tag: interest = Σ over article views of the term of `w`, with `w = min(engagedSeconds, 600)/60 × (0.5 + maxDepth/200)` (minutes of attention, weighted by how far people got); also sessions and views. Shown normalised to the top term |
 | 9 | Traffic locations | `getTrafficLocations` | Sessions by country (ISO code + name) and by city, from the collector's GeoIP enrichment of the first event of the session |
+| 10 | Ads | `getAdPerformance` | Custom ads: per creative (name and admin link joined from `ad-creatives`; a deleted creative keeps its id and is marked) and per placement (`placementKey` + `slotType` + `region`): impressions, clicks, CTR = clicks / impressions, video starts, video completions, completion rate = completions / starts (rates are `null` without a denominator); totals; daily impressions and clicks series. Sorted by impressions, at most 50 rows per table. Ignores the category and article filters. Shown in the "Ads" card (admin/editor only; empty state "No custom ads yet") and as a compact summary on the dashboard card when there are impressions. The `demo` provider builds sample numbers from the real, enabled creatives (none: empty) |
 
 ## Providers
 
@@ -256,6 +281,11 @@ no network, nothing stored.
   `sessionStorage` id is still "storage on the terminal": sites that want zero-risk should use `memory` or
   `consent`. This is a legal call for the site owner; see the open questions in the handoff report.
 
+- **Custom ad counts** are first-party and follow the rules above, so they run lower than ad-server
+  numbers (signed-in users, DNT/GPC visitors, bots, previews and unconsented visitors are not counted).
+  Ad events carry only public ids and enums (creative, placement, slot type, region, media type): no
+  personal data, no click-through URL, no visitor identifier beyond the per-tab session id.
+
 ## Caching
 
 Report data goes through `unstable_cache` (key = provider id + method + query; `revalidate: 300`; tags
@@ -325,6 +355,7 @@ articles before the post) can add `data-analytics-article` to the post's root el
 | `src/analytics/providers/noop.ts`, `demo.ts`, `composite.ts` | `none`, `demo`, composition |
 | `src/analytics/providers/posthog/` | The PostHog adapter: `config`, `http` (Query API, batch, limiter), `hogql` (builders), `mapping` (events), `index` (provider) |
 | `src/analytics/client/tracker.ts` | Browser tracker (lazy chunk) |
+| `src/analytics/client/ads.ts` | `trackAdEvent` for the custom ad components (contract in the file header) |
 | `src/analytics/client/AnalyticsRoot.tsx`, `TrackArticle.tsx`, `bridge.ts` | Core mounts and the bridge between them |
 | `src/app/(frontend)/next/events/route.ts` | `POST /next/events` |
 | `src/app/(frontend)/layout.tsx`, `posts/[slug]/page.tsx` | Mount points (anonymous, non-draft only) |

@@ -18,6 +18,7 @@ const GLOBAL_TAGS: Record<string, string[]> = {
   themes: [CACHE_TAGS.themes],
 }
 const COLLECTION_TAGS: Record<string, string[]> = {
+  'ad-creatives': [CACHE_TAGS.ads],
   'ad-placements': [CACHE_TAGS.ads],
   'ad-slot-types': [CACHE_TAGS.ads],
   // The logo and site icon are media documents read through site settings.

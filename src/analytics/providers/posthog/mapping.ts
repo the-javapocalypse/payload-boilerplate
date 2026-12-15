@@ -70,6 +70,18 @@ export function toPosthogItem(event: CollectedEvent, context: CollectContext): P
     case 'article_scroll_depth':
       Object.assign(properties, { article_id: event.articleId, scroll_depth: event.depth, view_id: event.viewId })
       break
+    case 'ad_impression':
+    case 'ad_click':
+    case 'ad_video_start':
+    case 'ad_video_complete':
+      Object.assign(properties, {
+        ad_creative_id: event.creativeId,
+        ad_media_type: event.mediaType,
+        ad_placement_key: event.placementKey,
+        ad_region: event.region,
+        ad_slot_type: event.slotType,
+      })
+      break
   }
   return { distinct_id: event.sessionId, event: event.name, properties, timestamp: event.ts }
 }

@@ -6,7 +6,7 @@ import { canViewAnalytics, type AnalyticsService, type Viewer } from '@/analytic
 import { ANALYTICS_PATH } from './AnalyticsPanel'
 import { ContentLink } from './charts'
 import { loadWidgets } from './data'
-import { formatCount, formatDuration } from './format'
+import { formatCount, formatDuration, formatPercent } from './format'
 
 /** Compact "Analytics" card for the Dashboard: 30-day totals and the top 5 articles. Admin/editor only. */
 export async function AnalyticsDashboardCard({ service, user }: { service: AnalyticsService; user: Viewer }) {
@@ -20,7 +20,8 @@ export async function AnalyticsDashboardCard({ service, user }: { service: Analy
     )
   } else {
     const query = buildQuery({ limit: 5, range: '30d' })
-    const { overview, topContent } = await loadWidgets(service, user, query, ['overview', 'topContent'])
+    const { adPerformance, overview, topContent } = await loadWidgets(service, user, query, ['overview', 'topContent', 'adPerformance'])
+    const ads = adPerformance?.data?.totals
     const totals = overview?.data?.current
     const items = topContent?.data?.items ?? []
     body =
@@ -57,6 +58,22 @@ export async function AnalyticsDashboardCard({ service, user }: { service: Analy
           ) : (
             <p className="ooo-dash__empty">No views yet.</p>
           )}
+          {ads && ads.impressions > 0 ? (
+            <>
+              <h3>Custom ads, last 30 days</h3>
+              <ul className="ooo-dash__glance" data-testid="analytics-ads-summary">
+                <li>
+                  <strong>{formatCount(ads.impressions)}</strong> impressions
+                </li>
+                <li>
+                  <strong>{formatCount(ads.clicks)}</strong> clicks
+                </li>
+                <li>
+                  <strong>{formatPercent(ads.ctr, 2)}</strong> CTR
+                </li>
+              </ul>
+            </>
+          ) : null}
         </>
       )
   }

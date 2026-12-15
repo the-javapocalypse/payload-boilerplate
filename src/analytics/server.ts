@@ -42,6 +42,10 @@ function lazyDirectory(): ContentDirectory {
       inner ??= getPayload({ config }).then((payload) => payloadContentDirectory(payload))
       return (await inner).listArticles()
     },
+    async listCreatives() {
+      inner ??= getPayload({ config }).then((payload) => payloadContentDirectory(payload))
+      return (await inner).listCreatives?.() ?? []
+    },
   }
 }
 
@@ -56,7 +60,7 @@ let collector: AnalyticsCollector | null = null
 
 /** Process-wide collector for the ingestion endpoint. */
 export function getCollector(): AnalyticsCollector {
-  collector ??= createProvider(parseAnalyticsSettings(), { content: { listArticles: async () => [] }, env: process.env, logger }).collector
+  collector ??= createProvider(parseAnalyticsSettings(), { content: { listArticles: async () => [], listCreatives: async () => [] }, env: process.env, logger }).collector
   return collector
 }
 

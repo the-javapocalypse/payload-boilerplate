@@ -3,6 +3,7 @@ import type { CollectionBeforeChangeHook, CollectionConfig, FieldHook } from 'pa
 import { generateResetEmailHTML, generateResetEmailSubject } from '../email/resetPassword'
 import { adminOrSelf, isAdmin, isAdminField, isLoggedInField } from '../access'
 import { slugify } from '../utilities/slugify'
+import { imageOnly } from '../utilities/mediaFilters'
 
 const emailLocalPart = (email: unknown): string =>
   typeof email === 'string' ? email.split('@')[0] || '' : ''
@@ -123,6 +124,6 @@ export const Users: CollectionConfig = {
       hooks: { beforeValidate: [fillSlug] },
     },
     { name: 'bio', type: 'textarea' },
-    { name: 'avatar', type: 'upload', relationTo: 'media' },
+    { name: 'avatar', type: 'upload', relationTo: 'media', filterOptions: imageOnly },
   ],
 }

@@ -26,7 +26,7 @@ const settings = {
   interstitial: { autoCloseSeconds: 12, headerBackground: '#ffd300', headerText: '#fff', logo: { url: '/m/logo.png' }, logoAlt: 'Logo', skipSeconds: 4 },
   billboardPullup: { paths: '/\n  about\n', timeoutMs: 3000 },
 } as never
-const data: AdsData = { placements: [], settings, slotTypes: types }
+const data: AdsData = { creatives: {}, googleEnabled: true, placements: [], settings, slotTypes: types }
 
 describe('AdSlot markup', () => {
   it('renders the Esquire structure', () => {

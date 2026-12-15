@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdmin } from '../access'
 import { validateSlotIndex } from '../ads/validation'
+import { creativesField, sourceField } from './adCreativeFields'
 
 export const AD_PAGE_TYPES = ['home', 'post', 'page', 'posts-index', 'category', 'tag', 'author', 'date', 'search'] as const
 
@@ -24,6 +25,12 @@ export const AdPlacements: CollectionConfig = {
     { name: 'title', type: 'text', required: true },
     { name: 'enabled', type: 'checkbox', defaultValue: true, admin: { position: 'sidebar' } },
     { name: 'slotType', type: 'relationship', relationTo: 'ad-slot-types', required: true },
+    sourceField((value, { siblingData }) =>
+      value === 'custom' && (siblingData as { region?: string } | undefined)?.region === 'skin'
+        ? 'The skin cannot use custom ads. Choose Google Ad Manager.'
+        : true,
+    ),
+    creativesField('placement'),
     {
       name: 'slotIndex',
       type: 'text',

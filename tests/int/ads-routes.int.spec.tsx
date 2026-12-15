@@ -65,11 +65,13 @@ async function postWithBody(extra: Record<string, unknown> = {}) {
 }
 
 describe('loadAds', () => {
-  it('is null by default, when disabled and when the path is empty', async () => {
+  it('is null when disabled; without a GPT path ads are on but Google is not', async () => {
     await setAds({ enabled: false, gptPath: '123/site' })
     expect(await loadAds()).toBeNull()
     await setAds({ enabled: true, gptPath: '   ' })
-    expect(await loadAds()).toBeNull()
+    expect((await loadAds())?.googleEnabled).toBe(false)
+    await setAds({ enabled: true, gptPath: '123/site' })
+    expect((await loadAds())?.googleEnabled).toBe(true)
   })
 
   it('returns settings, slot types and enabled placements when on', async () => {

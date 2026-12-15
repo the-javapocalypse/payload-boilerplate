@@ -5,7 +5,7 @@
  * (the current and previous periods come from the same daily model, which makes "trending" meaningful).
  */
 import type { ContentDirectory, ContentRecord } from '../content'
-import { trendingFloor } from '../empty'
+import { adStats, trendingFloor, zeroAdStats } from '../empty'
 import { previousRange, rangeDays } from '../range'
 import { countryName } from '../countries'
 import type {
@@ -388,6 +388,94 @@ export function createDemoProvider(options: { content: ContentDirectory; now?: (
         return rows.map((e) => ({ kind, relative: e.score / max, score: Math.round(e.score), sessions: e.sessions, term: e.term, views: e.views }))
       }
       return { categories: collect('category'), tags: collect('tag') }
+    },
+
+    async getAdPerformance(q) {
+      const creatives = ((await options.content.listCreatives?.()) ?? []).filter((c) => c.enabled)
+      const days = dayIndexes(q.range)
+      const impressionSeries = days.map(() => 0)
+      const clickSeries = days.map(() => 0)
+      const items = creatives.map((creative) => {
+        const base = 40 + 460 * unit(creative.id, 'ad-base')
+        const ctr = 0.003 + 0.015 * unit(creative.id, 'ad-ctr')
+        let impressions = 0
+        let clicks = 0
+        days.forEach((day, i) => {
+          const weekday = [0.72, 1.05, 1.1, 1.08, 1.04, 0.95, 0.7][((day % 7) + 7 + 4) % 7]
+          const shown = Math.round(base * weekday * (0.7 + 0.6 * unit(creative.id, 'ad-day', day)))
+          const clicked = Math.round(shown * ctr * (0.7 + 0.6 * unit(creative.id, 'ad-click', day)))
+          impressions += shown
+          clicks += clicked
+          impressionSeries[i] += shown
+          clickSeries[i] += clicked
+        })
+        const video = creative.mediaType === 'video'
+        const videoStarts = video ? Math.round(impressions * (0.55 + 0.3 * unit(creative.id, 'ad-start'))) : 0
+        const videoCompletions = video ? Math.round(videoStarts * (0.3 + 0.4 * unit(creative.id, 'ad-complete'))) : 0
+        return { clicks, creative, impressions, videoCompletions, videoStarts }
+      })
+
+      /** Splits an integer by weights so the parts add up exactly. */
+      const split = (total: number, weights: number[]): number[] => {
+        const sumWeights = sum(weights) || 1
+        let left = total
+        return weights.map((w, i) => {
+          const part = i === weights.length - 1 ? left : Math.min(left, Math.round((total * w) / sumWeights))
+          left -= part
+          return part
+        })
+      }
+      // The region a slot type normally sits in, so demo rows read like real ones (e.g. 320x50 = sticky footer).
+      const regionOf = (slotType: string, salt: string): string => {
+        if (slotType.startsWith('inread')) return 'inread'
+        if (/970x250|728x90/.test(slotType)) return 'top'
+        if (/320x50/.test(slotType)) return 'stickyFooter'
+        if (/750x450/.test(slotType)) return 'interstitial'
+        if (/300x(250|600)/.test(slotType)) return unit(salt, slotType, 'ad-region') < 0.7 ? 'sidebar' : 'afterContent'
+        return 'block'
+      }
+      const placements = new Map<string, { clicks: number; impressions: number; placementKey: string; region: string; slotType: string; videoCompletions: number; videoStarts: number }>()
+      for (const item of items) {
+        const slots = item.creative.slotTypes.length ? item.creative.slotTypes : ['banner300x250']
+        const weights = slots.map((slot) => 0.3 + unit(item.creative.id, slot, 'ad-share'))
+        const parts = {
+          clicks: split(item.clicks, weights),
+          impressions: split(item.impressions, weights),
+          videoCompletions: split(item.videoCompletions, weights),
+          videoStarts: split(item.videoStarts, weights),
+        }
+        slots.forEach((slotType, i) => {
+          const region = regionOf(slotType, item.creative.id)
+          const placementKey = `demo-${region}`
+          const key = `${placementKey}|${slotType}`
+          const entry = placements.get(key) ?? { clicks: 0, impressions: 0, placementKey, region, slotType, videoCompletions: 0, videoStarts: 0 }
+          entry.clicks += parts.clicks[i]
+          entry.impressions += parts.impressions[i]
+          entry.videoCompletions += parts.videoCompletions[i]
+          entry.videoStarts += parts.videoStarts[i]
+          placements.set(key, entry)
+        })
+      }
+      const byImpressions = <T extends { impressions: number }>(rows: T[], tie: (row: T) => string) =>
+        rows.sort((a, b) => b.impressions - a.impressions || tie(a).localeCompare(tie(b)))
+      const total = items.reduce(
+        (acc, i) => ({ clicks: acc.clicks + i.clicks, impressions: acc.impressions + i.impressions, videoCompletions: acc.videoCompletions + i.videoCompletions, videoStarts: acc.videoStarts + i.videoStarts }),
+        { clicks: 0, impressions: 0, videoCompletions: 0, videoStarts: 0 },
+      )
+      const dates = rangeDays(q.range)
+      return {
+        clickSeries: dates.map((date, i) => ({ date, value: clickSeries[i] })),
+        creatives: byImpressions(
+          items.map((i) => ({ ...adStats(i), creative: { id: i.creative.id, name: i.creative.name }, mediaType: i.creative.mediaType })),
+          (row) => row.creative.id,
+        ).slice(0, 50),
+        impressionSeries: dates.map((date, i) => ({ date, value: impressionSeries[i] })),
+        placements: byImpressions(
+          [...placements.values()].map(({ placementKey, region, slotType, ...counts }) => ({ ...adStats(counts), placementKey, region, slotType })),
+          (row) => `${row.placementKey}|${row.slotType}`,
+        ).slice(0, 50),
+        totals: items.length ? adStats(total) : zeroAdStats(),
+      }
     },
 
     async getTrafficLocations(q) {

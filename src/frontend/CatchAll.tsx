@@ -25,6 +25,7 @@ type Args = CatchAllArgs
 
 function mediaImage(media: string | Media | null | undefined): { alt: string; url: string } | null {
   if (!media || typeof media === 'string' || !media.url) return null
+  if (media.mimeType && !media.mimeType.startsWith('image/')) return null
   return { alt: media.alt, url: media.url }
 }
 
