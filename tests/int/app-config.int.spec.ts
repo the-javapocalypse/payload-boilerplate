@@ -13,6 +13,7 @@ import config from '@/payload.config'
 import { siteConfig } from '@/site.config'
 
 import { getTestPayload, setupSeed } from '../helpers/payload'
+import { intDbName } from '../setup/intDb'
 import { fakeReq, fakeUser } from '../helpers/users'
 
 const seed = setupSeed()
@@ -42,7 +43,7 @@ describe('payload config assembly', () => {
   it('uses a throwaway MongoDB database, never the real one', async () => {
     const payload = await getTestPayload()
     const adapter = payload.db as unknown as { connection: { name: string } }
-    expect(adapter.connection.name).toBe('ooo-int-test')
+    expect(adapter.connection.name).toBe(intDbName)
   })
 
   it('keeps uploads on local disk unless S3_BUCKET is set, then moves media to S3', async () => {

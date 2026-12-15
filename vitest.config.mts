@@ -23,6 +23,8 @@ export default defineConfig({
     env: {
       DATABASE_URL: intDbUrl,
       MEDIA_DIR: intMediaDir,
+      // Tests never touch object storage, whatever .env says.
+      S3_BUCKET: '',
       PAYLOAD_SECRET: process.env.PAYLOAD_SECRET || 'int-test-secret',
       PREVIEW_SECRET: process.env.PREVIEW_SECRET || 'int-test-preview',
     },

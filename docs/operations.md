@@ -110,3 +110,7 @@ Local development stores uploads in `./media`. Serverless hosts such as Vercel h
 - Object keys are the file names (including the generated size variants).
 - Moving existing files: `npx tsx scripts/upload-media-to-s3.ts` uploads everything in `./media` (set `MEDIA_DIR` to use another folder). Re-running is safe.
 - Backups: enable bucket versioning in S3; MongoDB backups (see above) do not include media files.
+
+### Local MinIO
+
+Development uses a dedicated MinIO instead of AWS: `npm run minio` starts it (API `:9100`, console `:9101`, data in `.data/minio`, root credentials from `.data/minio.env`; both are gitignored). Create the bucket and a bucket-limited user once with `mc` (bucket `ooo-media`, policy allowing Get/Put/DeleteObject on `ooo-media/*` and ListBucket), then set in `.env`: `S3_BUCKET=ooo-media`, `S3_ENDPOINT=http://127.0.0.1:9100`, `S3_FORCE_PATH_STYLE=true`, `S3_REGION=us-east-1` and the user's keys. Moving to AWS S3 is an env-only change: set the real bucket, region and keys and drop `S3_ENDPOINT` and `S3_FORCE_PATH_STYLE`. Tests force `S3_BUCKET` empty, so they never touch object storage.

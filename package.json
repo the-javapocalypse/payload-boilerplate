@@ -23,7 +23,8 @@
     "coverage:files": "tsx scripts/coverage-files.ts",
     "coverage:report": "tsx scripts/coverage-report.ts",
     "themes:sync": "tsx scripts/themes-sync.ts",
-    "presets:previews": "tsx scripts/build-preset-previews.ts"
+    "presets:previews": "tsx scripts/build-preset-previews.ts",
+    "minio": "bash scripts/minio-dev.sh"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",
