@@ -81,12 +81,19 @@ describe('ads schema', () => {
 
   it('validates inread positions', async () => {
     const payload = await getTestPayload()
-    await expect(
-      payload.updateGlobal({ slug: 'ad-settings', data: { inread: { positions: '1, x' } } }),
-    ).rejects.toThrow()
-    await expect(
-      payload.updateGlobal({ slug: 'ad-settings', data: { inread: { positions: '1, 3, 9' } } }),
-    ).resolves.toBeTruthy()
+    // Int specs share one database and run in no fixed order: put the positions back afterwards, or
+    // ads-routes (which expects five in-read slots) fails when it runs after this file.
+    const original = (await payload.findGlobal({ slug: 'ad-settings', depth: 0 })).inread?.positions ?? '1, 3, 9, 12, 15'
+    try {
+      await expect(
+        payload.updateGlobal({ slug: 'ad-settings', data: { inread: { positions: '1, x' } } }),
+      ).rejects.toThrow()
+      await expect(
+        payload.updateGlobal({ slug: 'ad-settings', data: { inread: { positions: '1, 3, 9' } } }),
+      ).resolves.toBeTruthy()
+    } finally {
+      await payload.updateGlobal({ slug: 'ad-settings', data: { inread: { positions: original } } })
+    }
   })
 
   it('validates slot type names and slot indexes', async () => {
