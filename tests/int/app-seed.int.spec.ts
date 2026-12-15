@@ -14,17 +14,20 @@ const PNG = Buffer.from(
 
 afterEach(() => vi.unstubAllGlobals())
 
-async function heroPosts() {
-  const payload = await getTestPayload()
-  const posts = await payload.find({ collection: 'posts', depth: 0, draft: true, limit: 100, where: { hero: { exists: true } } })
-  return posts.docs
-}
+/** A demo post that the seed defines with a hero image URL (see `src/seed.ts`). */
+const HERO_POST_SLUG = 'out-of-office'
 
-/** Deletes one demo post that carries a hero image so the seed recreates it (hero fetch included). */
+/**
+ * Deletes a demo post that the seed creates with a hero image, so the next seed run recreates it
+ * (hero fetch included). Looked up by slug, not by an existing hero: when the image host refuses
+ * the download (CI runners get a 405), the demo post exists without a hero.
+ */
 async function removeHeroPost() {
   const payload = await getTestPayload()
-  const [post] = await heroPosts()
-  expect(post, 'the demo content has hero posts').toBeTruthy()
+  const [post] = (
+    await payload.find({ collection: 'posts', depth: 0, draft: true, limit: 1, trash: true, where: { slug: { equals: HERO_POST_SLUG } } })
+  ).docs
+  expect(post, 'the demo content has the hero post').toBeTruthy()
   const hero = post.hero
   await payload.delete({ collection: 'posts', id: post.id, trash: false })
   if (typeof hero === 'string') await payload.delete({ collection: 'media', id: hero }).catch(() => undefined)

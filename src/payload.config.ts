@@ -1,7 +1,7 @@
 import { menuPlugin } from '@extantape/payload-plugin-menu'
 import { presetsPlugin } from '@focus-reactive/payload-plugin-presets'
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
-import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
+import { s3Storage } from '@payloadcms/storage-s3'
 import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
 import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
 import { redirectsPlugin } from '@payloadcms/plugin-redirects'
@@ -14,6 +14,7 @@ import { visualEditor } from 'payload-inline-visual-editor'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
+import { s3Credentials } from './utilities/s3'
 import { Comments } from './collections/Comments'
 import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
@@ -124,11 +125,19 @@ export default buildConfig({
   }),
   sharp,
   plugins: [
-    // Serverless hosts have no durable disk: with a Blob token, uploads go to Vercel Blob instead of ./media.
-    vercelBlobStorage({
-      enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+    // Serverless hosts have no durable disk: with S3_BUCKET set, uploads go to S3 (or any S3-compatible
+    // store via S3_ENDPOINT) instead of ./media. Files are still served through /api/media/file/*, so the
+    // bucket stays private.
+    s3Storage({
+      bucket: process.env.S3_BUCKET || '',
       collections: { media: true },
-      token: process.env.BLOB_READ_WRITE_TOKEN || '',
+      config: {
+        credentials: s3Credentials(),
+        endpoint: process.env.S3_ENDPOINT || undefined,
+        forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
+        region: process.env.S3_REGION || 'us-east-1',
+      },
+      enabled: Boolean(process.env.S3_BUCKET),
     }),
     // Must run before the SEO plugin: tabbedUI wraps fields in tabs, which hides `parent` from this plugin.
     nestedDocsPlugin({

@@ -25,6 +25,18 @@ async function postTitle(slug: string): Promise<string> {
   return data.docs[0].title
 }
 
+/** Path of the posts list: `/` with "latest posts", else the Reading "posts page" (seeded as /journal). */
+async function postsIndexPath(): Promise<string> {
+  const res = await fetch(`${BASE}/api/globals/site-settings?depth=1`)
+  const data = (await res.json()) as {
+    homepageDisplays?: string
+    postsPage?: { breadcrumbs?: { url?: string }[]; slug?: string } | string | null
+  }
+  const postsPage = data.postsPage
+  if (data.homepageDisplays !== 'staticPage' || !postsPage || typeof postsPage !== 'object') return '/'
+  return postsPage.breadcrumbs?.at(-1)?.url || `/${postsPage.slug}`
+}
+
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 test.describe('Frontend', () => {
@@ -74,7 +86,10 @@ test.describe('Frontend', () => {
     await expect(items.first()).toBeVisible()
 
     const hrefs = await items.evaluateAll((els) => els.map((el) => el.getAttribute('href')))
+    // The four seeded Field notes posts (src/seed.ts).
     expect(hrefs.sort()).toEqual([
+      '/posts/curious-minds-elevated-taste',
+      '/posts/out-of-office',
       '/posts/the-monday-that-never-started',
       '/posts/what-to-pack-when-the-trip-is-the-office',
     ])
@@ -223,7 +238,7 @@ test.describe('Post visibility', () => {
       layout: body('Private body'),
     })
     expect((await page.goto(`/posts/${post.slug}`))?.status()).toBe(404)
-    await page.goto('/')
+    await page.goto(await postsIndexPath())
     await expect(page.locator('.index-item', { hasText: `Private ${unique}` })).toHaveCount(0)
   })
 
@@ -241,7 +256,7 @@ test.describe('Post visibility', () => {
     })
 
     // The list shows the title as "Protected: ..." without the excerpt.
-    await page.goto('/')
+    await page.goto(await postsIndexPath())
     const item = page.locator('.index-item', { hasText: `Locked ${unique}` })
     await expect(item).toHaveCount(1)
     await expect(item.locator('h2')).toHaveText(`Protected: Locked ${unique}`)

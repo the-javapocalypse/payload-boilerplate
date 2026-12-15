@@ -42,7 +42,20 @@ describe('payload config assembly', () => {
   it('uses a throwaway MongoDB database, never the real one', async () => {
     const payload = await getTestPayload()
     const adapter = payload.db as unknown as { connection: { name: string } }
-    expect(adapter.connection.name).toBe('ooo-int-test')
+    expect(adapter.connection.name).toBe(process.env.INT_DB_NAME || 'ooo-int-test')
+  })
+
+  it('keeps uploads on local disk unless S3_BUCKET is set, then moves media to S3', async () => {
+    const localMedia = (await config).collections.find((c) => c.slug === 'media')
+    expect((localMedia?.upload as { disableLocalStorage?: boolean }).disableLocalStorage).not.toBe(true)
+
+    vi.resetModules()
+    vi.stubEnv('S3_BUCKET', 'ooo-test-bucket')
+    vi.stubEnv('S3_ACCESS_KEY_ID', 'test')
+    vi.stubEnv('S3_SECRET_ACCESS_KEY', 'test')
+    const withS3 = await (await import('@/payload.config')).default
+    const s3Media = withS3.collections.find((c) => c.slug === 'media')
+    expect((s3Media?.upload as { disableLocalStorage?: boolean }).disableLocalStorage).toBe(true)
   })
 
   it('only runs the scheduled-jobs poller outside vitest', async () => {

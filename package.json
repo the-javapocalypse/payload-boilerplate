@@ -23,9 +23,11 @@
     "coverage:files": "tsx scripts/coverage-files.ts",
     "coverage:report": "tsx scripts/coverage-report.ts",
     "themes:sync": "tsx scripts/themes-sync.ts",
-    "presets:previews": "tsx scripts/build-preset-previews.ts"
+    "presets:previews": "tsx scripts/build-preset-previews.ts",
+    "minio": "bash scripts/minio-dev.sh"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1189.0",
     "@extantape/payload-plugin-menu": "^0.1.1",
     "@focus-reactive/payload-plugin-presets": "^0.13.1",
     "@kilivi/payloadcms-theme-management": "^2.4.0",
@@ -39,7 +41,7 @@
     "@payloadcms/plugin-redirects": "3.94.2",
     "@payloadcms/plugin-seo": "^3.94.2",
     "@payloadcms/richtext-lexical": "3.94.2",
-    "@payloadcms/storage-vercel-blob": "3.94.2",
+    "@payloadcms/storage-s3": "3.94.2",
     "@payloadcms/ui": "3.94.2",
     "cross-env": "^7.0.3",
     "dotenv": "16.4.7",
