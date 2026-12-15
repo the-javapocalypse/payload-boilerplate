@@ -109,3 +109,15 @@ export type BlockCustomAd = {
   draft: boolean
   pool: CustomAdCreative[]
 }
+
+/** One position of a post's or page's ad settings (`adOverrides.<position>`). */
+export type PositionOverride = {
+  /** Ids or documents, depending on the read depth. */
+  creatives?: unknown
+  mode?: 'custom' | 'default' | 'off' | null
+} | null
+
+/** The `adOverrides` group of a post or page (pages have no `inread`). Everything is optional: `default` is the site setting. */
+export type AdOverrides = {
+  mode?: 'default' | 'off' | null
+} & Partial<Record<'afterContent' | 'inread' | 'interstitial' | 'sidebar' | 'stickyFooter' | 'top', PositionOverride>>

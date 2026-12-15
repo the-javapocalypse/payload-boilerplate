@@ -163,6 +163,7 @@ export default async function PostPage({ params, searchParams }: Args) {
   const ads = await resolvePageAds({
     categories: post.categories as never,
     doc: post,
+    overrides: post.adOverrides,
     pageType: 'post',
     path: `/posts/${encodeURIComponent(post.slug)}`,
   })

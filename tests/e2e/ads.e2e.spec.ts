@@ -538,6 +538,8 @@ type AdEvent = {
 }
 
 const CUSTOM_PAGE = 'e2e-custom-page'
+const OVERRIDE_OFF_POST = 'e2e-ads-override-off'
+const OVERRIDE_TOP_POST = 'e2e-ads-override-top'
 const CUSTOM_POST = 'e2e-custom-post'
 const LANDING = (name: string) => `https://advertiser.example/${name}`
 
@@ -683,6 +685,21 @@ test.describe('Custom ads (stubbed GPT)', () => {
 
     await make('posts', { _status: 'published', layout: [textBlock('Custom A', 10), textBlock('Custom B', 10)], slug: CUSTOM_POST, title: 'E2E custom ads post' })
     await make('pages', { _status: 'published', layout: [textBlock('Custom page', 4)], slug: CUSTOM_PAGE, title: 'E2E custom ads page' })
+    // Per-post ad settings: "No ads", and a custom billboard.
+    await make('posts', {
+      _status: 'published',
+      adOverrides: { mode: 'off' },
+      layout: [textBlock('Override off A', 10), textBlock('Override off B', 10)],
+      slug: OVERRIDE_OFF_POST,
+      title: 'E2E ads override: no ads',
+    })
+    await make('posts', {
+      _status: 'published',
+      adOverrides: { top: { creatives: [creativeIds.image], mode: 'custom' } },
+      layout: [textBlock('Override top A', 10), textBlock('Override top B', 10)],
+      slug: OVERRIDE_TOP_POST,
+      title: 'E2E ads override: custom billboard',
+    })
   })
 
   test.afterAll(async () => {
@@ -715,6 +732,42 @@ test.describe('Custom ads (stubbed GPT)', () => {
       expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
       // Custom positions are never Google slots.
       expect(await page.locator('#ad-slot-e2e-top.googleAds').count()).toBe(0)
+    })
+
+    test('a post set to "No ads" has no ad markup and defines no slots', async ({ page }) => {
+      await page.goto(`/posts/${OVERRIDE_OFF_POST}`)
+      await expect(page.locator('article, main').first()).toBeVisible()
+      await expect(page.locator('.googleAds, .customAd, .ads-region, .ad-rail')).toHaveCount(0)
+      // Give the (absent) ads script time to act, then check nothing was defined or displayed.
+      await page.waitForTimeout(1500)
+      const made = (await calls(page)).filter((call) => call.fn === 'defineSlot' || call.fn === 'display')
+      expect(made).toEqual([])
+      expect(await errorsOf(page)).toEqual([])
+    })
+
+    test('a custom billboard override shows the chosen ad and reports it under the placement', async ({ page }) => {
+      const events = await captureEvents(page)
+      await seedRandom(page, 0.1)
+      await page.goto(`/posts/${OVERRIDE_TOP_POST}`)
+      const top = page.locator('#ad-slot-e2e-top')
+      await expect(top).toHaveAttribute('data-state', 'ready')
+      await expect(top.locator('a.customAd-link img')).toBeVisible()
+      await expect(top.locator('a.customAd-link')).toHaveAttribute('href', LANDING('image'))
+      // The seeded Google billboard is replaced too: only the chosen ads are shown in this position.
+      expect(await page.locator('#ad-slot-1.googleAds').count()).toBe(0)
+      await expect
+        .poll(() => events.some((event) => event.name === 'page_viewed'), {
+          message: 'No analytics events: run the app with ANALYTICS_PROVIDER=demo (or another provider)',
+          timeout: 15_000,
+        })
+        .toBe(true)
+      await expect
+        .poll(() => named(events, 'ad_impression', creativeIds.image).filter((event) => event.region === 'top').length, { timeout: 20_000 })
+        .toBeGreaterThanOrEqual(1)
+      expect(named(events, 'ad_impression', creativeIds.image).find((event) => event.region === 'top')).toMatchObject({
+        placementKey: placementIds.top,
+        region: 'top',
+      })
     })
 
     test('in-article slots show the custom creative', async ({ page }) => {

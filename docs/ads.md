@@ -76,6 +76,17 @@ Besides Google, any position can show your own ads. Administrators manage them i
 
 Custom ads are not public data: only administrators and editors can read the collection through the admin or the REST/GraphQL API; the site reads it on the server.
 
+### Ads on a single post or page
+
+Posts and pages have an **Ads** tab (next to Content and SEO) to change ads for that one document. Administrators and editors can change it; authors and contributors see it read-only. Everything defaults to **Site default**, so existing posts and pages are unchanged.
+
+- **Ads on this page**: *Site default* or *No ads*. No ads removes every ad on the page: placements, in-article ads, the interstitial and the Ad slot blocks in the body. The gaps close and no ad slots are defined for that page view (gpt.js still loads site-wide when a GAM path is set).
+- **Per position** (hidden with No ads): Billboard (top), Sidebar, After content, Sticky mobile footer, Interstitial and, on posts only, In-article. Each is *Site default* (whatever the placements and ad settings say), *Off* (nothing in that position on this page) or *Custom ads* (choose one or more of your custom ads).
+- **Custom ads** means only the chosen ads: they replace Google and custom ads alike in that position. Each ad of the position shows the chosen ads that fit its size, so a position with a 300x250 and a 300x600 slot needs a chosen ad of each size to fill both; a slot with no fitting chosen ad stays empty on that page. The picker lists only ads made for the position's formats, and saving checks it again. Rotation, schedule and reporting work as for custom placements (reports still group by the placement, `inread:<n>` or `interstitial`).
+- A position can only change what already exists: a position with no matching placement for that page type (for example the sidebar on a static page, or in-article ads switched off in Ad settings) stays empty whatever you choose.
+- Ad slot blocks in the body are controlled by the blocks themselves; only *No ads* removes them.
+- In preview the overrides apply, so you can check the result. *No ads* hides the placements there, but the Ad slot blocks stay in the body so the inline editor keeps working (they are removed on the live page).
+
 ### Preview
 
 In draft mode (preview, inline editor) GPT is never loaded. Slots show as dashed boxes with the slot type and index so editors can see where ads go.
@@ -151,6 +162,18 @@ Caveats:
 - Without a CMP that calls `adsConsent.update`, the defaults (denied) apply for the whole visit and ads stay non-personalised (`nonPersonalizedUntilConsent` on). There is no banner in this code.
 - The Consent Mode signals pushed to `dataLayer` may not reach GPT unless the Google tag (gtag.js or GTM) is on the page. What this code itself enforces is `setPrivacySettings({ nonPersonalizedAds })`.
 - Traffic from the EEA, UK and Switzerland normally needs a TCF-certified CMP (Google requires it for AdSense/Ad Manager serving there); Consent Mode alone is not a substitute.
+
+### Per-post overrides
+
+The `adOverrides` group (`src/collections/postAdsFields.ts`, on `posts` and `pages`; `inread` on posts only) holds `mode` (`default` | `off`) and, per position (`top`, `sidebar`, `afterContent`, `stickyFooter`, `interstitial`, `inread`), `{ mode: 'default' | 'off' | 'custom', creatives: ad-creatives[] }`. Access: create and update are `isAdminOrEditorField` on the whole group (others keep the stored value when they save other fields); read follows the document, and creatives come back as ids for anonymous readers. The Ads tab is appended by `adsTabPlugin`, which runs after the SEO plugin (its `tabbedUI` makes the Content | SEO tabs; if the first field were not a `tabs` field the group would be appended as plain fields). `creatives` has a `filterOptions` picker and a server `validate` (reusing `creativesFitProblem` from `adCreativeFields.ts`): the allowed slot types are those of the enabled placements in the position's region; in-article and interstitial use the slot types by role.
+
+The routes pass the document's overrides: `resolvePageAds({ doc, overrides, ... })`. Order of resolution: page type, then categories (`placementsFor`), then the document's overrides (`applyPlacementOverrides` in `placements.ts`):
+
+1. `mode: 'off'` makes `resolvePageAds` return `null` (the same as ads being off: no regions, no `AdPage`), and `withAdsBody(doc, null)` drops the Ad slot blocks (kept in draft mode, so inline-editor paths stay stable).
+2. A region set to `off` loses its placements. A region set to `custom` maps each placement to a custom one (`source: 'custom'`, `creatives` = the chosen ads that fit its slot type, via `buildPool`) and drops placements with no fitting ad. `placementKey` stays the placement id; the interstitial keeps `interstitial` and its once-per-session handling. The skin has no override.
+3. `withAdsBody` reads `doc.adOverrides.inread`: `off` injects nothing, `custom` injects custom `inread-<n>` blocks carrying the chosen ads (even with a Google site setting or without a GPT path).
+
+Overrides come with the document (per request, already part of the post); creatives are already in the cached ads data, so no extra query. Draft preview applies them and follows the existing draft rules (no GPT, no events). Tests: `tests/unit/ads-overrides.spec.tsx`, `tests/int/ads-overrides.int.spec.tsx`, and two cases in the custom ads block of `tests/e2e/ads.e2e.spec.ts`.
 
 ### Sticky offset (`--mast-depth`)
 

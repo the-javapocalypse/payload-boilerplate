@@ -130,7 +130,12 @@ export async function CatchAll({ params, searchParams }: Args) {
     settings.homepageDisplays === 'staticPage' && pageIdOf(settings.homepage) === page.id
   if (isFrontPage && !isDraft) redirect('/')
 
-  const ads = await resolvePageAds({ doc: page, pageType: isFrontPage ? 'home' : 'page', path: isFrontPage ? '/' : path })
+  const ads = await resolvePageAds({
+    doc: page,
+    overrides: page.adOverrides,
+    pageType: isFrontPage ? 'home' : 'page',
+    path: isFrontPage ? '/' : path,
+  })
 
   return (
     <>

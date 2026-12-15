@@ -12,9 +12,9 @@ import { toClientConfig } from './config'
 import { loadAds } from './data'
 import { inreadOptions, injectInread, type InreadBlock } from './inread'
 import { buildPool, inreadTypeIds, sizesFor } from './pool'
-import { placementsFor } from './placements'
+import { applyPlacementOverrides, placementsFor } from './placements'
 import { buildTargeting, type AdCategory } from './targeting'
-import type { AdPageType, AdRegion, AdsClientConfig, AdsData, BlockCustomAd, ResolvedPlacement, Targeting } from './types'
+import type { AdOverrides, AdPageType, AdRegion, AdsClientConfig, AdsData, BlockCustomAd, ResolvedPlacement, Targeting } from './types'
 
 export type PageAds = {
   config: AdsClientConfig
@@ -150,6 +150,7 @@ function slotElement(placement: ResolvedPlacement, ads: { data: AdsData; isDraft
 export async function resolvePageAds({
   categories,
   doc,
+  overrides,
   pageType,
   path,
 }: {
@@ -157,15 +158,23 @@ export async function resolvePageAds({
   categories?: CategoryRef[] | CategoryRef
   /** The document being shown (post, page); its id becomes `artid`. */
   doc?: { id?: unknown } | null
+  /** The document's `adOverrides`: "No ads" or per-position off / custom (see `applyPlacementOverrides`). */
+  overrides?: AdOverrides | null
   pageType: AdPageType
   path: string
 }): Promise<PageAds | null> {
+  // "No ads" on this document: same as ads being off (no regions, no AdPage, body Ad slot blocks dropped).
+  if (overrides?.mode === 'off') return null
   const data = await loadAds()
   if (!data) return null
   const payload = await getPayload({ config })
   const { isEnabled: isDraft } = await draftMode()
   const resolved = categories ? await resolveAdCategories(payload, categories) : { categories: [], ids: [] }
-  const grouped = placementsFor({ categoryIds: resolved.ids, pageType, placements: data.placements })
+  const grouped = applyPlacementOverrides(
+    placementsFor({ categoryIds: resolved.ids, pageType, placements: data.placements }),
+    overrides,
+    data,
+  )
   const clientConfig = toClientConfig(data.settings, data.slotTypes)
   const slotElements = (placements: ResolvedPlacement[]) =>
     placements.map((placement) => slotElement(placement, { config: clientConfig, data, isDraft }))
@@ -231,7 +240,7 @@ export function AdsAround({ ads, children }: { ads: PageAds | null; children: Re
   )
 }
 
-type BodyDoc = { content?: unknown; layout?: InreadBlock[] | null }
+type BodyDoc = { adOverrides?: AdOverrides | null; content?: unknown; layout?: InreadBlock[] | null }
 
 const isGoogleBlock = (block: InreadBlock) => block.blockType === 'adSlot' && block.source !== 'custom'
 const isCustomBlock = (block: InreadBlock) => block.blockType === 'adSlot' && block.source === 'custom'
@@ -285,14 +294,19 @@ export function withAdsBody<T extends BodyDoc>(
       result = { ...doc, layout: doc.layout.filter((block) => !isGoogleBlock(block)) }
     }
     const settings = ads.data.settings.inread
-    const custom = settings?.source === 'custom'
-    const options = inread && (custom || ads.data.googleEnabled) ? inreadOptions(ads.data.settings, ads.data.slotTypes) : null
+    // The document's own in-article override: off injects nothing; custom shows only the chosen ads.
+    const override = inread ? doc.adOverrides?.inread : null
+    const overrideMode = override?.mode === 'off' || override?.mode === 'custom' ? override.mode : null
+    const custom = overrideMode === 'custom' || (overrideMode !== 'off' && settings?.source === 'custom')
+    const creatives = overrideMode === 'custom' ? override?.creatives : settings?.creatives
+    const options =
+      inread && overrideMode !== 'off' && (custom || ads.data.googleEnabled) ? inreadOptions(ads.data.settings, ads.data.slotTypes) : null
     const injected = options ? injectInread(result, options) : null
     if (injected?.inserted) {
       const blocks = custom
         ? (injected.blocks as InreadBlock[]).map((block) =>
             block.blockType === 'adSlot' && INREAD_ID.test(String(block.id))
-              ? { ...block, creatives: settings?.creatives ?? [], source: 'custom' }
+              ? { ...block, creatives: creatives ?? [], source: 'custom' }
               : block,
           )
         : (injected.blocks as InreadBlock[])
