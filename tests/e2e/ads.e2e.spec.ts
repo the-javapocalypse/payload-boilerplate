@@ -766,6 +766,13 @@ test.describe('Custom ads (stubbed GPT)', () => {
       // The sidebar rail may be taller than the viewport: put the video in the middle of the screen.
       await side.evaluate((el) => el.scrollIntoView({ block: 'center' }))
 
+      // The tracker only runs when the app has an analytics provider (CI sets ANALYTICS_PROVIDER=demo).
+      await expect
+        .poll(() => events.some((event) => event.name === 'page_viewed'), {
+          message: 'No analytics events: run the app with ANALYTICS_PROVIDER=demo (or another provider)',
+          timeout: 15_000,
+        })
+        .toBe(true)
       await expect.poll(() => named(events, 'ad_impression', creativeIds.video).length, { timeout: 20_000 }).toBe(1)
       await expect.poll(() => named(events, 'ad_video_start', creativeIds.video).length, { timeout: 20_000 }).toBe(1)
       expect(named(events, 'ad_impression', creativeIds.video)[0]).toMatchObject({
