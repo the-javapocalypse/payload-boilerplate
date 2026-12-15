@@ -3,6 +3,7 @@ import { draftMode } from 'next/headers'
 import { notFound, permanentRedirect } from 'next/navigation'
 import React, { cache } from 'react'
 
+import { AdsAround, adsProp, resolvePageAds } from '@/ads/resolve'
 import { PreviewTools } from '@/frontend/PreviewTools'
 import { loadChrome } from '@/frontend/data/chrome'
 import {
@@ -50,6 +51,8 @@ const LABELS: Record<ArchiveKind, string> = {
 
 type Loaded = {
   author?: PublicAuthor
+  /** Set for category archives: feeds the ad targeting and category rules. */
+  category?: { id: string; parent?: unknown; slug: string }
   description?: string
   posts: Awaited<ReturnType<typeof queryPosts>>
   title: string
@@ -77,6 +80,7 @@ const loadArchiveCached = cache(async (key: string, page: number): Promise<Loade
     const tree = await findCategoryTree(payload, decode(request.slug))
     if (!tree) return null
     return {
+      category: { id: tree.category.id, parent: tree.category.parent, slug: tree.category.slug },
       description: tree.category.description?.trim() || undefined,
       posts: await list(taxonomyWhere.category(tree.ids)),
       title: tree.category.name,
@@ -136,21 +140,30 @@ export async function ArchiveRoute({
   const { archive: Archive } = theme.templates
   const pagination = buildPagination(posts.page, posts.totalPages, (n) => pageHref(base, n))
 
+  const ads = await resolvePageAds({
+    categories: loaded.category,
+    pageType: request.kind,
+    path: page > 1 ? pageHref(base, page) : base,
+  })
+
   return (
     <>
       <PreviewTools isDraft={isDraft} />
-      <Archive
-        author={loaded.author}
-        blocks={theme.blocks}
-        description={loaded.description}
-        isDraft={isDraft}
-        kind={request.kind}
-        label={LABELS[request.kind]}
-        pagination={pagination.totalPages > 1 ? pagination : null}
-        posts={posts.docs}
-        settings={settings}
-        title={loaded.title}
-      />
+      <AdsAround ads={ads}>
+        <Archive
+          {...adsProp(ads)}
+          author={loaded.author}
+          blocks={theme.blocks}
+          description={loaded.description}
+          isDraft={isDraft}
+          kind={request.kind}
+          label={LABELS[request.kind]}
+          pagination={pagination.totalPages > 1 ? pagination : null}
+          posts={posts.docs}
+          settings={settings}
+          title={loaded.title}
+        />
+      </AdsAround>
     </>
   )
 }

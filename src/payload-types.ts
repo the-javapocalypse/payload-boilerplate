@@ -78,6 +78,8 @@ export interface Config {
     forms: Form;
     'form-submissions': FormSubmission;
     menus: Menu;
+    'ad-slot-types': AdSlotType;
+    'ad-placements': AdPlacement;
     users: User;
     redirects: Redirect;
     'payload-kv': PayloadKv;
@@ -104,6 +106,8 @@ export interface Config {
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     menus: MenusSelect<false> | MenusSelect<true>;
+    'ad-slot-types': AdSlotTypesSelect<false> | AdSlotTypesSelect<true>;
+    'ad-placements': AdPlacementsSelect<false> | AdPlacementsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -120,11 +124,13 @@ export interface Config {
   globals: {
     themes: Theme;
     'appearance-settings': AppearanceSetting;
+    'ad-settings': AdSetting;
     'site-settings': SiteSetting;
   };
   globalsSelect: {
     themes: ThemesSelect<false> | ThemesSelect<true>;
     'appearance-settings': AppearanceSettingsSelect<false> | AppearanceSettingsSelect<true>;
+    'ad-settings': AdSettingsSelect<false> | AdSettingsSelect<true>;
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
   };
   locale: null;
@@ -300,6 +306,19 @@ export interface Post {
             id?: string | null;
             blockName?: string | null;
             blockType: 'html';
+          }
+        | {
+            /**
+             * The ad format to show here.
+             */
+            slotType: string | AdSlotType;
+            /**
+             * Optional unique id (DOM id becomes ad-slot-<id>). Leave empty to generate one. Letters, numbers, hyphens and underscores only; must not start with "inread" or "b-" (reserved).
+             */
+            slotIndex?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'adSlot';
           }
         | {
             /**
@@ -586,6 +605,51 @@ export interface Form {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * The ad formats (sizes) a placement or ad block can use. The name is sent to Ad Manager as data-adtype.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ad-slot-types".
+ */
+export interface AdSlotType {
+  id: string;
+  /**
+   * e.g. banner970x250. Letters, numbers, hyphens and underscores only.
+   */
+  name: string;
+  role?: ('standard' | 'interstitial' | 'sticky-footer' | 'skin' | 'inread') | null;
+  /**
+   * Allowed creative sizes. Leave empty for no slot on this device.
+   */
+  desktopSizes?:
+    | {
+        width: number;
+        height: number;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Allowed creative sizes. Leave empty for no slot on this device.
+   */
+  mobileSizes?:
+    | {
+        width: number;
+        height: number;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Load right away instead of lazily.
+   */
+  immediate?: boolean | null;
+  refreshable?: boolean | null;
+  minWidth?: number | null;
+  minHeight?: number | null;
+  mobileMinWidth?: number | null;
+  mobileMinHeight?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -940,6 +1004,19 @@ export interface Preset {
       }
     | {
         /**
+         * The ad format to show here.
+         */
+        slotType: string | AdSlotType;
+        /**
+         * Optional unique id (DOM id becomes ad-slot-<id>). Leave empty to generate one. Letters, numbers, hyphens and underscores only; must not start with "inread" or "b-" (reserved).
+         */
+        slotIndex?: string | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'adSlot';
+      }
+    | {
+        /**
          * Pick a synced pattern. Manage them under Posts > Synced patterns.
          */
         pattern?: (string | null) | ReusableBlock;
@@ -1238,6 +1315,19 @@ export interface Page {
           }
         | {
             /**
+             * The ad format to show here.
+             */
+            slotType: string | AdSlotType;
+            /**
+             * Optional unique id (DOM id becomes ad-slot-<id>). Leave empty to generate one. Letters, numbers, hyphens and underscores only; must not start with "inread" or "b-" (reserved).
+             */
+            slotIndex?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'adSlot';
+          }
+        | {
+            /**
              * Pick a synced pattern. Manage them under Posts > Synced patterns.
              */
             pattern?: (string | null) | ReusableBlock;
@@ -1416,6 +1506,40 @@ export interface Menu {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Where ads appear automatically. Editors can also add an Ad slot block inside a post or page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ad-placements".
+ */
+export interface AdPlacement {
+  id: string;
+  title: string;
+  enabled?: boolean | null;
+  slotType: string | AdSlotType;
+  /**
+   * Unique id. The slot DOM id becomes ad-slot-<index>. Letters, numbers, hyphens and underscores only; must not start with "inread" or "b-" (reserved for automatic slots).
+   */
+  slotIndex: string;
+  /**
+   * Sidebar shows on posts and archives (category, tag, author, date) only, not on the home page, pages or search.
+   */
+  region: 'top' | 'sidebar' | 'after-content' | 'sticky-footer' | 'interstitial' | 'skin';
+  pageTypes?: ('home' | 'post' | 'page' | 'posts-index' | 'category' | 'tag' | 'author' | 'date' | 'search')[] | null;
+  devices?: ('all' | 'desktop' | 'mobile') | null;
+  order?: number | null;
+  /**
+   * Applies on posts and category archives. Empty means everywhere.
+   */
+  categoriesInclude?: (string | Category)[] | null;
+  categoriesExclude?: (string | Category)[] | null;
+  /**
+   * Inline CSS for the wrapper, e.g. margin:15px auto;text-align:center
+   */
+  wrapperStyle?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1604,6 +1728,14 @@ export interface PayloadLockedDocument {
         value: string | Menu;
       } | null)
     | ({
+        relationTo: 'ad-slot-types';
+        value: string | AdSlotType;
+      } | null)
+    | ({
+        relationTo: 'ad-placements';
+        value: string | AdPlacement;
+      } | null)
+    | ({
         relationTo: 'users';
         value: string | User;
       } | null)
@@ -1775,6 +1907,14 @@ export interface PostsSelect<T extends boolean = true> {
           | T
           | {
               code?: T;
+              id?: T;
+              blockName?: T;
+            };
+        adSlot?:
+          | T
+          | {
+              slotType?: T;
+              slotIndex?: T;
               id?: T;
               blockName?: T;
             };
@@ -2078,6 +2218,14 @@ export interface PresetsSelect<T extends boolean = true> {
               id?: T;
               blockName?: T;
             };
+        adSlot?:
+          | T
+          | {
+              slotType?: T;
+              slotIndex?: T;
+              id?: T;
+              blockName?: T;
+            };
         reusableBlock?:
           | T
           | {
@@ -2359,6 +2507,14 @@ export interface PagesSelect<T extends boolean = true> {
               id?: T;
               blockName?: T;
             };
+        adSlot?:
+          | T
+          | {
+              slotType?: T;
+              slotIndex?: T;
+              id?: T;
+              blockName?: T;
+            };
         reusableBlock?:
           | T
           | {
@@ -2579,6 +2735,55 @@ export interface MenusSelect<T extends boolean = true> {
         audience?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ad-slot-types_select".
+ */
+export interface AdSlotTypesSelect<T extends boolean = true> {
+  name?: T;
+  role?: T;
+  desktopSizes?:
+    | T
+    | {
+        width?: T;
+        height?: T;
+        id?: T;
+      };
+  mobileSizes?:
+    | T
+    | {
+        width?: T;
+        height?: T;
+        id?: T;
+      };
+  immediate?: T;
+  refreshable?: T;
+  minWidth?: T;
+  minHeight?: T;
+  mobileMinWidth?: T;
+  mobileMinHeight?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ad-placements_select".
+ */
+export interface AdPlacementsSelect<T extends boolean = true> {
+  title?: T;
+  enabled?: T;
+  slotType?: T;
+  slotIndex?: T;
+  region?: T;
+  pageTypes?: T;
+  devices?: T;
+  order?: T;
+  categoriesInclude?: T;
+  categoriesExclude?: T;
+  wrapperStyle?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3115,6 +3320,79 @@ export interface AppearanceSetting {
   createdAt?: string | null;
 }
 /**
+ * Google Ad Manager (GPT) configuration. Nothing is output on the site until ads are enabled and a GPT path is set.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ad-settings".
+ */
+export interface AdSetting {
+  id: string;
+  /**
+   * Master switch. When off, or when the GPT path is empty, no gpt.js and no ad markup is output.
+   */
+  enabled?: boolean | null;
+  /**
+   * Network code and ad unit without a leading slash, e.g. 21817151130/esquire_en.
+   */
+  gptPath?: string | null;
+  enableSingleRequest?: boolean | null;
+  lazyLoad?: {
+    enabled?: boolean | null;
+    fetchMarginPercent?: number | null;
+    renderMarginPercent?: number | null;
+    mobileScaling?: number | null;
+  };
+  refresh?: {
+    enabled?: boolean | null;
+    intervalMs?: number | null;
+    checkMs?: number | null;
+    max?: number | null;
+  };
+  inread?: {
+    enabled?: boolean | null;
+    /**
+     * Show an ad after these content units (comma-separated positive numbers).
+     */
+    positions?: string | null;
+    countBlockTypes?: ('paragraph' | 'list' | 'quote' | 'image' | 'pullQuote' | 'gallery')[] | null;
+    sticky?: boolean | null;
+  };
+  interstitial?: {
+    logo?: (string | null) | Media;
+    logoAlt?: string | null;
+    headerBackground?: string | null;
+    /**
+     * Keep at least 4.5:1 contrast against the header background (the default yellow needs a dark colour).
+     */
+    headerText?: string | null;
+    /**
+     * On: a visitor sees the interstitial at most once per browser session (until the tab or browser is closed). Off: it shows on every page view.
+     */
+    oncePerSession?: boolean | null;
+    skipSeconds?: number | null;
+    autoCloseSeconds?: number | null;
+  };
+  stickySidebar?: boolean | null;
+  billboardPullup?: {
+    /**
+     * One path per line, e.g. /. The billboard pushes the page down on these paths.
+     */
+    paths?: string | null;
+    timeoutMs?: number | null;
+  };
+  consent?: {
+    mode?: ('none' | 'consent-mode-v2') | null;
+    defaultAdStorage?: ('denied' | 'granted') | null;
+    defaultAdUserData?: ('denied' | 'granted') | null;
+    defaultAdPersonalization?: ('denied' | 'granted') | null;
+    defaultAnalyticsStorage?: ('denied' | 'granted') | null;
+    waitForUpdateMs?: number | null;
+    nonPersonalizedUntilConsent?: boolean | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
  */
@@ -3291,6 +3569,71 @@ export interface AppearanceSettingsSelect<T extends boolean = true> {
             };
         customCSS?: T;
         customThemePresets?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ad-settings_select".
+ */
+export interface AdSettingsSelect<T extends boolean = true> {
+  enabled?: T;
+  gptPath?: T;
+  enableSingleRequest?: T;
+  lazyLoad?:
+    | T
+    | {
+        enabled?: T;
+        fetchMarginPercent?: T;
+        renderMarginPercent?: T;
+        mobileScaling?: T;
+      };
+  refresh?:
+    | T
+    | {
+        enabled?: T;
+        intervalMs?: T;
+        checkMs?: T;
+        max?: T;
+      };
+  inread?:
+    | T
+    | {
+        enabled?: T;
+        positions?: T;
+        countBlockTypes?: T;
+        sticky?: T;
+      };
+  interstitial?:
+    | T
+    | {
+        logo?: T;
+        logoAlt?: T;
+        headerBackground?: T;
+        headerText?: T;
+        oncePerSession?: T;
+        skipSeconds?: T;
+        autoCloseSeconds?: T;
+      };
+  stickySidebar?: T;
+  billboardPullup?:
+    | T
+    | {
+        paths?: T;
+        timeoutMs?: T;
+      };
+  consent?:
+    | T
+    | {
+        mode?: T;
+        defaultAdStorage?: T;
+        defaultAdUserData?: T;
+        defaultAdPersonalization?: T;
+        defaultAnalyticsStorage?: T;
+        waitForUpdateMs?: T;
+        nonPersonalizedUntilConsent?: T;
       };
   updatedAt?: T;
   createdAt?: T;

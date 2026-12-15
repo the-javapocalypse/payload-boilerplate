@@ -2,6 +2,7 @@ import { revalidateTag } from 'next/cache'
 
 /** Cache tags for data that is read on every public request but changes rarely. */
 export const CACHE_TAGS = {
+  ads: 'ads',
   appearance: 'appearance-settings',
   menus: 'menus',
   settings: 'site-settings',

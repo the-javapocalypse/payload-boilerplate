@@ -11,6 +11,9 @@ export default defineConfig({
     environment: 'node',
     // int specs share one MongoDB database (and onInit seeds it), so run files one at a time.
     fileParallelism: false,
+    // The first test of an int file pays for Payload's cold start (connect, indexes, onInit seed),
+    // which can pass the 5 s default, especially on CI runners.
+    testTimeout: 20_000,
     setupFiles: ['./vitest.setup.ts'],
     // The presets plugin does a bare `import ... from '../package.json'`, which Node ESM rejects.
     server: { deps: { inline: [/@focus-reactive\/payload-plugin-presets/] } },

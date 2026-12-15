@@ -14,6 +14,8 @@ import { visualEditor } from 'payload-inline-visual-editor'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
+import { AdPlacements } from './collections/AdPlacements'
+import { AdSlotTypes } from './collections/AdSlotTypes'
 import { s3Credentials } from './utilities/s3'
 import { Comments } from './collections/Comments'
 import { Categories } from './collections/Categories'
@@ -23,6 +25,7 @@ import { Posts } from './collections/Posts'
 import { ReusableBlocks } from './collections/ReusableBlocks'
 import { Tags } from './collections/Tags'
 import { Users } from './collections/Users'
+import { AdSettings } from './globals/AdSettings'
 import { SiteSettings } from './globals/SiteSettings'
 import { Themes } from './globals/Themes'
 import { wordpressNavigation } from './admin/navigation'
@@ -30,6 +33,7 @@ import { cacheRevalidation } from './cacheRevalidation'
 import { menuRoutes } from './menus'
 import { themeAdminEndpoints } from './themes/adminEndpoints'
 import { seed } from './seed'
+import { seedAds } from './seedAds'
 import { siteConfig } from './site.config'
 import { buildEmailAdapter, describeEmailMode, parseEmailEnv } from './email/adapter'
 import { withConfiguredSender } from './email/forms'
@@ -100,8 +104,8 @@ export default buildConfig({
     },
   },
   endpoints: themeAdminEndpoints,
-  collections: [Posts, Pages, Categories, Tags, ReusableBlocks, Comments, Media, Users],
-  globals: [SiteSettings, Themes],
+  collections: [Posts, Pages, Categories, Tags, ReusableBlocks, Comments, Media, Users, AdSlotTypes, AdPlacements],
+  globals: [SiteSettings, Themes, AdSettings],
   jobs: {
     // Runs scheduled publish/unpublish jobs. Not for serverless hosts: call the jobs run endpoint from a cron there.
     autoRun: [{ cron: '* * * * *', limit: 10, queue: 'default' }],
@@ -112,6 +116,7 @@ export default buildConfig({
   onInit: async (payload) => {
     payload.logger.info(describeEmailMode(emailSettings))
     await seed(payload)
+    await seedAds(payload)
   },
   editor: lexicalEditor(),
   secret: requirePayloadSecret(),

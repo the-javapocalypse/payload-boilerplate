@@ -1,5 +1,6 @@
 import type { Block } from 'payload'
 
+import { AdSlot } from './AdSlot'
 import { Callout } from './Callout'
 import { CallToAction } from './CallToAction'
 import { CoverBanner } from './CoverBanner'
@@ -33,7 +34,7 @@ export const patternBlocks: Block[] = [
   Html,
 ]
 
-export const postBlocks: Block[] = [...patternBlocks, ReusableBlock]
+export const postBlocks: Block[] = [...patternBlocks, AdSlot, ReusableBlock]
 
 /** Page bodies also get the landing-page sections (hero, feature circles, latest posts). */
 export const pageBlocks: Block[] = [Hero, FeatureCircles, LatestPosts, ...postBlocks]

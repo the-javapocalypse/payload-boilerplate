@@ -1,0 +1,64 @@
+/* Ads (Google Ad Manager / GPT). Not theme-scoped: keyed on .googleAds[data-adtype] and role classes, like
+   the Esquire plugin. Reserved sizes per slot type are emitted by the server (src/ads/config.ts). */
+
+/* ---- Slots ---------------------------------------------------------------------------------- */
+.googleAds { display: block; margin: 0 auto; max-width: 100%; text-align: center; }
+.googleAds + .googleAds { margin-top: 0.625rem; }
+.googleAds.gpt-slot-rendered { display: block; }
+.code-block { box-sizing: border-box; max-width: 100%; }
+/* In-read: a quiet gap above and below, no layout shift once rendered */
+.ps-rl { margin: 1.5rem auto; text-align: center; }
+.ads-region { box-sizing: border-box; max-width: 100%; }
+.ads-region-top, .ads-region-after-content { margin-left: auto; margin-right: auto; text-align: center; }
+
+/* ---- Device targeting (992px = the size-mapping breakpoint) ------------------------------------- */
+@media (max-width: 991px) { .code-block:has(> .googleAds[data-device='desktop']), .code-block:has(> .ps-rl > .googleAds[data-device='desktop']) { display: none; } }
+@media (min-width: 992px) { .code-block:has(> .googleAds[data-device='mobile']), .code-block:has(> .ps-rl > .googleAds[data-device='mobile']) { display: none; } }
+
+/* ---- Sticky mobile footer banner (hidden >= 1007px) ----------------------------------------------- */
+.ads-region-sticky-footer { position: fixed; right: 0; bottom: 0; left: 0; z-index: 999; margin: 0; opacity: 0; text-align: center; pointer-events: none; }
+.ads-region-sticky-footer:has(iframe) { opacity: 1; pointer-events: auto; }
+.ads-region-sticky-footer .code-block { position: static; margin: 0; opacity: 1; pointer-events: auto; }
+@media (min-width: 1007px) { .ads-region-sticky-footer { display: none; } }
+
+/* ---- Sidebar rail -------------------------------------------------------------------------------- */
+/* Below 1200px the rail flows after the content. */
+.ad-layout { display: block; }
+.ad-rail { box-sizing: border-box; width: 100%; max-width: 336px; margin: 1.5rem auto; padding: 0 1rem; text-align: center; }
+.ad-rail .code-block + .code-block { margin-top: 1.25rem; }
+/* From 1200px the rail sits beside the content column, which keeps its own width and is centred in the space left of the rail. */
+@media (min-width: 1200px) {
+  .ad-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 1.5rem; align-items: start; padding-right: 1.5rem; }
+  .ad-layout-main { min-width: 0; }
+  .ad-rail { width: 300px; max-width: 300px; margin: 1.25rem 0 0; padding: 0; }
+  body.has-sticky-ad-sidebar .ad-rail { position: sticky; top: calc(var(--mast-depth, 0px) + 1rem); }
+}
+
+/* ---- Sticky in-read (body.has-sticky-inread-ads): a taller track, the ad sticks while it scrolls ------------- */
+body.has-sticky-inread-ads .ps-rl { min-height: 600px; }
+body.has-sticky-inread-ads .ps-rl .googleAds { position: sticky; top: calc(var(--mast-depth, 0px) + 1rem); }
+
+/* ---- Billboard: pull-up on narrow screens ------------------------------------------------------------ */
+@media (max-width: 991px) {
+  body.has-pullup-ad-billboard .ads-region-top { position: sticky; top: 0; z-index: 900; }
+}
+
+/* ---- Interstitial overlay ---------------------------------------------------------------------------------- */
+.code-block.ads-role-interstitial { position: fixed; inset: 0; z-index: -10; display: flex; visibility: hidden; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100dvh; margin: 0; opacity: 0; pointer-events: none; background: rgb(0 0 0 / 0.78); }
+.code-block.ads-role-interstitial.active { z-index: 99999; visibility: visible; opacity: 1; pointer-events: auto; }
+.ads-role-interstitial .googleAds { margin: 0 auto; }
+.ads-interstitial-header { position: absolute; top: 0; right: 0; left: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; box-sizing: border-box; padding: 0.5rem 1rem; background: var(--interstitial-header-bg, #ffd300); color: var(--interstitial-header-text, #111); font: 600 0.875rem/1.2 system-ui, sans-serif; }
+.ads-interstitial-logo { display: block; max-height: 2rem; width: auto; }
+.ads-interstitial-continue { padding: 0.35rem 0.8rem; border: 1px solid currentColor; border-radius: 3px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+body.ads-interstitial-open { overflow: hidden; }
+
+/* ---- Skin / wallpaper ------------------------------------------------------------------------------------- */
+/* The 2x2 slot is a trigger: the creative from Ad Manager paints the page background behind the content. */
+.ads-skin { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.ads-skin .code-block, .ads-skin .googleAds { width: 100%; height: 100%; margin: 0; }
+
+/* ---- Draft preview: dashed placeholders (GPT is never loaded in draft mode) ------------------------------- */
+body[data-ads-draft] .googleAds { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 120px; min-height: 90px; border: 2px dashed #8a8f98; background: rgb(138 143 152 / 0.08); color: #5d636c; font: 600 0.8rem/1.2 system-ui, sans-serif; }
+body[data-ads-draft] .googleAds::before { content: 'Ad slot: ' attr(data-adtype) ' (#' attr(data-index) ')'; }
+body[data-ads-draft] .ads-region-sticky-footer { position: static; opacity: 1; pointer-events: auto; }
+body[data-ads-draft] .code-block.ads-role-interstitial, body[data-ads-draft] .ads-skin { position: static; z-index: auto; visibility: visible; width: auto; height: auto; opacity: 1; pointer-events: auto; background: none; }

@@ -32,7 +32,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /(themes-admin|cache)\.e2e\.spec\.ts/,
+      testIgnore: /(themes-admin|cache|ads)\.e2e\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         // Locally use the system Chrome (Playwright's own Chromium is not downloaded).
@@ -45,6 +45,16 @@ export default defineConfig({
       name: 'themes-admin',
       testMatch: /(themes-admin|cache)\.e2e\.spec\.ts/,
       dependencies: ['chromium'],
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: process.env.PW_CHANNEL ?? (process.env.CI ? undefined : 'chrome'),
+      },
+    },
+    {
+      // Turns ads on site-wide for the run (stubbed GPT), so it runs alone after everything else.
+      name: 'ads',
+      testMatch: /ads\.e2e\.spec\.ts/,
+      dependencies: ['themes-admin'],
       use: {
         ...devices['Desktop Chrome'],
         channel: process.env.PW_CHANNEL ?? (process.env.CI ? undefined : 'chrome'),

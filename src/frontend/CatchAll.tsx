@@ -8,6 +8,7 @@ import { loadChrome } from '@/frontend/data/chrome'
 import { firstSearchParam, resolvePage } from '@/frontend/data/pages'
 import { loadPostsIndex } from '@/frontend/data/posts'
 import { buildPagination, legacyFilterRedirect, pageHref, splitPageSuffix } from '@/utilities/archives'
+import { AdsAround, adsProp, resolvePageAds, withAdsBody } from '@/ads/resolve'
 import { PreviewTools } from '@/frontend/PreviewTools'
 import config from '@/payload.config'
 import type { Media } from '@/payload-types'
@@ -103,17 +104,21 @@ export async function CatchAll({ params, searchParams }: Args) {
     if (pageNumber > 1 && pageNumber > posts.totalPages) notFound()
     const pagination = buildPagination(posts.page, posts.totalPages, (n) => pageHref(path, n))
     const { home: Home } = theme.templates
+    const ads = await resolvePageAds({ pageType: 'posts-index', path: pageHref(path, pageNumber) })
     return (
       <>
         <PreviewTools isDraft={isDraft} />
-        <Home
-          blocks={blocks}
-          heading={{ href: path, text: page.title }}
-          isDraft={isDraft}
-          pagination={pagination.totalPages > 1 ? pagination : null}
-          posts={posts.docs}
-          settings={settings}
-        />
+        <AdsAround ads={ads}>
+          <Home
+            {...adsProp(ads)}
+            blocks={blocks}
+            heading={{ href: path, text: page.title }}
+            isDraft={isDraft}
+            pagination={pagination.totalPages > 1 ? pagination : null}
+            posts={posts.docs}
+            settings={settings}
+          />
+        </AdsAround>
       </>
     )
   }
@@ -124,16 +129,21 @@ export async function CatchAll({ params, searchParams }: Args) {
     settings.homepageDisplays === 'staticPage' && pageIdOf(settings.homepage) === page.id
   if (isFrontPage && !isDraft) redirect('/')
 
+  const ads = await resolvePageAds({ doc: page, pageType: isFrontPage ? 'home' : 'page', path: isFrontPage ? '/' : path })
+
   return (
     <>
       <PreviewTools isDraft={isDraft} visualEditing />
-      {renderPageTemplate(theme, page.template, {
-        blocks,
-        ...(isFrontPage ? { frontPage: { siteTitle: chrome.siteTitle } } : {}),
-        hero: heroImage(page.hero),
-        isDraft,
-        page,
-      })}
+      <AdsAround ads={ads}>
+        {renderPageTemplate(theme, page.template, {
+          ...adsProp(ads),
+          blocks,
+          ...(isFrontPage ? { frontPage: { siteTitle: chrome.siteTitle } } : {}),
+          hero: heroImage(page.hero),
+          isDraft,
+          page: withAdsBody(page, ads, { isDraft }),
+        })}
+      </AdsAround>
     </>
   )
 }

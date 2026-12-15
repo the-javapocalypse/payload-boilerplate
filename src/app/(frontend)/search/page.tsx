@@ -3,6 +3,7 @@ import { draftMode } from 'next/headers'
 import { notFound, permanentRedirect } from 'next/navigation'
 import React from 'react'
 
+import { AdsAround, adsProp, resolvePageAds } from '@/ads/resolve'
 import { PreviewTools } from '@/frontend/PreviewTools'
 import { loadChrome } from '@/frontend/data/chrome'
 import { searchContent } from '@/frontend/data/archives'
@@ -46,19 +47,23 @@ export default async function SearchPage({ searchParams }: Args) {
   )
   const theme = await getActiveTheme()
   const { search: Search } = theme.templates
+  const ads = await resolvePageAds({ pageType: 'search', path: '/search' })
 
   return (
     <>
       <PreviewTools isDraft={isDraft} />
-      <Search
-        blocks={theme.blocks}
-        isDraft={isDraft}
-        pagination={pagination.totalPages > 1 ? pagination : null}
-        query={query}
-        results={found.results}
-        settings={settings}
-        totalResults={found.totalDocs}
-      />
+      <AdsAround ads={ads}>
+        <Search
+          {...adsProp(ads)}
+          blocks={theme.blocks}
+          isDraft={isDraft}
+          pagination={pagination.totalPages > 1 ? pagination : null}
+          query={query}
+          results={found.results}
+          settings={settings}
+          totalResults={found.totalDocs}
+        />
+      </AdsAround>
     </>
   )
 }

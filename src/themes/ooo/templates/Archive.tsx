@@ -1,12 +1,14 @@
 import React from 'react'
 
+import { WithAdRail } from '../../base/AdRail'
 import { Pagination } from '../../base/Pagination'
 import type { ArchiveTemplateProps } from '../../contract'
 import { Tile } from '../Card'
 
 /** Category, tag, author and date archives: a centred display heading over a grid of tiles. */
-export function Archive({ author, description, kind, label, pagination, posts, title }: ArchiveTemplateProps) {
+export function Archive({ ads, author, description, kind, label, pagination, posts, title }: ArchiveTemplateProps) {
   return (
+    <WithAdRail ads={ads}>
     <div className={`index ooo-archive archive-${kind}`}>
       <div className="ooo-page-head">
         <p className="ooo-eyebrow">{label}</p>
@@ -33,5 +35,6 @@ export function Archive({ author, description, kind, label, pagination, posts, t
       )}
       <Pagination pagination={pagination} />
     </div>
+    </WithAdRail>
   )
 }

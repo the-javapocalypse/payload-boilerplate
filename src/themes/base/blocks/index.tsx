@@ -6,6 +6,7 @@ import { mediaImage } from '@/utilities/mediaSize'
 
 import type { BlockComponent, ResolvedBlockRenderers } from '../../contract'
 import { ArticleBody } from '../ArticleBody'
+import { AdSlotBlock } from './AdSlot'
 import { EmbedBlock } from './Embed'
 import { HtmlBlock } from './Html'
 import { FeatureCirclesBlock, HeroBlock, LatestPostsBlock } from './Landing'
@@ -218,6 +219,7 @@ const FormBlock: BlockComponent<'formBlock'> = ({ block, path }) => (
 )
 
 export const baseBlocks: ResolvedBlockRenderers = {
+  adSlot: AdSlotBlock,
   callToAction: CallToActionBlock,
   callout: CalloutBlock,
   coverBanner: CoverBannerBlock,

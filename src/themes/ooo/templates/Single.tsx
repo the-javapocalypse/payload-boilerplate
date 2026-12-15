@@ -5,6 +5,7 @@ import { RenderLayout } from '@/frontend/RenderLayout'
 
 import type { SingleTemplateProps } from '../../contract'
 import { ArticleBody } from '../../base/ArticleBody'
+import { WithAdRail } from '../../base/AdRail'
 import { PostNavigation } from '../../base/PostNavigation'
 import { Single as BaseSingle } from '../../base/templates/Single'
 
@@ -17,6 +18,7 @@ import { Single as BaseSingle } from '../../base/templates/Single'
 export function Single(props: SingleTemplateProps) {
   const {
     adjacent,
+    ads,
     author,
     blocks,
     categories,
@@ -33,7 +35,7 @@ export function Single(props: SingleTemplateProps) {
   const layout = post.layout ?? []
 
   return (
-    <>
+    <WithAdRail ads={ads}>
       <article
         className="article ooo-article"
         {...payloadEditable.scope({ collection: 'posts', id: post.id })}
@@ -96,6 +98,6 @@ export function Single(props: SingleTemplateProps) {
       </article>
       <PostNavigation adjacent={adjacent} />
       {commentsSlot}
-    </>
+    </WithAdRail>
   )
 }

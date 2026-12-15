@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import React from 'react'
 
+import { AdsAround, adsProp, resolvePageAds, withAdsBody } from '@/ads/resolve'
 import { articleMeta } from '@/analytics/article'
 import { TrackArticle } from '@/analytics/client/TrackArticle'
 import { trackerConfig } from '@/analytics/config'
@@ -159,24 +160,33 @@ export default async function PostPage({ params, searchParams }: Args) {
   const minutes = readingTime(post)
   // Core analytics for anonymous readers (the layout mounts the tracker itself); never in draft/preview.
   const track = !isDraft && !loggedIn && trackerConfig() !== null
+  const ads = await resolvePageAds({
+    categories: post.categories as never,
+    doc: post,
+    pageType: 'post',
+    path: `/posts/${encodeURIComponent(post.slug)}`,
+  })
 
   return (
     <>
       <PreviewTools isDraft={isDraft} visualEditing />
       {track ? <TrackArticle article={articleMeta(post, { author, readingTime: minutes })} /> : null}
-      <Single
-        adjacent={adjacent}
-        commentsSlot={commentsSlot}
-        author={author}
-        blocks={blocks}
-        categories={termNames(post.categories)}
-        date={formatDate(post.publishedAt, settings)}
-        hero={mediaImage(post.hero, 'large')}
-        isDraft={isDraft}
-        post={post}
-        readingTime={minutes}
-        settings={settings}
-      />
+      <AdsAround ads={ads}>
+        <Single
+          {...adsProp(ads)}
+          adjacent={adjacent}
+          commentsSlot={commentsSlot}
+          author={author}
+          blocks={blocks}
+          categories={termNames(post.categories)}
+          date={formatDate(post.publishedAt, settings)}
+          hero={mediaImage(post.hero, 'large')}
+          isDraft={isDraft}
+          post={withAdsBody(post, ads, { inread: true, isDraft })}
+          readingTime={minutes}
+          settings={settings}
+        />
+      </AdsAround>
     </>
   )
 }

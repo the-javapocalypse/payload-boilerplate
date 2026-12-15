@@ -4,6 +4,7 @@ import React from 'react'
 import { RenderLayout } from '@/frontend/RenderLayout'
 
 import type { SingleTemplateProps } from '../../contract'
+import { WithAdRail } from '../AdRail'
 import { PostNavigation } from '../PostNavigation'
 import { ArticleBody } from '../ArticleBody'
 
@@ -37,6 +38,7 @@ function PostLocked({
 export function Single(props: SingleTemplateProps) {
   const {
     adjacent,
+    ads,
     author,
     blocks,
     categories,
@@ -63,7 +65,7 @@ export function Single(props: SingleTemplateProps) {
   const layout = post.layout ?? []
 
   return (
-    <>
+    <WithAdRail ads={ads}>
       <article className="article" {...payloadEditable.scope({ collection: 'posts', id: post.id })}>
         <h1 {...payloadEditable('title')}>{post.title}</h1>
         <p className="meta-line">
@@ -114,6 +116,6 @@ export function Single(props: SingleTemplateProps) {
       </article>
       <PostNavigation adjacent={adjacent} />
       {commentsSlot}
-    </>
+    </WithAdRail>
   )
 }

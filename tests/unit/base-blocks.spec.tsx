@@ -376,7 +376,7 @@ describe('ReusableView', () => {
 describe('baseBlocks', () => {
   it('has a renderer for every block type', () => {
     expect(Object.keys(baseBlocks).sort()).toEqual(
-      ['callToAction', 'callout', 'coverBanner', 'embed', 'featureCircles', 'formBlock', 'gallery', 'hero', 'html', 'image', 'intro', 'latestPosts', 'pullQuote', 'reusableBlock', 'text', 'twoColumns'],
+      ['adSlot', 'callToAction', 'callout', 'coverBanner', 'embed', 'featureCircles', 'formBlock', 'gallery', 'hero', 'html', 'image', 'intro', 'latestPosts', 'pullQuote', 'reusableBlock', 'text', 'twoColumns'],
     )
   })
 })
