@@ -8,6 +8,7 @@ import { trackAdEvent, type AdEventInput } from '@/analytics/client/ads'
 import { pickCreative } from '../custom'
 import type { AdsClientConfig, CustomAdContext, CustomAdCreative, CustomAdFile } from '../types'
 import { buildInterstitial } from './interstitial'
+import { interstitialSeen, markInterstitialSeen } from './interstitialSeen'
 
 /** Same breakpoint as the GAM size mapping. */
 const DESKTOP_QUERY = '(min-width: 992px)'
@@ -16,6 +17,7 @@ const VIEWABLE_RATIO = 0.5
 const VIEWABLE_MS = 1000
 const COMPLETE_RATIO = 0.95
 const INTERSTITIAL_LOAD_GRACE_MS = 3000
+const CLICK_DEDUPE_MS = 1000
 
 export type CustomAdProps = CustomAdContext & {
   /** `data-device` of the slot: CSS hides it on the other device class. */
@@ -51,13 +53,18 @@ function CustomAdView({ device, draft, group, immediate, index, interstitial, pl
   const [dismissed, setDismissed] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const poolRef = useRef(pool)
+  const gateRef = useRef({ draft, interstitial })
   useEffect(() => {
     poolRef.current = pool
+    gateRef.current = { draft, interstitial }
   })
 
   useEffect(() => {
     const used = group ? (claimed.get(group) ?? claimed.set(group, new Set()).get(group)!) : undefined
-    const creative = pickCreative(poolRef.current, { avoid: used, now: Date.now(), random: Math.random })
+    // `oncePerSession`: an interstitial (Google or custom) already shown in this session means no overlay now.
+    const gate = gateRef.current
+    const capped = Boolean(gate.interstitial && !gate.draft && interstitialSeen(window, gate.interstitial.oncePerSession))
+    const creative = capped ? null : pickCreative(poolRef.current, { avoid: used, now: Date.now(), random: Math.random })
     if (creative) used?.add(creative.id)
     const query = typeof window.matchMedia === 'function' ? window.matchMedia(DESKTOP_QUERY) : null
     const motion = typeof window.matchMedia === 'function' ? window.matchMedia(REDUCED_MOTION_QUERY) : null
@@ -80,9 +87,16 @@ function CustomAdView({ device, draft, group, immediate, index, interstitial, pl
   const file: CustomAdFile | null = creative ? (!wide && creative.mobileMedia ? creative.mobileMedia : creative.media) : null
   const mediaType: AdEventInput['mediaType'] = file?.mimeType.startsWith('video/') ? 'video' : 'image'
 
+  const lastClick = useRef(0)
   const track = useCallback(
     (name: AdEventInput['name']) => {
       if (draft || !creative) return
+      // A double click (or a click plus its aux click) on one slot is one click.
+      if (name === 'ad_click') {
+        const at = Date.now()
+        if (at - lastClick.current < CLICK_DEDUPE_MS) return
+        lastClick.current = at
+      }
       trackAdEvent({ creativeId: creative.id, mediaType, name, placementKey, region, slotType })
     },
     [creative, draft, mediaType, placementKey, region, slotType],
@@ -99,7 +113,10 @@ function CustomAdView({ device, draft, group, immediate, index, interstitial, pl
       handle = buildInterstitial(element, interstitial, window, () => {
         if (!disposed) setDismissed(true)
       })
-      if (handle) track('ad_impression')
+      if (handle) {
+        if (interstitial) markInterstitialSeen(window, interstitial.oncePerSession)
+        track('ad_impression')
+      }
     }
     const media = element.querySelector('img, video')
     const fallback = setTimeout(build, INTERSTITIAL_LOAD_GRACE_MS)
@@ -224,6 +241,9 @@ function CreativeView({
   const counted = useRef({ complete: false, impression: false, start: false })
   const [muted, setMuted] = useState(true)
   const [playing, setPlaying] = useState(false)
+  // The visitor paused the video (or reduced motion asks for no autoplay): scrolling it back into view must
+  // not restart it until they press play (WCAG 2.2.2: moving content needs a pause control).
+  const userPaused = useRef(reduced)
   const isVideo = file.mimeType.startsWith('video/')
 
   // Impression: at least half visible for one continuous second, once per page view.
@@ -241,24 +261,26 @@ function CreativeView({
   )
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  // Video: play while at least half visible, pause below (never autoplay with reduced motion).
+  // Video: play while at least half visible, pause below. Never autoplays with reduced motion, and a manual
+  // pause is kept until the visitor plays again.
   useVisibility(
     box,
     (visible) => {
       const element = video.current
       if (!element) return
-      if (visible) void element.play?.()?.catch?.(() => undefined)
-      else element.pause?.()
+      if (visible) {
+        if (!userPaused.current) void element.play?.()?.catch?.(() => undefined)
+      } else element.pause?.()
     },
-    isVideo && !reduced && !interstitial,
+    isVideo && !interstitial,
   )
 
   // Interstitial video: autoplay as soon as it is shown (unless reduced motion).
   useEffect(() => {
     const element = video.current
-    if (!isVideo || !interstitial || reduced || !element) return
+    if (!isVideo || !interstitial || userPaused.current || !element) return
     void element.play?.()?.catch?.(() => undefined)
-  }, [interstitial, isVideo, reduced])
+  }, [interstitial, isVideo])
 
   useEffect(() => {
     if (video.current) video.current.muted = muted
@@ -270,6 +292,17 @@ function CreativeView({
     if (element.currentTime / element.duration >= COMPLETE_RATIO) {
       counted.current.complete = true
       onEvent('ad_video_complete')
+    }
+  }
+  const togglePlayback = () => {
+    const element = video.current
+    if (!element) return
+    if (!playing) {
+      userPaused.current = false
+      void element.play?.()?.catch?.(() => undefined)
+    } else {
+      userPaused.current = true
+      element.pause?.()
     }
   }
   const onPlay = () => {
@@ -324,14 +357,14 @@ function CreativeView({
       </a>
       {isVideo ? (
         <div className="customAd-controls">
-          {reduced && !playing ? (
-            <button
-              aria-label="Play video"
-              className="customAd-play"
-              onClick={() => void video.current?.play?.()?.catch?.(() => undefined)}
-              type="button"
-            />
-          ) : null}
+          <button
+            aria-label={playing ? 'Pause video' : 'Play video'}
+            aria-pressed={playing}
+            className="customAd-playpause"
+            data-playing={playing ? 'true' : 'false'}
+            onClick={togglePlayback}
+            type="button"
+          />
           <button
             aria-label={muted ? 'Unmute' : 'Mute'}
             aria-pressed={!muted}

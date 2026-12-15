@@ -2,6 +2,7 @@ import type { AdCreative, AdSlotType, Media } from '@/payload-types'
 import { mediaImage, mediaSrcSet } from '@/utilities/mediaSize'
 
 import type { AdsData, CustomAdCreative, CustomAdFile } from './types'
+import { isHttpUrl } from './validation'
 
 const idOf = (value: unknown): string | null => {
   if (value == null || value === '') return null
@@ -11,8 +12,6 @@ const idOf = (value: unknown): string | null => {
   }
   return String(value)
 }
-
-const SAFE_URL = /^https?:\/\//i
 
 function toFile(media: unknown, { poster = false }: { poster?: boolean } = {}): CustomAdFile | null {
   if (!media || typeof media !== 'object') return null
@@ -32,7 +31,7 @@ function toFile(media: unknown, { poster = false }: { poster?: boolean } = {}): 
 /** Serializes one creative, or `null` when it cannot be shown (no file, unsafe link). */
 export function serializeCreative(creative: AdCreative): CustomAdCreative | null {
   const media = toFile(creative.media)
-  if (!media || !SAFE_URL.test(String(creative.clickUrl ?? '').trim())) return null
+  if (!media || !isHttpUrl(creative.clickUrl)) return null
   const mobile = toFile(creative.mobileMedia)
   const poster = toFile(creative.poster, { poster: true })
   const mediaDoc = creative.media as Media

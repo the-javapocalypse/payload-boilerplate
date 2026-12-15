@@ -64,18 +64,17 @@ body.ads-interstitial-open { overflow: hidden; }
 .customAd-link:focus-visible { outline: 3px solid var(--ads-focus, #1a73e8); outline-offset: 2px; }
 .customAd-media img, .customAd-media video { display: block; width: auto; max-width: 100%; height: auto; max-height: 100%; margin: 0 auto; object-fit: contain; }
 .customAd-controls { position: absolute; right: 0.5rem; bottom: 0.5rem; z-index: 1; display: flex; gap: 0.375rem; pointer-events: none; }
-.customAd-sound, .customAd-play { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.65); color: #fff; cursor: pointer; pointer-events: auto; }
-.customAd-sound:hover, .customAd-play:hover { background: rgb(0 0 0 / 0.85); }
-.customAd-sound:focus-visible, .customAd-play:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.customAd-sound, .customAd-playpause { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.65); color: #fff; cursor: pointer; pointer-events: auto; }
+.customAd-sound:hover, .customAd-playpause:hover { background: rgb(0 0 0 / 0.85); }
+.customAd-sound:focus-visible, .customAd-playpause:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .customAd-sound::before { content: ''; width: 1.1rem; height: 1.1rem; background: currentColor; -webkit-mask: var(--ads-icon-sound) center / contain no-repeat; mask: var(--ads-icon-sound) center / contain no-repeat; }
 .customAd-sound[data-muted='true'] { --ads-icon-sound: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z'/%3E%3C/svg%3E"); }
 .customAd-sound[data-muted='false'] { --ads-icon-sound: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z'/%3E%3C/svg%3E"); }
-.customAd-play { position: absolute; right: 50%; bottom: 50%; width: 3rem; height: 3rem; transform: translate(50%, 50%); }
-.customAd-play::before { content: ''; margin-left: 0.2rem; border-style: solid; border-width: 0.6rem 0 0.6rem 1rem; border-color: transparent transparent transparent currentColor; }
-.customAd-controls:has(.customAd-play) { inset: 0; right: 0; bottom: 0; }
-.customAd-controls:has(.customAd-play) .customAd-sound { position: absolute; right: 0.5rem; bottom: 0.5rem; }
+.customAd-playpause::before { content: ''; width: 1.1rem; height: 1.1rem; background: currentColor; -webkit-mask: var(--ads-icon-play) center / contain no-repeat; mask: var(--ads-icon-play) center / contain no-repeat; }
+.customAd-playpause[data-playing='true'] { --ads-icon-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 5h4v14H6zm8 0h4v14h-4z'/%3E%3C/svg%3E"); }
+.customAd-playpause[data-playing='false'] { --ads-icon-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E"); }
 .customAd-placeholder { display: block; padding: 1rem; border: 2px dashed #8a8f98; color: #5d636c; font: 600 0.8rem/1.2 system-ui, sans-serif; }
-@media (prefers-reduced-motion: reduce) { .customAd-sound, .customAd-play { transition: none; } .customAd-media video { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { .customAd-sound, .customAd-playpause { transition: none; } .customAd-media video { scroll-behavior: auto; } }
 
 /* ---- Skin / wallpaper ------------------------------------------------------------------------------------- */
 /* The 2x2 slot is a trigger: the creative from Ad Manager paints the page background behind the content. */

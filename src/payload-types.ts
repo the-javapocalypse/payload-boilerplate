@@ -677,7 +677,7 @@ export interface AdCreative {
   name: string;
   enabled?: boolean | null;
   /**
-   * Image or video (MP4 or WebM, up to 50 MB). Videos play muted and loop.
+   * JPEG, PNG, WebP, GIF or AVIF image, or an MP4 or WebM video (up to 50 MB). Videos play muted and loop, and can be paused.
    */
   media: string | Media;
   /**
@@ -702,7 +702,7 @@ export interface AdCreative {
    */
   label?: string | null;
   /**
-   * Optional. Not shown before this time.
+   * Optional. Not shown before this time. Its data may reach the page up to 10 minutes earlier, but nothing is displayed until the start.
    */
   startAt?: string | null;
   /**

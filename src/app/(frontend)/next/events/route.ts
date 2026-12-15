@@ -2,7 +2,7 @@ import { after, type NextRequest } from 'next/server'
 
 import { createRateLimiter, handleCollect } from '@/analytics/collect'
 import { parseAnalyticsSettings } from '@/analytics/config'
-import { getCollector } from '@/analytics/server'
+import { getCollector, getKnownCreativeIds } from '@/analytics/server'
 import { clientIp } from '@/frontend/antispam'
 import { csrfOrigins } from '@/utilities/security'
 
@@ -14,6 +14,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     allowedOrigins: csrfOrigins(),
     clientIp: (headers) => clientIp(headers),
     collector: getCollector(),
+    knownCreativeIds: getKnownCreativeIds,
     defer: (task) => after(task),
     logger: { error: (message) => console.error(message) },
     rateLimiter,

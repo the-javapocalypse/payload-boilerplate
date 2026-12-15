@@ -5,6 +5,7 @@ import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CustomAd, type CustomAdProps } from '@/ads/client/CustomAd'
+import { INTERSTITIAL_SEEN_KEY } from '@/ads/client/interstitialSeen'
 import type { CustomAdCreative } from '@/ads/types'
 
 import { act, fireEvent, renderClient } from '../helpers/client'
@@ -211,7 +212,19 @@ describe('CustomAd: click', () => {
     const { container } = mount()
     fireEvent.click(container.querySelector('a')!)
     expect(events()).toEqual(['ad_click'])
+    act(() => void vi.advanceTimersByTime(1000))
     fireEvent(container.querySelector('a')!, new MouseEvent('auxclick', { bubbles: true, button: 1 }))
+    expect(events()).toEqual(['ad_click', 'ad_click'])
+  })
+
+  it('counts a double click once, and a later click again', () => {
+    const { container } = mount()
+    const link = container.querySelector('a') as HTMLAnchorElement
+    fireEvent.click(link)
+    fireEvent.click(link)
+    expect(events()).toEqual(['ad_click'])
+    act(() => void vi.advanceTimersByTime(1000))
+    fireEvent.click(link)
     expect(events()).toEqual(['ad_click', 'ad_click'])
   })
 })
@@ -282,17 +295,59 @@ describe('CustomAd: video', () => {
     const { container } = mount({ pool: [video('v')] })
     setVisible(1)
     expect(play()).not.toHaveBeenCalled()
-    const button = container.querySelector('.customAd-play') as HTMLButtonElement
+    const button = container.querySelector('.customAd-playpause') as HTMLButtonElement
     expect(button).not.toBeNull()
     expect(button.closest('a')).toBeNull()
+    expect(button.getAttribute('aria-label')).toBe('Play video')
+    expect(button.getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(button)
     expect(play()).toHaveBeenCalledTimes(1)
     expect(events()).toEqual([])
   })
+
+  it('has a pause button next to mute (outside the link, no click event, labelled and pressed)', () => {
+    const { container } = mount({ pool: [video('v')] })
+    const element = container.querySelector('video') as HTMLVideoElement
+    const button = container.querySelector('.customAd-playpause') as HTMLButtonElement
+    expect(button.tagName).toBe('BUTTON')
+    expect(button.type).toBe('button')
+    expect(button.closest('a')).toBeNull()
+    expect(button.nextElementSibling?.classList.contains('customAd-sound')).toBe(true)
+    setVisible(1)
+    fireEvent.play(element)
+    expect(button.getAttribute('aria-label')).toBe('Pause video')
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(button)
+    expect(pause()).toHaveBeenCalled()
+    fireEvent.pause(element)
+    expect(button.getAttribute('aria-label')).toBe('Play video')
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+    expect(events()).toEqual(['ad_video_start'])
+  })
+
+  it('a manual pause survives scrolling away and back until the visitor plays again', () => {
+    const { container } = mount({ pool: [video('v')] })
+    const element = container.querySelector('video') as HTMLVideoElement
+    const button = container.querySelector('.customAd-playpause') as HTMLButtonElement
+    setVisible(1)
+    expect(play()).toHaveBeenCalledTimes(1)
+    fireEvent.play(element)
+    fireEvent.click(button)
+    fireEvent.pause(element)
+    setVisible(0)
+    setVisible(1)
+    expect(play()).toHaveBeenCalledTimes(1)
+    fireEvent.click(button)
+    expect(play()).toHaveBeenCalledTimes(2)
+    fireEvent.play(element)
+    setVisible(0)
+    setVisible(1)
+    expect(play()).toHaveBeenCalledTimes(3)
+  })
 })
 
 describe('CustomAd: interstitial', () => {
-  const options = { autoCloseSeconds: 10, logoAlt: 'Logo', logoUrl: '/logo.png', skipSeconds: 5 }
+  const options = { autoCloseSeconds: 10, logoAlt: 'Logo', logoUrl: '/logo.png', oncePerSession: false, skipSeconds: 5 }
   const mountInterstitial = (props: Partial<CustomAdProps> = {}) =>
     renderClient(
       <div className="code-block ads-role-interstitial ads-source-custom" id="wrapper">
@@ -346,6 +401,40 @@ describe('CustomAd: interstitial', () => {
     act(() => void vi.advanceTimersByTime(20000))
     expect(container.querySelector('#wrapper')?.classList.contains('active')).toBe(false)
     expect(track).not.toHaveBeenCalled()
+  })
+
+  describe('oncePerSession', () => {
+    const once = { ...options, oncePerSession: true }
+    beforeEach(() => window.sessionStorage.clear())
+
+    it('shows the first time and remembers it under the key the Google interstitial uses', () => {
+      const { container } = mountInterstitial({ interstitial: once })
+      fireEvent.load(container.querySelector('img')!)
+      expect(container.querySelector('#wrapper')?.classList.contains('active')).toBe(true)
+      expect(window.sessionStorage.getItem(INTERSTITIAL_SEEN_KEY)).toBe('1')
+    })
+
+    it('shows nothing when an interstitial (custom or Google) was already seen this session', () => {
+      window.sessionStorage.setItem(INTERSTITIAL_SEEN_KEY, '1')
+      const { container } = mountInterstitial({ interstitial: once })
+      act(() => void vi.advanceTimersByTime(20000))
+      expect(container.querySelector('.customAd')?.getAttribute('data-state')).toBe('empty')
+      expect(container.querySelector('img')).toBeNull()
+      expect(container.querySelector('.ads-interstitial-header')).toBeNull()
+      expect(container.querySelector('#wrapper')?.classList.contains('active')).toBe(false)
+      expect(track).not.toHaveBeenCalled()
+    })
+
+    it('ignores the stored flag when the setting is off, and does not store it', () => {
+      window.sessionStorage.setItem(INTERSTITIAL_SEEN_KEY, '1')
+      const { container } = mountInterstitial()
+      fireEvent.load(container.querySelector('img')!)
+      expect(container.querySelector('#wrapper')?.classList.contains('active')).toBe(true)
+      window.sessionStorage.clear()
+      const second = mountInterstitial()
+      fireEvent.load(second.container.querySelector('img')!)
+      expect(window.sessionStorage.getItem(INTERSTITIAL_SEEN_KEY)).toBeNull()
+    })
   })
 
   it('an empty pool builds nothing', () => {

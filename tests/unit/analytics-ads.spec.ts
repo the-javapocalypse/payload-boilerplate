@@ -96,6 +96,54 @@ describe('ad events: validation', () => {
   })
 })
 
+describe('ad events: unknown creatives', () => {
+  const run = async (events: unknown[], knownCreativeIds: (() => Promise<ReadonlySet<string>>) | undefined, logger?: { error: (m: string) => void }) => {
+    const capture = vi.fn(async () => undefined)
+    const response = await handleCollect(
+      new Request('https://site.test/next/events', { body: JSON.stringify({ events }), headers: { origin: 'https://site.test', 'user-agent': 'Mozilla/5.0 Chrome' }, method: 'POST' }),
+      {
+        allowedOrigins: [],
+        clientIp: () => null,
+        collector: { capture, enabled: true, id: 't' },
+        knownCreativeIds,
+        logger,
+        rateLimiter: createRateLimiter(),
+        settings: { collect: true, consent: 'cookieless', providers: ['demo'], respectDnt: true } as never,
+      },
+    )
+    expect(response.status).toBe(204)
+    await Promise.resolve()
+    return capture.mock.calls.flatMap((call) => (call as unknown as [{ creativeId?: string; name: string }[]])[0])
+  }
+  const pageView = { ...base, name: 'page_viewed', pageType: 'home', title: 'Home' }
+
+  it('drops ad events for creatives that do not exist and keeps the others, including other event types', async () => {
+    const known = vi.fn(async () => new Set(['c1']) as ReadonlySet<string>)
+    const sent = await run([ad, { ...ad, creativeId: 'nope' }, pageView, { ...ad, creativeId: 'nope', name: 'ad_click' }], known)
+    expect(sent.map((event) => `${event.name}:${event.creativeId ?? ''}`)).toEqual(['ad_impression:c1', 'page_viewed:'])
+    expect(known).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not look anything up (or capture) when only unknown ad events are sent, and skips the lookup without ad events', async () => {
+    const known = vi.fn(async () => new Set<string>() as ReadonlySet<string>)
+    expect(await run([ad], known)).toEqual([])
+    known.mockClear()
+    expect((await run([pageView], known)).map((event) => event.name)).toEqual(['page_viewed'])
+    expect(known).not.toHaveBeenCalled()
+  })
+
+  it('drops ad events (and logs) when the lookup fails, keeps other events', async () => {
+    const error = vi.fn()
+    const sent = await run([ad, pageView], async () => Promise.reject(new Error('db down')), { error })
+    expect(sent.map((event) => event.name)).toEqual(['page_viewed'])
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('db down'))
+  })
+
+  it('accepts every ad event when no lookup is configured', async () => {
+    expect(await run([ad], undefined)).toHaveLength(1)
+  })
+})
+
 describe('ad events: PostHog mapping', () => {
   it('maps each event under its own name with flat ad_ properties', () => {
     for (const name of AD_EVENT_NAMES) {
@@ -121,7 +169,7 @@ describe('ad events: PostHog mapping', () => {
 
 describe('HogQL for ads', () => {
   it('builds bounded, window-limited queries with fixed columns', () => {
-    for (const built of [Q.adCreativesQuery(q), Q.adPlacementsQuery(q), Q.adSeriesQuery(q)]) {
+    for (const built of [Q.adCreativesQuery(q), Q.adTotalsQuery(q), Q.adPlacementsQuery(q), Q.adSeriesQuery(q)]) {
       expect(built.sql).toContain("timestamp >= toDateTime('")
       expect(built.sql).toContain("timestamp < toDateTime('")
       expect(built.sql).toMatch(/LIMIT \d+\s*$/)
@@ -133,6 +181,11 @@ describe('HogQL for ads', () => {
     expect(creatives.sql).toContain('ORDER BY impressions DESC')
     expect(creatives.sql).toContain("countIf(event = 'ad_video_complete') AS video_completions")
     expect(creatives.columns).toEqual(['creative_id', 'media_type', 'impressions', 'clicks', 'video_starts', 'video_completions'])
+    const totals = Q.adTotalsQuery(q)
+    expect(totals.sql).not.toContain('GROUP BY')
+    expect(totals.sql).toContain("event IN ('ad_impression', 'ad_click', 'ad_video_start', 'ad_video_complete')")
+    expect(totals.sql).toContain(Q.windowWhere(q.range))
+    expect(totals.columns).toEqual(['impressions', 'clicks', 'video_starts', 'video_completions'])
     expect(Q.adPlacementsQuery(q).sql).toContain('GROUP BY placement_key, slot_type, region')
     expect(Q.adSeriesQuery(q).sql).toContain("event IN ('ad_impression', 'ad_click')")
   })
@@ -157,7 +210,8 @@ describe('adPerformance widget', () => {
   it('PostHog maps rows to per-creative and per-placement stats with daily series', async () => {
     const provider = createPosthogProvider({ config: POSTHOG_CONFIG, fetch: posthogFetch() }).query
     const data = await provider.getAdPerformance(q)
-    expect(data.totals).toEqual({ clicks: 29, completionRate: 0.3, ctr: 0.0207, impressions: 1400, videoCompletions: 90, videoStarts: 300 })
+    // Totals come from the aggregate query, not from the (limited) creative rows.
+    expect(data.totals).toEqual({ clicks: 30, completionRate: 0.2969, ctr: 0.02, impressions: 1500, videoCompletions: 95, videoStarts: 320 })
     expect(data.creatives[0]).toMatchObject({ clicks: 25, creative: { id: 'c1', name: 'c1' }, ctr: 0.025, impressions: 1000, mediaType: 'image' })
     expect(data.creatives[1]).toMatchObject({ completionRate: 0.3, mediaType: 'video', videoStarts: 300 })
     expect(data.placements[1]).toMatchObject({ placementKey: 'block:b9', region: 'block', slotType: 'banner970x250' })
@@ -175,7 +229,7 @@ describe('adPerformance widget', () => {
     expect(await failing.getAdPerformance(q)).toMatchObject({ [PARTIAL_KEY]: true, placements: [] })
     const none = createPosthogProvider({
       config: POSTHOG_CONFIG,
-      fetch: posthogFetch({ 'site-analytics: ad creatives': [], 'site-analytics: ad placements': [], 'site-analytics: ad series': [] }),
+      fetch: posthogFetch({ 'site-analytics: ad creatives': [], 'site-analytics: ad placements': [], 'site-analytics: ad series': [], 'site-analytics: ad totals': [] }),
     }).query
     expect(await none.getAdPerformance(q)).toMatchObject({ creatives: [], totals: { impressions: 0 } })
   })

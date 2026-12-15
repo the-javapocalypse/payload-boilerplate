@@ -300,8 +300,9 @@ export function createPosthogProvider(options: PosthogProviderOptions = {}): Ana
     },
 
     async getAdPerformance(q) {
-      const [creativeRows, placementRows, series] = await Promise.all([
+      const [creativeRows, totalRows, placementRows, series] = await Promise.all([
         run(Q.adCreativesQuery(q)),
+        run(Q.adTotalsQuery(q)),
         run(Q.adPlacementsQuery(q)).catch(() => null),
         run(Q.adSeriesQuery(q)).catch(() => null),
       ])
@@ -311,14 +312,8 @@ export function createPosthogProvider(options: PosthogProviderOptions = {}): Ana
         videoCompletions: num(r.video_completions),
         videoStarts: num(r.video_starts),
       })
-      const totals = { clicks: 0, impressions: 0, videoCompletions: 0, videoStarts: 0 }
-      for (const r of creativeRows) {
-        const c = counts(r)
-        totals.clicks += c.clicks
-        totals.impressions += c.impressions
-        totals.videoCompletions += c.videoCompletions
-        totals.videoStarts += c.videoStarts
-      }
+      // From their own aggregate query: the creative list is limited, so summing it would undercount.
+      const totals = totalRows[0] ? adStats(counts(totalRows[0])) : zeroAdStats()
       const byDay = new Map((series ?? []).map((r) => [text(r.day), r]))
       const days = rangeDays(q.range)
       return {
@@ -335,7 +330,7 @@ export function createPosthogProvider(options: PosthogProviderOptions = {}): Ana
           region: text(r.region),
           slotType: text(r.slot_type),
         })),
-        totals: creativeRows.length ? adStats(totals) : zeroAdStats(),
+        totals,
         ...(placementRows && series ? {} : { [PARTIAL_KEY]: true }),
       }
     },

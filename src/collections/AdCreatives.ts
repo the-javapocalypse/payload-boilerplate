@@ -1,10 +1,13 @@
 import type { CollectionConfig, PayloadRequest, UploadFieldSingleValidation } from 'payload'
 
 import { isAdmin, isAdminOrEditor } from '../access'
-import { imageOnly, imageOrVideo } from '../utilities/mediaFilters'
+import { AD_IMAGE_TYPES, AD_VIDEO_TYPES, adImageOnly, adImageOrVideo } from '../utilities/mediaFilters'
+import { isHttpUrl } from '../ads/validation'
 import { relationId } from './adCreativeFields'
 
 type Loose = Record<string, unknown> | undefined
+
+const AD_MEDIA_TYPES: readonly string[] = [...AD_IMAGE_TYPES, ...AD_VIDEO_TYPES]
 
 /** MIME type of an upload value (id or populated doc). Null when it cannot be resolved. */
 async function mimeTypeOf(value: unknown, req: PayloadRequest): Promise<string | null> {
@@ -25,7 +28,7 @@ const validateMedia: UploadFieldSingleValidation = async (value, { req, required
   if (!value) return required ? 'Choose an image or a video.' : true
   const mime = await mimeTypeOf(value, req)
   if (!mime) return 'This file does not exist.'
-  if (!mime.startsWith('image/') && !mime.startsWith('video/')) return 'Choose an image or a video.'
+  if (!AD_MEDIA_TYPES.includes(mime)) return 'Use a JPEG, PNG, WebP, GIF or AVIF image, or an MP4 or WebM video.'
   return true
 }
 
@@ -38,7 +41,7 @@ const validatePoster: UploadFieldSingleValidation = async (value, { req, sibling
   if (value) {
     const mime = await mimeTypeOf(value, req)
     if (!mime) return 'This file does not exist.'
-    if (!mime.startsWith('image/')) return 'The poster must be an image.'
+    if (!AD_IMAGE_TYPES.includes(mime as never)) return 'The poster must be a JPEG, PNG, WebP, GIF or AVIF image.'
   }
   const mediaMime = await mimeTypeOf((siblingData as Loose)?.media, req)
   const mobileMime = await mimeTypeOf((siblingData as Loose)?.mobileMedia, req)
@@ -75,16 +78,16 @@ export const AdCreatives: CollectionConfig = {
       type: 'upload',
       relationTo: 'media',
       required: true,
-      filterOptions: imageOrVideo,
+      filterOptions: adImageOrVideo,
       validate: validateMedia,
-      admin: { description: 'Image or video (MP4 or WebM, up to 50 MB). Videos play muted and loop.' },
+      admin: { description: 'JPEG, PNG, WebP, GIF or AVIF image, or an MP4 or WebM video (up to 50 MB). Videos play muted and loop, and can be paused.' },
     },
     {
       name: 'mobileMedia',
       label: 'Image or video for mobile',
       type: 'upload',
       relationTo: 'media',
-      filterOptions: imageOrVideo,
+      filterOptions: adImageOrVideo,
       validate: validateMobileMedia,
       admin: { description: 'Optional. Used on screens narrower than 992px; otherwise the main file is used.' },
     },
@@ -93,7 +96,7 @@ export const AdCreatives: CollectionConfig = {
       label: 'Poster image',
       type: 'upload',
       relationTo: 'media',
-      filterOptions: imageOnly,
+      filterOptions: adImageOnly,
       validate: validatePoster,
       admin: { description: 'Shown before a video plays. Required when the ad is a video.' },
     },
@@ -106,15 +109,8 @@ export const AdCreatives: CollectionConfig = {
           type: 'text',
           required: true,
           validate: (value: string | null | undefined) => {
-            const text = (value ?? '').trim()
-            if (!text) return 'Enter the link.'
-            try {
-              const url = new URL(text)
-              if (url.protocol === 'http:' || url.protocol === 'https:') return true
-            } catch {
-              // fall through
-            }
-            return 'Use a full link starting with http:// or https://.'
+            if (!(value ?? '').trim()) return 'Enter the link.'
+            return isHttpUrl(value) ? true : 'Use a full link starting with http:// or https:// (with a host).'
           },
           admin: { description: 'Where a click goes. Must start with http:// or https://.' },
         },
@@ -140,7 +136,13 @@ export const AdCreatives: CollectionConfig = {
           name: 'startAt',
           label: 'Start',
           type: 'date',
-          admin: { date: { pickerAppearance: 'dayAndTime' }, description: 'Optional. Not shown before this time.' },
+          // The site loads a creative into the page up to 10 minutes before its start (cached reads need the lead),
+          // so its file URL and link can be seen in the HTML up to 10 minutes early; the browser only shows it from
+          // this exact time. A campaign appears on cached pages at most ~5 minutes after that.
+          admin: {
+            date: { pickerAppearance: 'dayAndTime' },
+            description: 'Optional. Not shown before this time. Its data may reach the page up to 10 minutes earlier, but nothing is displayed until the start.',
+          },
         },
         {
           name: 'endAt',

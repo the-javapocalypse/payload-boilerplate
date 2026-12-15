@@ -7,6 +7,7 @@ import { slotSizeCss } from '@/ads/config'
 import { CustomAdSlot } from '@/ads/CustomAdSlot'
 import { isLive, pickCreative } from '@/ads/custom'
 import { AdsScripts } from '@/ads/AdsScripts'
+import { isHttpUrl } from '@/ads/validation'
 import { buildPool, inreadTypeIds, serializeCreative, sizesFor } from '@/ads/pool'
 import { withAdsBody, type PageAds } from '@/ads/resolve'
 import type { AdsData, CustomAdCreative } from '@/ads/types'
@@ -92,6 +93,15 @@ describe('isLive / pickCreative', () => {
   })
 })
 
+describe('isHttpUrl (shared by the save validator and the render step)', () => {
+  it('requires http:// or https:// with a host', () => {
+    for (const ok of ['http://a.example', 'https://a.example/x?y=1#z', ' https://a.example ', 'HTTPS://A.EXAMPLE', 'https://localhost:3000']) expect(isHttpUrl(ok)).toBe(true)
+    for (const bad of ['https:evil.com', 'https:/evil.com', 'https:///evil.com', 'https://', 'https:\\\\evil.com', 'javascript:alert(1)', 'ftp://a.example', '//a.example', 'a.example', '', '  ', null, undefined, 3]) {
+      expect(isHttpUrl(bad)).toBe(false)
+    }
+  })
+})
+
 describe('pool serialization', () => {
   it('serializes images with a srcset and defaults', () => {
     const creative = serializeCreative(doc('c1', { altText: '  ', label: '', weight: 500 }))!
@@ -130,6 +140,10 @@ describe('pool serialization', () => {
   it('drops creatives without a populated file or with a non http(s) link', () => {
     expect(serializeCreative(doc('c', { media: 'someid' }))).toBeNull()
     expect(serializeCreative(doc('c', { clickUrl: 'javascript:alert(1)' }))).toBeNull()
+    for (const clickUrl of ['https:evil.com', 'https:///evil.com', 'http:/evil.com', 'https://', '//evil.com']) {
+      expect(serializeCreative(doc('c', { clickUrl }))).toBeNull()
+    }
+    expect(serializeCreative(doc('c', { clickUrl: '  HTTPS://ok.example/a  ' }))?.clickUrl).toBe('HTTPS://ok.example/a')
   })
 
   it('buildPool normalises ids and docs, skips unknown, unfit and duplicate creatives', () => {

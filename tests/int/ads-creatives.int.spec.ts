@@ -131,6 +131,37 @@ describe('custom ads schema', () => {
       expect(resolved.upload?.limits?.fileSize).toBe(50 * 1024 * 1024)
     })
 
+    describe('response caching', () => {
+      const fetchFile = async (headers: Record<string, string> = {}) => {
+        const { REST_GET } = await import('@payloadcms/next/routes')
+        const config = (await import('@/payload.config')).default
+        const { makeRequest } = await import('../helpers/routes')
+        return REST_GET(config)(makeRequest(`/api/media/file/${video.filename}`, { headers }), {
+          params: Promise.resolve({ slug: ['media', 'file', String(video.filename)] }),
+        })
+      }
+
+      it('sets Cache-Control on the file route for full responses and byte ranges, not on a 416', async () => {
+        const full = await fetchFile()
+        expect(full.status).toBe(200)
+        expect(full.headers.get('cache-control')).toBe('public, max-age=86400, stale-while-revalidate=604800')
+        const range = await fetchFile({ range: 'bytes=0-9' })
+        expect(range.status).toBe(206)
+        expect(range.headers.get('content-range')).toMatch(/^bytes 0-9\//)
+        expect(range.headers.get('cache-control')).toBe('public, max-age=86400, stale-while-revalidate=604800')
+        expect((await range.arrayBuffer()).byteLength).toBe(10)
+        const unsatisfiable = await fetchFile({ range: 'bytes=99999999-' })
+        expect(unsatisfiable.status).toBe(416)
+        expect(unsatisfiable.headers.get('cache-control')).toBeNull()
+      })
+
+      it('is wired on the media collection', async () => {
+        const resolved = await (await import('@/payload.config')).default
+        const media = resolved.collections.find((c) => c.slug === 'media')
+        expect(typeof (media?.upload as { modifyResponseHeaders?: unknown }).modifyResponseHeaders).toBe('function')
+      })
+    })
+
     it('keeps video out of image helpers', async () => {
       const { mediaImage, mediaSrcSet } = await import('@/utilities/mediaSize')
       expect(mediaImage(video)).toBeNull()
@@ -184,7 +215,19 @@ describe('custom ads schema', () => {
         }), /poster/i)
     })
 
-    it.each(['javascript:alert(1)', 'ftp://example.com/x', 'example.com', '/relative', 'data:text/html,hi', ''])(
+    it.each([
+      'javascript:alert(1)',
+      'ftp://example.com/x',
+      'example.com',
+      '/relative',
+      'data:text/html,hi',
+      '',
+      'https:evil.com',
+      'https:///evil.com',
+      'http:/evil.com',
+      'https://',
+      'https:\\\\evil.com',
+    ])(
       'rejects the link %j',
       async (clickUrl) => {
         const payload = await getTestPayload()
@@ -199,6 +242,24 @@ describe('custom ads schema', () => {
 
     it('accepts http and https links', async () => {
       await expect(creative({ clickUrl: 'http://advertiser.example/a?b=1' })).resolves.toBeTruthy()
+      await expect(creative({ clickUrl: 'HTTPS://advertiser.example' })).resolves.toBeTruthy()
+    })
+
+    it('accepts only JPEG, PNG, WebP, GIF and AVIF images (not SVG) and MP4/WebM videos', async () => {
+      const payload = await getTestPayload()
+      const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>')
+      const vector = track(
+        'media',
+        await payload.create({ collection: 'media', data: { alt: 'vector' }, file: { data: svg, mimetype: 'image/svg+xml', name: `${seed.unique('v')}.svg`, size: svg.length } }),
+      ) as Media
+      expect(vector.mimeType).toBe('image/svg+xml')
+      await expectRejected(payload.create({ collection: 'ad-creatives', data: { name: 'Svg', media: vector.id, clickUrl: 'https://a.example', slotTypes: [slotTypes.banner300x250.id] } }), /JPEG|WebP|MP4/i)
+      await expectRejected(payload.create({ collection: 'ad-creatives', data: { name: 'Svg mobile', media: image.id, mobileMedia: vector.id, clickUrl: 'https://a.example', slotTypes: [slotTypes.banner300x250.id] } }), /JPEG|WebP|MP4/i)
+      await expectRejected(payload.create({ collection: 'ad-creatives', data: { name: 'Svg poster', media: video.id, poster: vector.id, clickUrl: 'https://a.example', slotTypes: [slotTypes.banner300x250.id] } }), /poster/i)
+      const { adImageOnly, adImageOrVideo } = await import('@/utilities/mediaFilters')
+      expect(JSON.stringify(adImageOrVideo())).not.toContain('svg')
+      expect(JSON.stringify(adImageOrVideo())).toContain('video/webm')
+      expect(JSON.stringify(adImageOnly())).not.toContain('video')
     })
 
     it('requires the end to be after the start', async () => {

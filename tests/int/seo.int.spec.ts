@@ -29,6 +29,18 @@ describe('seo and redirects', () => {
     await payload.delete({ collection: 'redirects', where: { from: { like: 'int-seo' } } }).catch(() => undefined)
   })
 
+  it('limits the SEO meta image of posts and pages to images (media can hold videos)', async () => {
+    const resolved = await config
+    for (const slug of ['posts', 'pages']) {
+      const collection = resolved.collections.find((c) => c.slug === slug)!
+      const fields = collection.fields.flatMap((f) => ('tabs' in f ? f.tabs.flatMap((t) => t.fields) : [f]))
+      const meta = fields.find((f) => 'name' in f && f.name === 'meta') as { fields: { filterOptions?: () => unknown; name?: string; relationTo?: string }[] }
+      const image = meta.fields.find((f) => f.name === 'image')!
+      expect(image.relationTo).toBe('media')
+      expect(image.filterOptions?.()).toEqual({ mimeType: { like: 'image/' } })
+    }
+  })
+
   it('creates a redirect when a published post slug changes, and no loop when it changes back', async () => {
     const post = await publish('posts', { slug: 'int-seo-a', title: 'Int SEO A' })
     await payload.update({ collection: 'posts', id: post.id, data: { slug: 'int-seo-b' }, depth: 0 })

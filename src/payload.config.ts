@@ -9,7 +9,7 @@ import { seoPlugin } from '@payloadcms/plugin-seo'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { themeManagementPlugin } from '@kilivi/payloadcms-theme-management'
 import path from 'path'
-import { buildConfig, type Plugin } from 'payload'
+import { buildConfig, type Field, type Plugin } from 'payload'
 import { visualEditor } from 'payload-inline-visual-editor'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
@@ -17,6 +17,7 @@ import sharp from 'sharp'
 import { AdCreatives } from './collections/AdCreatives'
 import { AdPlacements } from './collections/AdPlacements'
 import { AdSlotTypes } from './collections/AdSlotTypes'
+import { imageOnly } from './utilities/mediaFilters'
 import { s3Credentials } from './utilities/s3'
 import { Comments } from './collections/Comments'
 import { Categories } from './collections/Categories'
@@ -174,6 +175,9 @@ export default buildConfig({
       collections: ['posts', 'pages'],
       uploadsCollection: 'media',
       tabbedUI: true,
+      // Media can hold videos now: the social image must be an image.
+      fields: ({ defaultFields }) =>
+        defaultFields.map((field): Field => ('name' in field && field.name === 'image' ? ({ ...field, filterOptions: imageOnly } as Field) : field)),
       generateTitle: async ({ doc, req }) => {
         let siteTitle: string = siteConfig.name
         try {

@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { canUploadMedia, isAdminOrEditor } from '../access'
+import { mediaResponseHeaders } from '../utilities/mediaCache'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -33,6 +34,8 @@ export const Media: CollectionConfig = {
     ...(process.env.MEDIA_DIR ? { staticDir: process.env.MEDIA_DIR } : {}),
     // Images plus the video formats custom ads use. Payload skips imageSizes/crop for non-images.
     mimeTypes: ['image/*', 'video/mp4', 'video/webm'],
+    // Files are served by the function (private bucket): let browsers and the CDN cache them.
+    modifyResponseHeaders: mediaResponseHeaders,
     focalPoint: true,
     crop: true,
     imageSizes: [

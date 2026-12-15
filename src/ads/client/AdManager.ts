@@ -1,6 +1,7 @@
 import type { AdPageType, AdsClientConfig, ConsentState, Targeting } from '../types'
 import type { AdsWindow, Googletag, GptSlot, GptSlotRenderEvent } from './gpt'
 import { buildInterstitial, type InterstitialHandle } from './interstitial'
+import { interstitialSeen, markInterstitialSeen } from './interstitialSeen'
 import { buildSizeMapping, DESKTOP_MIN_WIDTH, sizesForViewport } from './sizeMapping'
 
 export const BODY_CLASSES = {
@@ -28,7 +29,6 @@ export type MountOptions = {
 }
 
 const REFRESH_DESKTOP_MIN = 1024
-const INTERSTITIAL_SEEN_KEY = 'ads:interstitial-seen'
 
 /**
  * Drives GPT for one browser window. `mount` runs on every route (destroy the previous route's slots,
@@ -213,23 +213,12 @@ export class AdManager {
     if (this.config.slotTypes[adType]?.role === 'interstitial') this.showInterstitial(element)
   }
 
-  /** Once per browser session when configured (sessionStorage; storage errors count as "not seen"). */
   private interstitialSeen(): boolean {
-    if (!this.config.interstitial.oncePerSession) return false
-    try {
-      return this.win.sessionStorage.getItem(INTERSTITIAL_SEEN_KEY) === '1'
-    } catch {
-      return false
-    }
+    return interstitialSeen(this.win, this.config.interstitial.oncePerSession)
   }
 
   private markInterstitialSeen(): void {
-    if (!this.config.interstitial.oncePerSession) return
-    try {
-      this.win.sessionStorage.setItem(INTERSTITIAL_SEEN_KEY, '1')
-    } catch {
-      // Storage blocked: the cap cannot be remembered.
-    }
+    markInterstitialSeen(this.win, this.config.interstitial.oncePerSession)
   }
 
   private showInterstitial(element: HTMLElement): void {

@@ -72,6 +72,7 @@ describe('HogQL builders', () => {
       Q.interestsQuery(q, 'category'),
       Q.interestsQuery(q, 'tag'),
       Q.adCreativesQuery(q),
+      Q.adTotalsQuery(q),
       Q.adPlacementsQuery(q),
       Q.adSeriesQuery(q),
     ]

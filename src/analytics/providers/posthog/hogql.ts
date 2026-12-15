@@ -390,6 +390,18 @@ export function adCreativesQuery(query: AnalyticsQuery): BuiltQuery {
   }
 }
 
+/** One row with the counters of the whole window (the per-creative list is cut at 200 rows, so totals cannot be summed from it). */
+export function adTotalsQuery(query: AnalyticsQuery): BuiltQuery {
+  return {
+    columns: ['impressions', 'clicks', 'video_starts', 'video_completions'],
+    name: 'site-analytics: ad totals',
+    sql: `SELECT ${AD_COUNTS}
+  FROM events
+  WHERE event IN ${AD_EVENTS} AND ${windowWhere(query.range)}
+  LIMIT 1`,
+  }
+}
+
 /** Counters per placement (placement key, slot type, region). */
 export function adPlacementsQuery(query: AnalyticsQuery): BuiltQuery {
   return {

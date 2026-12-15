@@ -27,6 +27,8 @@ export const POSTHOG_FIXTURES: Record<string, unknown[][]> = {
     ['c1', 'image', 1000, 25, 0, 0],
     ['gone', 'video', 400, 4, 300, 90],
   ],
+  // More than the two creative rows add up to: the list is limited, the totals are not.
+  'site-analytics: ad totals': [[1500, 30, 320, 95]],
   'site-analytics: ad placements': [
     ['p1', 'banner300x250', 'top', 900, 20, 100, 30],
     ['block:b9', 'banner970x250', 'block', 500, 9, 200, 60],

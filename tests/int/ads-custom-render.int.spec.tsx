@@ -28,7 +28,16 @@ type Settings = { enabled: boolean; gptPath: string; inread?: Record<string, unk
 let original: { enabled?: boolean | null; gptPath?: string | null; inread?: unknown; interstitial?: unknown }
 let types: Record<string, AdSlotType>
 const created: Array<{ collection: 'ad-creatives' | 'ad-placements'; id: string }> = []
-let creatives: { drift: AdCreative; ended: AdCreative; live: AdCreative; off: AdCreative; other: AdCreative; scheduled: AdCreative }
+let creatives: {
+  drift: AdCreative
+  ended: AdCreative
+  later: AdCreative
+  live: AdCreative
+  off: AdCreative
+  other: AdCreative
+  scheduled: AdCreative
+  soon: AdCreative
+}
 
 async function setAds(data: Settings) {
   const payload = await getTestPayload()
@@ -86,6 +95,9 @@ beforeAll(async () => {
     off: await makeCreative({ enabled: false, name: 'Switched off' }),
     other: await makeCreative({ name: 'Wrong format' }, 'banner728x90'),
     scheduled: await makeCreative({ name: 'Scheduled', startAt: '2099-01-01T00:00:00.000Z' }),
+    // inside and outside the 10 minute lead (SCHEDULE_LEAD_MS)
+    later: await makeCreative({ name: 'Later', startAt: new Date(Date.now() + 30 * 60_000).toISOString() }),
+    soon: await makeCreative({ name: 'Soon', startAt: new Date(Date.now() + 5 * 60_000).toISOString() }),
   }
 })
 
@@ -117,16 +129,29 @@ describe('loadAds with custom ads', () => {
     expect(await loadAds()).toBeNull()
   })
 
-  it('loads enabled, not-ended creatives with populated media, keyed by id', async () => {
+  it('loads enabled, not-ended creatives that start within 10 minutes, with populated media, keyed by id', async () => {
     await setAds({ enabled: true, gptPath: '' })
     const data = await loadAds()
     const ids = Object.keys(data!.creatives)
     expect(ids).toContain(creatives.live.id)
-    expect(ids).toContain(creatives.scheduled.id)
+    expect(ids).toContain(creatives.soon.id)
+    // A campaign that starts later must not be in the public HTML yet.
+    expect(ids).not.toContain(creatives.scheduled.id)
+    expect(ids).not.toContain(creatives.later.id)
     expect(ids).toContain(creatives.other.id)
     expect(ids).not.toContain(creatives.ended.id)
     expect(ids).not.toContain(creatives.off.id)
     expect(typeof data!.creatives[creatives.live.id].media).toBe('object')
+  })
+
+  it('never renders a creative that starts later, in any pool', async () => {
+    await setAds({ enabled: true, gptPath: '' })
+    const placement = await makePlacement({ creatives: [creatives.scheduled.id, creatives.later.id, creatives.soon.id], source: 'custom' })
+    const data = (await loadAds())!
+    expect(buildPool(placement.creatives, data, [types.banner300x250.id]).map((entry) => entry.id)).toEqual([creatives.soon.id])
+    // the position still renders (the pool has the one creative that is about to start)
+    const post = await postWithBody()
+    expect(await renderPost(post.slug)).toContain(`ad-slot-${placement.slotIndex}`)
   })
 
   it('clears the ads cache tag when a custom ad changes', async () => {
