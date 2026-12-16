@@ -106,7 +106,7 @@ export function overviewSeriesQuery(query: AnalyticsQuery): BuiltQuery {
   return {
     columns: ['day', 'page_views', 'sessions'],
     name: 'site-analytics: overview series',
-    sql: `SELECT toString(toDate(timestamp, 'UTC')) AS day, count() AS page_views, uniq(properties.$session_id) AS sessions
+    sql: `SELECT toString(toDate(toTimeZone(timestamp, 'UTC'))) AS day, count() AS page_views, uniq(properties.$session_id) AS sessions
   FROM events
   WHERE event = 'page_viewed' AND ${windowWhere(query.range)}
   GROUP BY day
@@ -423,7 +423,7 @@ export function adSeriesQuery(query: AnalyticsQuery): BuiltQuery {
   return {
     columns: ['day', 'impressions', 'clicks'],
     name: 'site-analytics: ad series',
-    sql: `SELECT toString(toDate(timestamp, 'UTC')) AS day,
+    sql: `SELECT toString(toDate(toTimeZone(timestamp, 'UTC'))) AS day,
     countIf(event = 'ad_impression') AS impressions,
     countIf(event = 'ad_click') AS clicks
   FROM events
