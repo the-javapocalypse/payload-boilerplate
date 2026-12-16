@@ -761,13 +761,17 @@ test.describe('Custom ads (stubbed GPT)', () => {
           timeout: 15_000,
         })
         .toBe(true)
+      // The override applies to every top placement that fits the ad (the seeded billboard too), and their
+      // impressions arrive in no fixed order: look for this placement's own one.
       await expect
-        .poll(() => named(events, 'ad_impression', creativeIds.image).filter((event) => event.region === 'top').length, { timeout: 20_000 })
+        .poll(
+          () =>
+            named(events, 'ad_impression', creativeIds.image).filter(
+              (event) => event.region === 'top' && event.placementKey === placementIds.top,
+            ).length,
+          { timeout: 20_000 },
+        )
         .toBeGreaterThanOrEqual(1)
-      expect(named(events, 'ad_impression', creativeIds.image).find((event) => event.region === 'top')).toMatchObject({
-        placementKey: placementIds.top,
-        region: 'top',
-      })
     })
 
     test('in-article slots show the custom creative', async ({ page }) => {
