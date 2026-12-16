@@ -7,6 +7,8 @@ import type {
   Where,
 } from 'payload'
 
+import { serialLookup } from '../utilities/serialLookup'
+
 /**
  * Shared fields and checks for "Google or custom" ad positions (ad placements, the Ad slot block and the
  * in-article / interstitial settings). Every `source` defaults to `google`, so documents that predate
@@ -47,14 +49,16 @@ export async function allowedSlotTypeIds(
     kind === 'inread'
       ? { or: [{ name: { like: 'inread' } }, { role: { equals: 'inread' } }] }
       : { role: { equals: 'interstitial' } }
-  const found = await req.payload.find({
-    collection: 'ad-slot-types',
-    depth: 0,
-    limit: 0,
-    pagination: false,
-    req,
-    where,
-  })
+  const found = await serialLookup(req, () =>
+    req.payload.find({
+      collection: 'ad-slot-types',
+      depth: 0,
+      limit: 0,
+      pagination: false,
+      req,
+      where,
+    }),
+  )
   const docs = kind === 'inread' ? found.docs.filter((doc) => doc.role === 'inread' || doc.name.startsWith('inread')) : found.docs
   return docs.map((doc) => String(doc.id))
 }
@@ -64,14 +68,16 @@ export async function allowedSlotTypeIds(
  * `allowed` slot types. Returns the editor-facing problem, or `null` when everything fits.
  */
 export async function creativesFitProblem(ids: string[], allowed: string[], req: PayloadRequest): Promise<string | null> {
-  const found = await req.payload.find({
-    collection: 'ad-creatives',
-    depth: 0,
-    limit: 0,
-    pagination: false,
-    req,
-    where: { id: { in: ids } },
-  })
+  const found = await serialLookup(req, () =>
+    req.payload.find({
+      collection: 'ad-creatives',
+      depth: 0,
+      limit: 0,
+      pagination: false,
+      req,
+      where: { id: { in: ids } },
+    }),
+  )
   const byId = new Map(found.docs.map((doc) => [String(doc.id), doc]))
   for (const id of ids) {
     const creative = byId.get(id)
@@ -99,14 +105,16 @@ export const creativesUnchanged = (value: unknown, previousValue: unknown): bool
 
 /** Slot type ids of the enabled ad placements in a region (`top`, `sidebar`, `after-content`, `sticky-footer`, ...). */
 export async function placementSlotTypeIds(region: string, req: PayloadRequest): Promise<string[]> {
-  const found = await req.payload.find({
-    collection: 'ad-placements',
-    depth: 0,
-    limit: 0,
-    pagination: false,
-    req,
-    where: { and: [{ region: { equals: region } }, { enabled: { not_equals: false } }] },
-  })
+  const found = await serialLookup(req, () =>
+    req.payload.find({
+      collection: 'ad-placements',
+      depth: 0,
+      limit: 0,
+      pagination: false,
+      req,
+      where: { and: [{ region: { equals: region } }, { enabled: { not_equals: false } }] },
+    }),
+  )
   return [...new Set(found.docs.map((doc) => relationId(doc.slotType)).filter((id): id is string => Boolean(id)))]
 }
 
@@ -151,10 +159,10 @@ export function creativesField(kind: AdCreativeKind): Field {
     if (!creativesUnchanged(value, previousValue)) return problem
     if (kind === 'placement' && collectionSlug === 'ad-placements' && id != null) {
       // The ads are the same, but moving the placement to another slot type is a change to check.
-      const stored = await req.payload.findByID({ collection: 'ad-placements', depth: 0, id, req }).catch(() => null)
+      const stored = await serialLookup(req, () => req.payload.findByID({ collection: 'ad-placements', depth: 0, id, req })).catch(() => null)
       if (stored && relationId(stored.slotType) !== relationId((siblingData as Loose)?.slotType)) return problem
     } else if (kind === 'inread' || kind === 'interstitial') {
-      const stored = await req.payload.findGlobal({ slug: 'ad-settings', depth: 0, req }).catch(() => null)
+      const stored = await serialLookup(req, () => req.payload.findGlobal({ slug: 'ad-settings', depth: 0, req })).catch(() => null)
       if (stored?.[kind]?.source !== 'custom') return problem
     }
     return true

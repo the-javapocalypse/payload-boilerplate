@@ -4,6 +4,7 @@ import { isAdmin, isAdminOrEditor } from '../access'
 import { AD_IMAGE_TYPES, AD_VIDEO_TYPES, adImageOnly, adImageOrVideo } from '../utilities/mediaFilters'
 import { isHttpUrl } from '../ads/validation'
 import { relationId } from './adCreativeFields'
+import { serialLookup } from '../utilities/serialLookup'
 
 type Loose = Record<string, unknown> | undefined
 
@@ -17,7 +18,7 @@ async function mimeTypeOf(value: unknown, req: PayloadRequest): Promise<string |
   const id = relationId(value)
   if (!id) return null
   try {
-    const doc = await req.payload.findByID({ collection: 'media', id, depth: 0, req })
+    const doc = await serialLookup(req, () => req.payload.findByID({ collection: 'media', id, depth: 0, req }))
     return doc?.mimeType ?? null
   } catch {
     return null
