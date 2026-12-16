@@ -23,6 +23,9 @@ import {
 
 export const ANALYTICS_PATH = '/admin/analytics'
 
+/** Shown under the page title, like a collection's admin description. */
+export const ANALYTICS_DESCRIPTION = 'Traffic, reading and ad performance for your site, from your analytics provider.'
+
 export interface PanelProps {
   query: AnalyticsQuery
   results: WidgetResults
@@ -73,9 +76,21 @@ export function AnalyticsPanel({
 
   return (
     <div className="ooo-an" data-provider={provider.id}>
-      <header className="ooo-an__header">
+      {/* Same title + description markup as Payload's collection list headers, so the page lines up with them. */}
+      <header className="list-header ooo-an__intro">
+        <div className="list-header__content">
+          <div className="list-header__title-and-actions">
+            <h1 className="list-header__title ooo-an__title">Analytics</h1>
+          </div>
+        </div>
+        <div className="list-header__after-header-content">
+          <div className="collection-list__sub-header">
+            <div className="custom-view-description">{ANALYTICS_DESCRIPTION}</div>
+          </div>
+        </div>
+      </header>
+      <div className="ooo-an__header">
         <div>
-          <h1 className="ooo-an__title">Analytics</h1>
           <p className="ooo-an__meta">
             {rangeLabel(query.range)}
             {provider.status.configured ? (
@@ -118,7 +133,7 @@ export function AnalyticsPanel({
             </form>
           ) : null}
         </div>
-      </header>
+      </div>
 
       {!provider.status.configured ? (
         <section

@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 vi.mock('@payloadcms/ui', () => ({
   Gutter: ({ children, className }: { children: React.ReactNode; className?: string }) => <div className={className}>{children}</div>,
+  SetStepNav: () => null,
 }))
 vi.mock('@payloadcms/next/templates', () => ({
   DefaultTemplate: ({ children, viewType }: { children: React.ReactNode; viewType?: string }) => <div data-template={viewType}>{children}</div>,

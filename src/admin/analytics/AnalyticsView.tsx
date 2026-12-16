@@ -1,5 +1,5 @@
 import { DefaultTemplate } from '@payloadcms/next/templates'
-import { Gutter } from '@payloadcms/ui'
+import { Gutter, SetStepNav } from '@payloadcms/ui'
 import type { AdminViewServerProps } from 'payload'
 import React from 'react'
 
@@ -37,7 +37,7 @@ export async function AnalyticsView(props: AdminViewServerProps) {
   if (!canViewAnalytics(user)) {
     body = (
       <>
-        <h1 className="ooo-an__title">Analytics</h1>
+        <h1 className="list-header__title ooo-an__title">Analytics</h1>
         <p>Only administrators and editors can see analytics.</p>
       </>
     )
@@ -68,6 +68,7 @@ export async function AnalyticsView(props: AdminViewServerProps) {
       viewType="list"
       visibleEntities={visibleEntities}
     >
+      <SetStepNav nav={[{ label: 'Analytics' }]} />
       <Gutter>{body}</Gutter>
     </DefaultTemplate>
   )
