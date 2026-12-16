@@ -46,10 +46,10 @@ Two jobs exist (Payload jobs): `queueDueFeeds` (scheduled `*/15 * * * *`, queue 
 
 **Self-hosted / long-running server (`npm run start`, Docker):** nothing to configure. `jobs.autoRun` in `src/payload.config.ts` runs the `default` and `feeds` queues every minute.
 
-**Vercel:** serverless has no background process, so `vercel.json` has a cron that calls `GET /api/payload-jobs/run?allQueues=true` every 15 minutes (it queues what is due, then runs it). Required setup:
+**Vercel:** serverless has no background process, so `vercel.json` has a cron that calls `GET /api/payload-jobs/run?allQueues=true` once a day at 06:00 UTC (it queues what is due, then runs it), because the project is on the Hobby plan. Required setup:
 
 1. Add `CRON_SECRET` (a long random string) to the Vercel environment variables, then redeploy. Vercel sends it as `Authorization: Bearer <secret>`.
-2. Cron on the Hobby plan is limited to once a day; use Pro or an external scheduler for 15 minutes (see operations.md).
+2. Hobby allows cron only once a day, so on Vercel feeds update daily (plus "Run import now"). For more often, move to Pro and set `"*/15 * * * *"` in `vercel.json`, or call the URL from an external scheduler with the Bearer header (see operations.md).
 3. The same cron also runs scheduled publish/unpublish jobs.
 
 The endpoint also accepts a logged-in administrator, which is handy for testing: open `/api/payload-jobs/run?allQueues=true` while signed in as admin.
