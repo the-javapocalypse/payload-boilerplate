@@ -228,7 +228,7 @@ describe('Embed block url validation', () => {
 describe('block presentation', () => {
   it('derives thumbnail, icon and group metadata from the block slug and label', () => {
     const block = withBlockPresentation({ slug: 'demo', fields: [], labels: { plural: 'Demos', singular: 'Demo' } }, 'Text')
-    expect(block.imageURL).toBe('/blocks/demo.svg')
+    expect(block.imageURL).toBe('/blocks/demo.jpg')
     expect(block.imageAltText).toBe('Demo')
     expect(block.admin?.group).toBe('Text')
     expect(block.admin?.custom?.group).toBe('Text')
