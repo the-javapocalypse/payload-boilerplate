@@ -176,6 +176,11 @@ describe('HogQL for ads', () => {
       expect(built.sql).toContain('ad_impression')
       expect(built.name).toMatch(/^site-analytics: ad /)
     }
+    // HogQL's toDate takes ONE argument; a timezone argument makes PostHog reject the whole query.
+    for (const built of [Q.adSeriesQuery(q), Q.overviewSeriesQuery(q)]) {
+      expect(built.sql).toContain("toDate(toTimeZone(timestamp, 'UTC'))")
+      expect(built.sql).not.toMatch(/toDate\(timestamp,/)
+    }
     const creatives = Q.adCreativesQuery(q)
     expect(creatives.sql).toContain('GROUP BY creative_id')
     expect(creatives.sql).toContain('ORDER BY impressions DESC')

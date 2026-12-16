@@ -89,7 +89,14 @@ export function WidgetCard<T>({
         </div>
         {toolbar}
       </header>
-      {result?.partial ? <p className="ooo-an-card__partial">Some figures are incomplete: part of the query failed.</p> : null}
+      {result?.partial ? (
+        <p className="ooo-an-card__partial" role="status">
+          <span aria-hidden="true" className="ooo-an-card__partial-icon">
+            !
+          </span>
+          Some figures are incomplete: part of the query failed.
+        </p>
+      ) : null}
       {body}
     </section>
   )
