@@ -70,6 +70,7 @@ export interface Config {
     posts: Post;
     categories: Category;
     tags: Tag;
+    feeds: Feed;
     'reusable-blocks': ReusableBlock;
     presets: Preset;
     media: Media;
@@ -99,6 +100,7 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
+    feeds: FeedsSelect<false> | FeedsSelect<true>;
     'reusable-blocks': ReusableBlocksSelect<false> | ReusableBlocksSelect<true>;
     presets: PresetsSelect<false> | PresetsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -128,12 +130,14 @@ export interface Config {
     'appearance-settings': AppearanceSetting;
     'ad-settings': AdSetting;
     'site-settings': SiteSetting;
+    'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
     themes: ThemesSelect<false> | ThemesSelect<true>;
     'appearance-settings': AppearanceSettingsSelect<false> | AppearanceSettingsSelect<true>;
     'ad-settings': AdSettingsSelect<false> | AdSettingsSelect<true>;
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -142,6 +146,8 @@ export interface Config {
   user: User;
   jobs: {
     tasks: {
+      importFeed: TaskImportFeed;
+      queueDueFeeds: TaskQueueDueFeeds;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -374,6 +380,12 @@ export interface Post {
   publishedAt?: string | null;
   categories?: (string | Category)[] | null;
   tags?: (string | Tag)[] | null;
+  feedSource?: {
+    feed?: (string | null) | Feed;
+    guid?: string | null;
+    sourceUrl?: string | null;
+    canonical?: boolean | null;
+  };
   slug: string;
   meta?: {
     title?: string | null;
@@ -972,6 +984,53 @@ export interface Tag {
   name: string;
   slug: string;
   description?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Import posts automatically from an RSS or Atom feed.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feeds".
+ */
+export interface Feed {
+  id: string;
+  title: string;
+  url: string;
+  enabled?: boolean | null;
+  targetCollection: 'posts';
+  defaultAuthor?: (string | null) | User;
+  defaultCategories?: (string | Category)[] | null;
+  defaultTags?: (string | Tag)[] | null;
+  importStatus: 'draft' | 'published';
+  /**
+   * Off: imported posts get the time of the import.
+   */
+  useItemDate?: boolean | null;
+  fetchInterval: '15m' | '30m' | '1h' | '3h' | '6h' | '12h' | '24h';
+  /**
+   * The newest items are imported first. 1 to 50.
+   */
+  maxItemsPerRun: number;
+  contentMode: 'full' | 'excerpt';
+  excerptLength?: number | null;
+  featuredImage: 'auto' | 'enclosure' | 'none';
+  dedupeKey: 'guid' | 'link';
+  appendSourceLink?: boolean | null;
+  /**
+   * Good for SEO when you republish someone else's content (tells search engines the original is the source).
+   */
+  setCanonical?: boolean | null;
+  lastRun?: {
+    at?: string | null;
+    status?: ('ok' | 'partial' | 'error' | 'running') | null;
+    created?: number | null;
+    skipped?: number | null;
+    failed?: number | null;
+    message?: string | null;
+    nextRunAt?: string | null;
+  };
+  lockedUntil?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1816,7 +1875,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'schedulePublish';
+        taskSlug: 'inline' | 'importFeed' | 'queueDueFeeds' | 'schedulePublish';
         taskID: string;
         input?:
           | {
@@ -1849,10 +1908,19 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'schedulePublish') | null;
+  taskSlug?: ('inline' | 'importFeed' | 'queueDueFeeds' | 'schedulePublish') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
+  meta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1874,6 +1942,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'tags';
         value: string | Tag;
+      } | null)
+    | ({
+        relationTo: 'feeds';
+        value: string | Feed;
       } | null)
     | ({
         relationTo: 'reusable-blocks';
@@ -2122,6 +2194,14 @@ export interface PostsSelect<T extends boolean = true> {
   publishedAt?: T;
   categories?: T;
   tags?: T;
+  feedSource?:
+    | T
+    | {
+        feed?: T;
+        guid?: T;
+        sourceUrl?: T;
+        canonical?: T;
+      };
   slug?: T;
   meta?:
     | T
@@ -2196,6 +2276,43 @@ export interface TagsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   description?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feeds_select".
+ */
+export interface FeedsSelect<T extends boolean = true> {
+  title?: T;
+  url?: T;
+  enabled?: T;
+  targetCollection?: T;
+  defaultAuthor?: T;
+  defaultCategories?: T;
+  defaultTags?: T;
+  importStatus?: T;
+  useItemDate?: T;
+  fetchInterval?: T;
+  maxItemsPerRun?: T;
+  contentMode?: T;
+  excerptLength?: T;
+  featuredImage?: T;
+  dedupeKey?: T;
+  appendSourceLink?: T;
+  setCanonical?: T;
+  lastRun?:
+    | T
+    | {
+        at?: T;
+        status?: T;
+        created?: T;
+        skipped?: T;
+        failed?: T;
+        message?: T;
+        nextRunAt?: T;
+      };
+  lockedUntil?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3157,6 +3274,7 @@ export interface PayloadJobsSelect<T extends boolean = true> {
   queue?: T;
   waitUntil?: T;
   processing?: T;
+  meta?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3760,6 +3878,24 @@ export interface SiteSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats".
+ */
+export interface PayloadJobsStat {
+  id: string;
+  stats?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "themes_select".
  */
 export interface ThemesSelect<T extends boolean = true> {
@@ -3981,6 +4117,16 @@ export interface SiteSettingsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats_select".
+ */
+export interface PayloadJobsStatsSelect<T extends boolean = true> {
+  stats?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "collections_widget".
  */
 export interface CollectionsWidget {
@@ -3988,6 +4134,31 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskImportFeed".
+ */
+export interface TaskImportFeed {
+  input: {
+    feedId: string;
+  };
+  output: {
+    created?: number | null;
+    skipped?: number | null;
+    failed?: number | null;
+    status?: string | null;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskQueueDueFeeds".
+ */
+export interface TaskQueueDueFeeds {
+  input?: unknown;
+  output: {
+    queued?: number | null;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

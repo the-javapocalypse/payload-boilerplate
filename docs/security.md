@@ -64,6 +64,19 @@ Payload (`useSessions: true`, the default) stores sessions on the user row and a
 
 `auth.useSessions: false` removes the race but makes tokens stateless: logout and password reset would no longer revoke a token before its expiry (2 hours by default). That is worse than the rare re-login, so sessions stay on. Keep logins serial in automation.
 
+## Feed importer: SSRF guard
+
+The feed importer (`src/feeds/`) fetches URLs that editors type in and URLs found inside third-party feeds (images, item pages). All of them go through `src/feeds/safeFetch.ts`:
+
+- Only `http`/`https`, ports 80 and 443, no credentials in the URL.
+- Private, loopback, link-local (including the cloud metadata address 169.254.169.254), CGNAT, multicast, reserved, unique-local and unspecified addresses are refused, for IPv4, IPv6 and IPv4-mapped IPv6 (`::ffff:127.0.0.1`). A hostname is refused when any of its addresses is blocked.
+- The check runs inside the `lookup` used for the real connection, so a DNS answer cannot change between "check" and "connect" (no DNS-rebinding gap). IP literals are checked before connecting.
+- Redirects are followed by hand, at most 3, and every hop is validated again.
+- 15 s total timeout; body caps of 5 MB (feed), 10 MB (image) and 2 MB (item page) enforced while streaming, also after decompression (zip bombs).
+- Feed HTML is sanitised (`sanitize-html` allowlist) before it becomes post content; images are verified with sharp (real image, at most 40 megapixels) before they enter the media library.
+- `POST /api/feeds/:id/run` and the feeds collection are admin/editor only. `/api/payload-jobs/run` accepts an administrator or `Authorization: Bearer $CRON_SECRET` (constant-time compare; closed when `CRON_SECRET` is unset).
+- Tests may relax the guard only through the `createSafeFetch(overrides)` argument; there is no environment switch that could be set in production.
+
 ## Known gaps, deferred
 
 - Any logged-in user can read other authors' drafts (WordPress limits contributors to their own). Low risk for a trusted-team blog.

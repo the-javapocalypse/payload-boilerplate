@@ -64,7 +64,10 @@ describe('payload config assembly', () => {
     expect(await shouldAutoRun()).toBe(false)
     vi.stubEnv('VITEST', '')
     expect(await shouldAutoRun()).toBe(true)
-    expect(resolved.jobs.autoRun).toEqual([{ cron: '* * * * *', limit: 10, queue: 'default' }])
+    expect(resolved.jobs.autoRun).toEqual([
+      { cron: '* * * * *', limit: 10, queue: 'default' },
+      { cron: '* * * * *', limit: 10, queue: 'feeds' },
+    ])
   })
 
   it('titles the admin after the site and mounts the custom dashboard and themes views', async () => {

@@ -64,9 +64,14 @@ export async function generateMetadata({ params, searchParams }: Args): Promise<
   const description = gated ? undefined : post.meta?.description || post.excerpt || undefined
   const image = mediaImage(post.meta?.image, 'og')
 
+  // Imported posts can point search engines at the original article (feed setting "canonical").
+  const source = post.feedSource
+  const canonical = source?.canonical && source.sourceUrl && /^https?:\/\//i.test(source.sourceUrl) ? source.sourceUrl : undefined
+
   return {
     title,
     description,
+    alternates: canonical ? { canonical } : undefined,
     openGraph: {
       title,
       description,

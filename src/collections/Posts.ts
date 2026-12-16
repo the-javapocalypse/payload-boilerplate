@@ -111,6 +111,8 @@ export const Posts: CollectionConfig = {
       },
     ],
   },
+  // Dedupe lookups from the feed importer: feedSource.feed + feedSource.guid.
+  indexes: [{ fields: ['feedSource.feed', 'feedSource.guid'] }],
   versions: {
     drafts: {
       autosave: {
@@ -241,6 +243,24 @@ export const Posts: CollectionConfig = {
       admin: {
         position: 'sidebar',
       },
+    },
+    {
+      name: 'feedSource',
+      label: 'Imported from a feed',
+      type: 'group',
+      // Written by the feed importer only (it uses overrideAccess); never editable through the API.
+      access: { create: () => false, update: () => false },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        condition: (data) => Boolean(data?.feedSource?.feed),
+      },
+      fields: [
+        { name: 'feed', type: 'relationship', relationTo: 'feeds' },
+        { name: 'guid', type: 'text', index: true },
+        { name: 'sourceUrl', label: 'Original URL', type: 'text' },
+        { name: 'canonical', label: 'Canonical URL is the original', type: 'checkbox', defaultValue: false },
+      ],
     },
     {
       name: 'slug',

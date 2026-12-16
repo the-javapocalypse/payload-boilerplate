@@ -18,6 +18,7 @@ const COLLECTION_ENTRIES: Entry[] = [
   { group: 'Posts', slug: 'posts' },
   { group: 'Posts', slug: 'categories' },
   { group: 'Posts', slug: 'tags' },
+  { group: 'Posts', slug: 'feeds' },
   { group: 'Posts', slug: 'reusable-blocks' },
   { group: 'Posts', slug: 'presets' },
   { group: 'Media', slug: 'media' },

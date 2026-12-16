@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Evil Blog</title>
+    <link>https://evil.example.test/</link>
+    <description>Hostile content</description>
+    <item>
+      <title>Evil post</title>
+      <link>https://evil.example.test/post</link>
+      <guid>evil-1</guid>
+      <pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate>
+      <description>Evil summary</description>
+      <content:encoded><![CDATA[<p onclick="alert(1)">Safe text</p><script>alert('xss')</script><iframe src="https://evil.example.test/frame"></iframe><p><a href="javascript:alert(2)">bad link</a> and <a href="https://good.example.test/x" onmouseover="alert(3)">good link</a></p><img src="x" onerror="alert(4)"><style>body{display:none}</style><p>After</p>]]></content:encoded>
+    </item>
+  </channel>
+</rss>
