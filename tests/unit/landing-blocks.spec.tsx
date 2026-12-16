@@ -56,7 +56,7 @@ describe('landing block configs', () => {
   it('gives each block a label, the Sections group and a thumbnail', () => {
     for (const block of [Hero, FeatureCircles, LatestPosts]) {
       expect(block.admin?.group).toBe('Sections')
-      expect(block.imageURL).toBe(`/blocks/${block.slug}.svg`)
+      expect(block.imageURL).toBe(`/blocks/${block.slug}.jpg`)
       expect(typeof block.labels?.singular).toBe('string')
     }
     const names = (fields: unknown[]) => fields.map((f) => (f as { name: string }).name)

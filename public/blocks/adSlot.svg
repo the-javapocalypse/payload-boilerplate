@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320">
-  <rect width="480" height="320" fill="#f7f4ee"/>
-  <rect x="28" y="28" width="424" height="264" fill="#fff" stroke="#1c1c1c"/>
-  <rect x="64" y="64" width="352" height="192" fill="#ebe7dd" stroke="#1c1c1c" stroke-dasharray="10 8"/>
-  <text x="240" y="176" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="40" font-weight="700" fill="#1c1c1c">AD</text>
-</svg>

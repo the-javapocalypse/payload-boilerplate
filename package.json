@@ -24,6 +24,7 @@
     "coverage:report": "tsx scripts/coverage-report.ts",
     "themes:sync": "tsx scripts/themes-sync.ts",
     "presets:previews": "tsx scripts/build-preset-previews.ts",
+    "blocks:previews": "tsx scripts/build-block-previews.ts",
     "minio": "bash scripts/minio-dev.sh"
   },
   "dependencies": {
