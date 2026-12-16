@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Media Blog</title>
+    <link>https://media.example.test/</link>
+    <description>Media RSS feed</description>
+    <item>
+      <title>With media content</title>
+      <link>https://media.example.test/a</link>
+      <guid>https://media.example.test/a</guid>
+      <pubDate>Mon, 15 Jan 2024 08:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Body with &lt;img src="https://media.example.test/body.png"&gt;&lt;/p&gt;</description>
+      <media:content url="https://media.example.test/media-content.png" medium="image" type="image/png"/>
+      <media:thumbnail url="https://media.example.test/thumb.png" width="100" height="100"/>
+    </item>
+    <item>
+      <title>With thumbnail only</title>
+      <link>https://media.example.test/b</link>
+      <guid>https://media.example.test/b</guid>
+      <pubDate>Sun, 14 Jan 2024 08:00:00 GMT</pubDate>
+      <description>Plain summary.</description>
+      <media:thumbnail url="https://media.example.test/thumb-b.png"/>
+    </item>
+  </channel>
+</rss>

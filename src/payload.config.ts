@@ -21,6 +21,8 @@ import { adsTabPlugin } from './collections/postAdsFields'
 import { imageOnly } from './utilities/mediaFilters'
 import { s3Credentials } from './utilities/s3'
 import { Comments } from './collections/Comments'
+import { Feeds } from './collections/Feeds'
+import { canRunJobs, importFeedTask, queueDueFeedsTask } from './feeds/jobs'
 import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
@@ -107,13 +109,20 @@ export default buildConfig({
     },
   },
   endpoints: themeAdminEndpoints,
-  collections: [Posts, Pages, Categories, Tags, ReusableBlocks, Comments, Media, Users, AdSlotTypes, AdPlacements, AdCreatives],
+  collections: [Posts, Pages, Categories, Tags, Feeds, ReusableBlocks, Comments, Media, Users, AdSlotTypes, AdPlacements, AdCreatives],
   globals: [SiteSettings, Themes, AdSettings],
   jobs: {
-    // Runs scheduled publish/unpublish jobs. Not for serverless hosts: call the jobs run endpoint from a cron there.
-    autoRun: [{ cron: '* * * * *', limit: 10, queue: 'default' }],
+    // Runs scheduled publish/unpublish jobs and the feed importer queue. Not for serverless hosts: there
+    // vercel.json calls /api/payload-jobs/run on a schedule instead (see docs/operations.md).
+    autoRun: [
+      { cron: '* * * * *', limit: 10, queue: 'default' },
+      { cron: '* * * * *', limit: 10, queue: 'feeds' },
+    ],
     // Tests drive jobs by hand (payload.jobs.run), so no background poller under vitest.
     shouldAutoRun: () => !process.env.VITEST,
+    // Administrators, or Vercel Cron / a self-hosted cron sending `Authorization: Bearer $CRON_SECRET`.
+    access: { run: canRunJobs },
+    tasks: [importFeedTask, queueDueFeedsTask],
   },
   // Images and videos up to 50 MB (the request limit leaves room for the form fields around the file).
   upload: { limits: { fileSize: 50 * 1024 * 1024 }, requestSizeLimit: 52 * 1024 * 1024 },

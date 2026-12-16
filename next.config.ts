@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
 
     return webpackConfig
   },
+  // jsdom (HTML to Lexical in the feed importer) loads files at runtime and must not be bundled.
+  serverExternalPackages: ['jsdom'],
   turbopack: {
     root: path.resolve(dirname),
   },

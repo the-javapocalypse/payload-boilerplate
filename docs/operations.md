@@ -61,11 +61,21 @@ Deliverability: send from a domain you own and verify it with the provider. Publ
 ## Caches
 
 - Redirects: `src/proxy.ts` caches the redirect map for 5 s in memory and `unstable_cache` for up to 60 s. Edits in the admin clear it immediately; edits made outside the Next server (scripts, direct SQL) show up within about 60 s.
-- Scheduled publishing needs a long-running process (`jobs.autoRun`, once a minute). A stopped server publishes nothing until it is back.
+- Scheduled publishing and the feed importer need the jobs queue to run: a long-running process (`jobs.autoRun`, once a minute) or, on Vercel, the cron in `vercel.json` (see [Jobs on Vercel](#jobs-on-vercel)). A stopped server publishes and imports nothing until it is back.
 
 - Site settings, both menus, appearance and the themes global are cached across requests with `unstable_cache` and the tags `site-settings`, `menus`, `appearance-settings`, `themes` (`src/utilities/cacheTags.ts`). `src/cacheRevalidation.ts` adds `afterChange`/`afterDelete` hooks that call `revalidateTag`, including menu-target changes from posts, pages, categories and tags (slug, title, status, path). Draft mode bypasses the cache. Edits made outside the Next server (scripts, direct SQL) are not seen until the cache is cleared or the server restarts.
 
 - Analytics results are cached for 5 minutes with the tags `analytics` and `analytics:<widget>` (`src/analytics/server.ts`); the Refresh button on Analytics clears them. Provider errors are never cached.
+
+## Jobs on Vercel
+
+`jobs.autoRun` needs a long-running Node process, so it does nothing on Vercel. `vercel.json` therefore has a cron (every 15 minutes) that calls `GET /api/payload-jobs/run?allQueues=true`. That endpoint first queues the scheduled tasks that are due (the feed importer's `queueDueFeeds`), then runs every queue, including the `default` queue where scheduled publish/unpublish jobs wait.
+
+- Set `CRON_SECRET` (any long random string) in the Vercel project's environment variables. Vercel then sends `Authorization: Bearer $CRON_SECRET` with each cron call. `jobs.access.run` accepts an administrator session or that exact header (constant-time comparison). With `CRON_SECRET` unset, only administrators can call the endpoint and the cron gets a 401.
+- Side effect: scheduled publish now works on Vercel too, with at most 15 minutes of delay (it runs every minute only on a long-running server).
+- Check your Vercel plan: Hobby allows cron jobs only once per day, so a 15-minute schedule is rejected at deploy time there. On Hobby, change the schedule in `vercel.json` to daily or trigger the URL from an external scheduler (curl with the Bearer header).
+- Self-hosted without autoRun (for example several instances): `curl -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/payload-jobs/run?allQueues=true"` from system cron does the same.
+- Feeds: [feeds.md](feeds.md).
 
 ## Analytics
 
